@@ -1,0 +1,30 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "syria-pharmacy-ce885",
+          "appId": "1:225848042220:android:3843f763485f8699397bc9",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "syria-pharmacy-ce885",
+          "appId": "1:225848042220:ios:f80a072705cda0e5397bc9",
+          "uploadDebugSymbols": true,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "syria-pharmacy-ce885",
+          "configurations": {
+            "android": "1:225848042220:android:3843f763485f8699397bc9",
+            "ios": "1:225848042220:ios:f80a072705cda0e5397bc9"
+          }
+        }
+      }
+    }
+  }
+}
