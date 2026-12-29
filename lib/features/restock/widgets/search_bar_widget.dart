@@ -1,127 +1,65 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/custom_search_field_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/custom_text_feild_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/filter_icon_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
 import 'package:syriacosmeticsmanger/features/restock/controllers/restock_controller.dart';
 import 'package:syriacosmeticsmanger/features/restock/widgets/product_filter_dialog_widget.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
 import 'package:syriacosmeticsmanger/utill/images.dart';
 
-class SearchBarWidget extends StatefulWidget {
-  final bool showFilter;
-  final bool showBack;
+/// Looks a product up among the requests, with the filter at its end.
+class SearchBarWidget extends StatelessWidget {
+  const SearchBarWidget({super.key, required this.controller});
+
   final TextEditingController controller;
-  const SearchBarWidget({super.key, this.showFilter = true, this.showBack = false, required this.controller});
 
-  @override
-  State<SearchBarWidget> createState() => _SearchBarWidgetState();
-}
+  void _search(BuildContext context) {
+    if (controller.text.isEmpty) {
+      showCustomSnackBarWidget(
+          getTranslated('type_something_to_search_for_products', context),
+          context,
+          sanckBarType: SnackBarType.warning);
+      return;
+    }
+    context.read<RestockController>()
+      ..setSearching(true)
+      ..getRestockProductList(1);
+  }
 
-class _SearchBarWidgetState extends State<SearchBarWidget> {
+  void _leaveSearch(BuildContext context) {
+    controller.clear();
+    context.read<RestockController>()
+      ..setSearching(false)
+      ..getRestockProductList(1);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final RestockController restock = context.watch<RestockController>();
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeSmall),
-      child: Consumer<RestockController>(
-          builder: (context, restockController, child) {
-          return Row(crossAxisAlignment: CrossAxisAlignment.start,  mainAxisAlignment: MainAxisAlignment.center, children: [
-
-            if(widget.showBack) Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              Center(child: InkWell(
-                onTap: () => Navigator.pop(context),
-                child: const Icon(Icons.arrow_back_ios_new_sharp),
-              )),
-              const SizedBox(width: Dimensions.paddingSizeDefault),
-            ]),
-
-            Expanded(flex: 7, child: Container(
-             // padding: const  EdgeInsets.all(Dimensions.paddingSizeVeryTiny),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.50)),
-              ),
-              child: Stack(children: [
-
-                Padding(
-                  padding: const  EdgeInsets.all(Dimensions.paddingSizeVeryTiny),
-                  child: CustomTextFieldWidget(
-                    border: false,
-                    focusBorder: false,
-                    hintText: getTranslated('search_by_product_info', context)!,
-                    controller: widget.controller,
-                    onChanged: (text){
-                      restockController.setSearchText(text);
-                    },
-                  ),
-                ),
-
-                Positioned.fill(
-                  child: Consumer<RestockController>(
-                    builder: (context, restockController, child) {
-                      return Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: InkWell(
-                          onTap: () {
-                            if(widget.controller.text.isEmpty) {
-                              showCustomSnackBarWidget(getTranslated('type_something_to_search_for_products', context), context, sanckBarType: SnackBarType.warning);
-                            } else if(restockController.isSearching) {
-                              restockController.setSearching(false);
-                              widget.controller.text = '';
-                              restockController.setSearchText('');
-                              Provider.of<RestockController>(context, listen: false).getRestockProductList(1);
-                            } else {
-                              restockController.setSearching(true);
-                              Provider.of<RestockController>(context, listen: false).getRestockProductList(1);
-                            }
-                          },
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: widget.showFilter ? Dimensions.paddingSizeSmall : Dimensions.paddingSizeDefault,
-                              vertical: Dimensions.paddingSizeSmall,
-                            ),
-                            margin: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).primaryColor,
-                              borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                            ),
-                            child: Icon(!restockController.isSearching ? Icons.search : Icons.close, color: Theme.of(context).cardColor, size: 15)
-                          ),
-                        ),
-                      );
-                    }
-                  ),
-                ),
-
-              ]),
-            )),
-
-
-            if(widget.showFilter) ...[
-              const SizedBox(width: Dimensions.paddingSizeSmall),
-              Expanded(flex: 1, child: Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor,
-                  border: Border.all(color: Theme.of(context).hintColor),
-                  borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                ),
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                child: InkWell(
-                  onTap: () {
-                    showModalBottomSheet(context: context,
-                      isScrollControlled: true, backgroundColor: Colors.transparent,
-                      builder: (c) =>  const ProductFilterDialog(fromShop: false)
-                    );
-                  },
-                  child: Image.asset(Images.filterIcon, color: Colors.white),
-                )
-              ))
-            ],
-
-
-          ]);
-        }
-      ),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 12, 12),
+      child: Row(children: <Widget>[
+        Expanded(
+          child: CustomSearchFieldWidget(
+            controller: controller,
+            hint: getTranslated('search_by_product_info', context),
+            prefix: Images.iconsSearch,
+            iconPressed: () => _search(context),
+            onSubmit: (_) => _search(context),
+            onChanged: restock.setSearchText,
+            onClear: restock.isSearching ? () => _leaveSearch(context) : null,
+          ),
+        ),
+        const SizedBox(width: 6),
+        FilterIconWidget(
+          filterCount: restock.filterCount,
+          onTap: () =>
+              showAuraSheet<void>(context, (_) => const ProductFilterDialog()),
+        ),
+      ]),
     );
   }
 }

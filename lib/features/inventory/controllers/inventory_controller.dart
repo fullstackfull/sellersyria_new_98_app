@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:syriacosmeticsmanger/helper/tells_what_was_not_read.dart';
 import 'package:syriacosmeticsmanger/data/model/response/base/api_response.dart';
 import 'package:syriacosmeticsmanger/features/inventory/domain/models/inventory_models.dart';
 import 'package:syriacosmeticsmanger/features/inventory/domain/services/inventory_service_interface.dart';
@@ -11,7 +12,7 @@ import 'package:syriacosmeticsmanger/helper/api_checker.dart';
 /// number moved. `adjust` therefore returns the refusal message rather than a
 /// bare false, because "it did not work" is not something a seller can act on
 /// and "that would take you below zero" is.
-class InventoryController with ChangeNotifier {
+class InventoryController with ChangeNotifier, TellsWhatWasNotRead {
   final InventoryServiceInterface inventoryServiceInterface;
   InventoryController({required this.inventoryServiceInterface});
 
@@ -20,6 +21,12 @@ class InventoryController with ChangeNotifier {
 
   StockMovementListModel? _movements;
   StockMovementListModel? get movements => _movements;
+
+  /// As many as the server is asked for at once.
+  static const int movementsAPage = 25;
+
+  int _pageOfMovements = 1;
+  int get pageOfMovements => _pageOfMovements;
 
   List<WarehouseModel> _warehouses = const <WarehouseModel>[];
   List<WarehouseModel> get warehouses => _warehouses;
@@ -61,6 +68,7 @@ class InventoryController with ChangeNotifier {
   }
 
   Future<void> getMovements({int? productId, String? type, bool clearType = false, bool clearProduct = false}) async {
+    readsAgain();
     if (clearProduct) {
       _productId = null;
     } else if (productId != null) {
@@ -78,12 +86,30 @@ class InventoryController with ChangeNotifier {
     final dynamic response = await inventoryServiceInterface.getMovements(productId: _productId, type: _type);
     if (response is ApiResponse && response.response?.statusCode == 200 && response.response?.data is Map) {
       _movements = StockMovementListModel.fromJson(Map<String, dynamic>.from(response.response!.data));
+      _pageOfMovements = 1;
     } else if (response is ApiResponse) {
-      ApiChecker.checkApi(response);
+      wasNotRead(response);
     }
 
     _isLoading = false;
     notifyListeners();
+  }
+
+  /// The movements before the ones that have been read, added beneath them.
+  Future<void> readPageOfMovements(int page) async {
+    final dynamic response = await inventoryServiceInterface.getMovements(productId: _productId, type: _type, offset: page);
+    if (response is! ApiResponse) return;
+    if (response.response?.statusCode == 200 && response.response?.data is Map) {
+      final StockMovementListModel earlier = StockMovementListModel.fromJson(Map<String, dynamic>.from(response.response!.data));
+      _movements = StockMovementListModel(
+        totalSize: earlier.totalSize,
+        movements: <StockMovementModel>[...?_movements?.movements, ...earlier.movements],
+      );
+      _pageOfMovements = page;
+      notifyListeners();
+    } else {
+      ApiChecker.checkApi(response);
+    }
   }
 
   Future<void> getWarehouses({int? productId}) async {
@@ -137,10 +163,7 @@ class InventoryController with ChangeNotifier {
       await getMovements();
       await getOverview();
     } else if (response is ApiResponse) {
-      refusal = _refusalFrom(response) ?? response.error?.toString();
-      // Reported by the caller, so ApiChecker is not also asked to shout about
-      // an outcome the screen is already explaining.
-      if (refusal == null) ApiChecker.checkApi(response);
+      refusal = _refusalFrom(response) ?? ApiChecker.reasonOf(response);
     }
 
     _isAdjusting = false;

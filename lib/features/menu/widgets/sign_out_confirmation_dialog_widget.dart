@@ -1,132 +1,131 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/features/product/controllers/product_controller.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.dart';
-import 'package:syriacosmeticsmanger/features/profile/controllers/profile_controller.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_deed_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_notice_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_widget.dart';
 import 'package:syriacosmeticsmanger/core/app_context.dart';
-import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
+import 'package:syriacosmeticsmanger/data/model/response/base/api_response.dart';
+import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.dart';
 import 'package:syriacosmeticsmanger/features/auth/screens/auth_screen.dart';
+import 'package:syriacosmeticsmanger/features/product/controllers/product_controller.dart';
+import 'package:syriacosmeticsmanger/features/profile/controllers/profile_controller.dart';
+import 'package:syriacosmeticsmanger/helper/api_checker.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-import 'delete_account_warning_dialog.dart';
-
+/// The two ways out of the app: leaving it until the next sign-in, and closing the account for good.
 class SignOutConfirmationDialogWidget extends StatelessWidget {
   final bool isDelete;
   const SignOutConfirmationDialogWidget({super.key, this.isDelete = false});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Provider.of<ThemeController>(context).darkTheme ? Theme.of(context).cardColor : Theme.of(context).highlightColor,
-        borderRadius: const BorderRadius.only(topLeft: Radius.circular(10), topRight: Radius.circular(10)),
-      ),
-      child: Column(mainAxisSize: MainAxisSize.min,
-        children: [
-          Stack(
-            children: [
-              Column(mainAxisSize: MainAxisSize.min, children: [
+  Widget build(BuildContext context) =>
+      isDelete ? const _CloseTheAccount() : const _LeaveTheApp();
+}
 
-                const SizedBox(height: 30),
-                SizedBox(width: 52,height: 52,
-                  child: Image.asset(isDelete ? Images.accountDeleteIcon : Images.logOutIcon),
-                ),
+void _toTheDoor() => Navigator.of(Get.context!).pushAndRemoveUntil(
+    MaterialPageRoute<void>(builder: (_) => const AuthScreen()),
+    (Route<dynamic> route) => false);
 
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    isDelete ? Dimensions.paddingSizeDefault : Dimensions.paddingSizeLarge, 13,
-                    isDelete ? Dimensions.paddingSizeDefault : Dimensions.paddingSizeLarge, 0
-                  ),
-                  child: Text(isDelete? getTranslated('want_to_delete_account', context)!:
-                  getTranslated('want_to_sign_out', context)!,
-                    style: titilliumSemiBold.copyWith(fontSize: isDelete ? Dimensions.fontSizeDefault : Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color),
-                    textAlign: TextAlign.center),
-                ),
+/// Nothing is lost by it, so it is asked lightly: the door, and two buttons that say what they do.
+class _LeaveTheApp extends StatelessWidget {
+  const _LeaveTheApp();
 
+  void _leave(BuildContext context) {
+    Provider.of<ProductController>(context, listen: false).removeCookies();
+    Provider.of<AuthController>(context, listen: false).clearSharedData();
+    _toTheDoor();
+  }
 
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeLarge, 13, Dimensions.paddingSizeLarge,0),
-                  child: Text(isDelete ? getTranslated('if_once_you_delete_your', context)!: getTranslated('need_to_sign_in_again', context)!,
-                    style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color),
-                    textAlign: TextAlign.center
-                  ),
-                ),
-
-                SizedBox(height: 80,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault,24,Dimensions.paddingSizeDefault,Dimensions.paddingSizeDefault),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 30),
-                      child: Row(children: [
-                        Expanded(
-                          child: CustomButtonWidget(borderRadius: 15,
-                            btnTxt: getTranslated('yes', context),
-                            backgroundColor: Theme.of(context).colorScheme.error,
-                            fontColor: Colors.white,
-                            isColor: true,
-                            onTap: ()  {
-
-                              if(isDelete){
-                                Provider.of<ProfileController>(context, listen: false).deleteCustomerAccount(context).then((condition) {
-                                  if(condition.response?.statusCode == null){
-                                    Navigator.of(Get.context!).pop();
-                                    showDialog(context: Get.context!, builder: (_) => const DeleteAccountWarningDialogWidget());
-                                  }else if(condition.response?.statusCode == 200){
-                                    Navigator.pop(Get.context!);
-                                    Provider.of<AuthController>(Get.context!,listen: false).clearSharedData();
-                                    Navigator.of(Get.context!).pushAndRemoveUntil(MaterialPageRoute(builder: (context) => const AuthScreen()), (route) => false);
-                                  }
-                                });
-                              }
-                              else{
-                                Provider.of<ProductController>(context,listen: false).removeCookies();
-                                Provider.of<AuthController>(context, listen: false).clearSharedData();
-                                Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (context) => const AuthScreen()), (route) => false);
-                              }
-
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: Dimensions.paddingSizeSmall),
-                        Expanded(
-                          child: CustomButtonWidget(borderRadius: 15,
-                            btnTxt: getTranslated('no', context),
-                            isColor: true,
-                            fontColor: Theme.of(context).textTheme.bodyLarge?.color,
-                            backgroundColor: Theme.of(context).hintColor.withValues(alpha:.25),
-                            onTap: () => Navigator.pop(context),
-                          ),
-                        ),
-
-
-
-
-                      ]),
-                    ),
-                  ),
-                ),
-              ]),
-              Align(
-                alignment: AlignmentDirectional.topEnd,
-                child: GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: Container(margin: const EdgeInsets.all(Dimensions.paddingSeven),
-                    decoration: BoxDecoration(color: Theme.of(context).hintColor.withValues(alpha: 0.30), shape: BoxShape.circle),
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                    child: SizedBox(width: Dimensions.iconSizeExtraSmall,
-                      child: Image.asset(Images.cross, color: Theme.of(context).textTheme.bodyLarge?.color),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+  @override
+  Widget build(BuildContext context) => AuraSheetWidget(
+        title: getTranslated('want_to_sign_out', context)!,
+        actions: <Widget>[
+          OutlinedButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(getTranslated('stay', context)!)),
+          FilledButton(
+              onPressed: () => _leave(context),
+              child: Text(getTranslated('logout', context)!)),
         ],
-      ),
+        child: Column(children: <Widget>[
+          const AuraSceneWidget(AuraScene.door, size: 148),
+          const SizedBox(height: 14),
+          Text(getTranslated('need_to_sign_in_again', context)!,
+              textAlign: TextAlign.center,
+              style: AuraType.note.copyWith(
+                  fontSize: 15,
+                  height: 1.6,
+                  color: AuraPalette.of(context).secondText)),
+        ]),
+      );
+}
+
+/// What goes with the account, what has to be settled before, and why the server did not close it when it did not.
+class _CloseTheAccount extends StatelessWidget {
+  const _CloseTheAccount();
+
+  Future<String?> _close(BuildContext context) async {
+    final ApiResponse answer =
+        await Provider.of<ProfileController>(context, listen: false)
+            .deleteCustomerAccount(context);
+    if (answer.response?.statusCode != 200) return ApiChecker.reasonOf(answer);
+
+    Provider.of<AuthController>(Get.context!, listen: false).clearSharedData();
+    _toTheDoor();
+
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) => AuraDeedSheetWidget(
+        title: getTranslated('want_to_delete_account', context)!,
+        action: getTranslated('delete_account', context)!,
+        icon: Icons.delete_outline_rounded,
+        isGrave: true,
+        done: getTranslated('your_account_is_deleted', context)!,
+        refused: getTranslated('your_account_was_not_deleted', context)!,
+        onDeed: () => _close(context),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (final (IconData icon, String what)
+                  in const <(IconData, String)>[
+                (Icons.storefront_outlined, 'if_once_you_delete_your'),
+                (Icons.person_remove_outlined, 'nobody_of_the_shop_can_enter'),
+                (Icons.block_rounded, 'deleting_is_for_good'),
+              ])
+                _goes(context, icon, getTranslated(what, context)!),
+              const SizedBox(height: 10),
+              AuraNoticeWidget(
+                margin: EdgeInsets.zero,
+                icon: Icons.hourglass_top_rounded,
+                child: Text(
+                    getTranslated('please_check_before_delete_your', context)!,
+                    style: AuraType.note.copyWith(
+                        height: 1.6,
+                        color: AuraPalette.of(context).secondText)),
+              ),
+            ]),
+      );
+
+  Widget _goes(BuildContext context, IconData icon, String what) {
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: <Widget>[
+            Icon(icon, size: 22, color: palette.error),
+            Expanded(
+              child: Text(what,
+                  style: AuraType.note.copyWith(
+                      fontSize: 15, height: 1.5, color: palette.text)),
+            ),
+          ]),
     );
   }
 }

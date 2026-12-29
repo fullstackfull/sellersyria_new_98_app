@@ -1,60 +1,83 @@
 import 'package:flutter/material.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_history_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_paper_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stamp_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura_logo_widget.dart';
 import 'package:syriacosmeticsmanger/features/auth/screens/auth_screen.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// The application as the platform received it: stamped, with the way it goes from here.
 class RegisterSuccessfulWidget extends StatelessWidget {
   const RegisterSuccessfulWidget({super.key});
 
+  String _sentence(BuildContext context) => <String>[
+        'shop_register_message1',
+        'been_sent',
+        'successfully',
+        'to_admin'
+      ].map((String part) => getTranslated(part, context)!).join(' ');
+
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-        shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(Dimensions.paddingSizeSmall))),
-        child: SizedBox(height: 250,width: 270,child: Stack(children: [
+    final AuraPalette palette = AuraPalette.of(context);
 
-          Column(mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-
-              const SizedBox(height: 40,),
-              Padding( padding: const EdgeInsets.only(bottom : Dimensions.paddingSizeDefault),
-                child: SizedBox(width: 50,child: Image.asset(Images.successIcon)),
-              ),
-              Text(getTranslated('shop_register_message1', context)!,style: robotoRegular,),
-              Padding( padding: const EdgeInsets.all(8.0),
-                child: Row(mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(getTranslated('been_sent', context)!,style: robotoRegular),
-                    Padding( padding: const EdgeInsets.symmetric(horizontal: 2.0),
-                      child: Text(getTranslated('successfully', context)!,style: robotoMedium.copyWith(color: Colors.green[600])),
+    return Material(
+      type: MaterialType.transparency,
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: AuraPaperWidget(
+              padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Row(children: <Widget>[
+                      const AuraLogoWidget(height: 30),
+                      const Spacer(),
+                      AuraStampWidget(
+                          words: getTranslated('received', context)!,
+                          icon: Icons.check_rounded,
+                          color: palette.success,
+                          lands: true),
+                    ]),
+                    const SizedBox(height: 22),
+                    Text(_sentence(context),
+                        style: AuraType.words(
+                                20, FontWeight.w800, palette.text)
+                            .copyWith(height: 1.45)),
+                    const SizedBox(height: 20),
+                    AuraHistoryWidget(happenings: <AuraHappening>[
+                      AuraHappening(
+                          name: getTranslated('application_sent', context)!,
+                          icon: Icons.send_outlined,
+                          happened: AuraHappened.last),
+                      AuraHappening(
+                          name: getTranslated('platform_reads_it', context)!,
+                          icon: Icons.visibility_outlined,
+                          happened: AuraHappened.ahead),
+                      AuraHappening(
+                          name:
+                              getTranslated('shop_register_message2', context)!,
+                          icon: Icons.mail_outline_rounded,
+                          happened: AuraHappened.ahead),
+                    ]),
+                    const SizedBox(height: 14),
+                    FilledButton(
+                      onPressed: () => Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute<void>(
+                              builder: (_) => const AuthScreen()),
+                          (Route<dynamic> route) => false),
+                      child: Text(getTranslated('ok', context)!),
                     ),
-                    Text(getTranslated('to_admin', context)!,style: robotoRegular),
-                  ],
-                ),
-              ),
-              Padding(
-                padding:  const EdgeInsets.symmetric(horizontal : 20),
-                child: Text(getTranslated('shop_register_message2', context)!,style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall), textAlign: TextAlign.center,),
-              ),
-            ]),
-
-          Align(
-          alignment: AlignmentDirectional.topEnd,
-          child: GestureDetector(
-            onTap: () {
-              Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const AuthScreen()), (route) => false);
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-              child: SizedBox(width: 18,child: Image.asset(Images.cross)),
+                  ]),
             ),
           ),
         ),
-      ],
-    )));
+      ),
+    );
   }
 }

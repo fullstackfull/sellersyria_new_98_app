@@ -1,120 +1,185 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_switch/flutter_switch.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_press_widget.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/shipping/controllers/shipping_controller.dart';
 import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/features/bank_info/screens/bank_info_screen.dart';
-import 'package:syriacosmeticsmanger/features/menu/widgets/sign_out_confirmation_dialog_widget.dart';
-import 'package:syriacosmeticsmanger/features/settings/screens/order_wise_shipping_list_screen.dart';
-import 'package:syriacosmeticsmanger/features/settings/screens/setting_screen.dart';
-import 'package:syriacosmeticsmanger/features/shipping/screens/category_wise_shipping_screen.dart';
-import 'package:syriacosmeticsmanger/features/shipping/widgets/product_wise_shipping_widget.dart';
+import 'package:syriacosmeticsmanger/theme/aura_light.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
+import 'package:syriacosmeticsmanger/theme/aura_motion.dart';
 
+/// The light the app is seen in, as two windows side by side: the shop by day and the shop by night. The one looked through now is
+/// framed.
 class ThemeChangerWidget extends StatelessWidget {
   const ThemeChangerWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final ThemeController theme = Provider.of<ThemeController>(context);
+
     return Column(
-      children: [
-
-        Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          boxShadow: ThemeShadow.getShadow(context),),
-        height : Dimensions.profileCardHeight,
-        child: Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault,),
-          child: Row( mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [SizedBox(width: Dimensions.iconSizeDefault, height: Dimensions.iconSizeDefault,
-                child: Image.asset(Images.dark)),
-              const SizedBox(width: Dimensions.paddingSizeSmall,),
-
-              Text(!Provider.of<ThemeController>(context).darkTheme?
-              '${getTranslated('dark_theme', context)}':'${getTranslated('light_theme', context)}',
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),
-              const Expanded(child: SizedBox()),
-
-              FlutterSwitch(width: 50.0, height: 28.0, toggleSize: 20.0,
-                value: !Provider.of<ThemeController>(context).darkTheme,
-                borderRadius: 20.0,
-                activeColor: Theme.of(context).primaryColor.withValues(alpha:.5),
-                padding: 3.0,
-                activeIcon: Image.asset(Images.darkMode, width: 30,height: 30, fit: BoxFit.scaleDown),
-                inactiveIcon: Image.asset(Images.lightMode, width: 30,height: 30,fit: BoxFit.scaleDown,),
-                onToggle:(bool isActive) =>Provider.of<ThemeController>(context, listen: false).toggleTheme(),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Semantics(
+            header: true,
+            child: Text(getTranslated('look_of_the_app', context)!,
+                style: AuraType.title
+                    .copyWith(color: AuraPalette.of(context).text)),
+          ),
+          const SizedBox(height: 14),
+          Row(spacing: 14, children: <Widget>[
+            for (final bool isNight in const <bool>[false, true])
+              Expanded(
+                child: _WindowOnTheShop(
+                  isNight: isNight,
+                  isChosen: theme.darkTheme == isNight,
+                  onTap: theme.darkTheme == isNight ? null : theme.toggleTheme,
+                ),
               ),
-            ],),
-        ),
+          ]),
+        ]);
+  }
+}
+
+class _WindowOnTheShop extends StatelessWidget {
+  const _WindowOnTheShop(
+      {required this.isNight, required this.isChosen, required this.onTap});
+
+  final bool isNight;
+  final bool isChosen;
+  final VoidCallback? onTap;
+
+  static const double _height = 118;
+  static const BorderRadius _arch = BorderRadius.vertical(
+      top: Radius.circular(70), bottom: Radius.circular(16));
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+    final String name =
+        getTranslated(isNight ? 'dark_theme' : 'light_theme', context)!;
+
+    return Semantics(
+      selected: isChosen,
+      child: AuraPressWidget(
+        label: name,
+        onTap: onTap,
+        child: Column(spacing: 9, children: <Widget>[
+          AnimatedContainer(
+            duration: AuraMotion.isReducedByDevice(context)
+                ? Duration.zero
+                : AuraMotion.lightOut,
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(74), bottom: Radius.circular(20)),
+              border: Border.all(
+                  color: isChosen ? palette.accent : palette.border,
+                  width: isChosen ? 2.5 : 1),
+            ),
+            child: ClipRRect(
+              borderRadius: _arch,
+              child: CustomPaint(
+                size: const Size.fromHeight(_height),
+                painter: _TheShopOutside(isNight: isNight),
+              ),
+            ),
+          ),
+          Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 6,
+              children: <Widget>[
+                if (isChosen)
+                  Icon(Icons.check_circle, size: 18, color: palette.accent),
+                Flexible(
+                  child: Text(name,
+                      style: AuraType.words(
+                          15,
+                          isChosen ? FontWeight.w800 : FontWeight.w500,
+                          palette.text)),
+                ),
+              ]),
+        ]),
       ),
-        const SizedBox(height: Dimensions.paddingSizeExtraSmall,),
-
-        SectionItemWidget(icon: Images.box, title: 'shipping_method',
-          onTap: () {
-          if(Provider.of<ShippingController>(context, listen: false).selectedShippingType == "category_wise"){
-            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CategoryWiseShippingScreen()));
-          }else if(Provider.of<ShippingController>(context, listen: false).selectedShippingType == "order_wise"){
-            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OrderWiseShippingScreen()));
-          }else{
-            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProductWiseShippingWidget()));
-          }},
-        ),
-
-
-        const SizedBox(height: Dimensions.paddingSizeExtraSmall,),
-
-        SectionItemWidget(icon: Images.editProfile, title: 'settings',
-          onTap: (){
-            Navigator.push(context, MaterialPageRoute(builder: (_)=>const SettingsScreen()));
-          },),
-        const SizedBox(height: Dimensions.paddingSizeExtraSmall,),
-
-        SectionItemWidget(icon: Images.bankCard, title: 'bank_info',
-          onTap: (){
-            Navigator.push(context, MaterialPageRoute(builder: (_)=> const BankInfoScreen()));
-          },),
-
-        const SizedBox(height: Dimensions.paddingSizeExtraSmall,),
-
-        SectionItemWidget(icon: Images.delete, title: 'delete_account',
-            onTap: () => showModalBottomSheet(context: context, builder: (_) => const SignOutConfirmationDialogWidget(isDelete: true))),
-
-      ],
     );
   }
 }
 
-class SectionItemWidget extends StatelessWidget {
-  final String? icon;
-  final String? title;
-  final Function? onTap;
-  const SectionItemWidget({super.key, this.onTap, this.icon, this.title});
+/// The front of a small shop under the sun or under the moon, its window lit once it is dark.
+class _TheShopOutside extends CustomPainter {
+  const _TheShopOutside({required this.isNight});
+
+  final bool isNight;
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap as void Function()?,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          boxShadow: ThemeShadow.getShadow(context)),
-        height: Dimensions.profileCardHeight,
-        child: Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-          child: Row(children: [SizedBox(width: Dimensions.iconSizeDefault, height: Dimensions.iconSizeDefault,
-              child: Image.asset(icon!)),
-            const SizedBox(width: Dimensions.paddingSizeSmall,),
+  void paint(Canvas canvas, Size size) {
+    final AuraLight light = isNight ? AuraLight.night : AuraLight.day;
+    final AuraPalette palette =
+        isNight ? AuraPalette.dark : AuraPalette.light;
+    final Rect all = Offset.zero & size;
 
-            Expanded(child: Text(getTranslated(title, context)!,
-                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),),
+    canvas.drawRect(
+        all,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isNight
+                ? light.stage
+                : <Color>[const Color(0xFFFBF3E2), palette.background],
+          ).createShader(all));
 
-            SizedBox(width: Dimensions.iconSizeDefault,
-                child: Icon(Icons.arrow_forward_ios,color: Theme.of(context).primaryColor,size: Dimensions.iconSizeDefault,))
-          ],),
-        ),
-      ),
-    );
+    final Offset lamp = Offset(size.width * .7, size.height * .28);
+    canvas.drawCircle(
+        lamp, 15, Paint()..color = AuraLight.sandLamp[isNight ? 0 : 1]);
+    if (isNight) {
+      canvas.drawCircle(
+          lamp.translate(-7, -4), 13, Paint()..color = light.stage.first);
+    }
+
+    final double ground = size.height - 14;
+    final Rect house = Rect.fromLTRB(size.width / 2 - 38, size.height * .46,
+        size.width / 2 + 38, ground);
+    canvas.drawRect(
+        Rect.fromLTRB(0, ground, size.width, size.height),
+        Paint()
+          ..color = isNight
+              ? palette.background.withValues(alpha: .7)
+              : palette.strongFill);
+    canvas.drawRRect(
+        RRect.fromRectAndCorners(house,
+            topLeft: const Radius.circular(8),
+            topRight: const Radius.circular(8)),
+        Paint()..color = isNight ? const Color(0xFF1C4A38) : Colors.white);
+
+    final Rect window =
+        Rect.fromLTRB(house.left + 9, house.top + 20, house.left + 45, ground - 10);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(window, const Radius.circular(4)),
+        Paint()
+          ..color = isNight ? AuraLight.sandLamp.first : palette.strongFill);
+    canvas.drawRRect(
+        RRect.fromRectAndCorners(
+            Rect.fromLTRB(window.right + 7, house.top + 20, house.right - 8, ground),
+            topLeft: const Radius.circular(9),
+            topRight: const Radius.circular(9)),
+        Paint()
+          ..color = isNight ? AuraPalette.dark.accent : AuraLight.day.stage.first);
+
+    // The awning, five cloths of it.
+    const int cloths = 5;
+    final double wide = (house.width + 8) / cloths;
+    for (int i = 0; i < cloths; i++) {
+      canvas.drawRRect(
+          RRect.fromRectAndCorners(
+              Rect.fromLTWH(house.left - 4 + i * wide, house.top, wide, 14),
+              bottomLeft: Radius.circular(wide / 2),
+              bottomRight: Radius.circular(wide / 2)),
+          Paint()
+            ..color =
+                i.isEven ? AuraPalette.dark.accent : AuraLight.day.stage.first);
+    }
   }
+
+  @override
+  bool shouldRepaint(_TheShopOutside old) => old.isNight != isNight;
 }

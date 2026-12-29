@@ -1,27 +1,32 @@
 import 'dart:io';
+
 import 'package:country_code_picker/country_code_picker.dart';
-import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_asset_image_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/guideline_warning_widget.dart';
-import 'package:syriacosmeticsmanger/features/shop/domain/models/shop_model.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
-import 'package:syriacosmeticsmanger/helper/image_size_checker.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.dart';
-import 'package:syriacosmeticsmanger/features/shop/controllers/shop_controller.dart';
-import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_image_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_photo_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_section_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/custom_text_feild_widget.dart';
+import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.dart';
+import 'package:syriacosmeticsmanger/features/media_guidance/media_guidance_widget.dart';
+import 'package:syriacosmeticsmanger/features/shop/controllers/shop_controller.dart';
+import 'package:syriacosmeticsmanger/features/shop/domain/models/shop_model.dart';
+import 'package:syriacosmeticsmanger/features/shop/helper/door_of_the_shop.dart';
+import 'package:syriacosmeticsmanger/features/shop/widgets/shop_front_widget.dart';
+import 'package:syriacosmeticsmanger/features/shop/widgets/shop_state_notice_widget.dart';
+import 'package:syriacosmeticsmanger/helper/country_code_helper.dart';
+import 'package:syriacosmeticsmanger/helper/image_size_checker.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
+import 'package:syriacosmeticsmanger/utill/shop_image_rules.dart';
 
+/// The front of the shop, changed where it hangs: the window and the mark take a new picture by a touch,
+/// and the name over them follows what is typed.
 class ShopUpdateScreen extends StatefulWidget {
   const ShopUpdateScreen({super.key});
 
@@ -30,681 +35,338 @@ class ShopUpdateScreen extends StatefulWidget {
 }
 
 class ShopUpdateScreenState extends State<ShopUpdateScreen> {
+  static const int _fewestDigits = 6;
 
-  final FocusNode _sNameFocus = FocusNode();
   final FocusNode _cNumberFocus = FocusNode();
   final FocusNode _addressFocus = FocusNode();
-  String countryDialCode = '+880';
-
   final TextEditingController _shopNameController = TextEditingController();
-  final TextEditingController _contactNumberController = TextEditingController();
+  final TextEditingController _contactNumberController =
+      TextEditingController();
   final TextEditingController _addressController = TextEditingController();
 
+  File? _logo;
+  bool _isToldOff = false;
 
-
-  File? file;
-  final picker = ImagePicker();
-  final GlobalKey<ScaffoldMessengerState> _scaffoldKey = GlobalKey<ScaffoldMessengerState>();
-
-  void _choose() async {
-    final pickedFile = await ImageValidationHelper.validateAndPickImage(
-        source: ImageSource.gallery,
-        context: context
-    );
-
-    if (pickedFile != null) {
-      setState(() {
-        file = File(pickedFile.path);
-      });
-    }
-  }
-
-
-  Future<void> _updateShop() async {
-    String shopName = _shopNameController.text.trim();
-    String contactNumber = _contactNumberController.text.trim();
-    String address = _addressController.text.trim();
-
-    if(Provider.of<ShopController>(context, listen: false).shopModel?.name == _shopNameController.text
-        && Provider.of<ShopController>(context, listen: false).shopModel?.contact == _contactNumberController.text
-        && Provider.of<ShopController>(context, listen: false).shopModel?.address == _addressController.text && file == null &&
-    Provider.of<AuthController>(context, listen: false).shopBanner == null &&
-        Provider.of<AuthController>(context, listen: false).secondaryBanner == null &&
-        Provider.of<AuthController>(context, listen: false).offerBanner == null) {
-      showCustomSnackBarWidget(getTranslated('change_something_to_update', context), context, sanckBarType: SnackBarType.warning);
-    }else if (shopName.isEmpty) {
-      showCustomSnackBarWidget(getTranslated('enter_first_name', context), context, sanckBarType: SnackBarType.warning );
-    }else if (contactNumber.isEmpty) {
-      showCustomSnackBarWidget(getTranslated('enter_contact_number', context), context, sanckBarType: SnackBarType.warning);
-    }else if (address.isEmpty) {
-      showCustomSnackBarWidget(getTranslated('enter_address', context), context, sanckBarType: SnackBarType.warning);
-    }else {
-      if(Provider.of<ShopController>(context, listen: false).shopModel?.setupGuideApp != null && Provider.of<ShopController>(context, listen: false).shopModel?.setupGuideApp?['shop_setup'] != 1) {
-        Provider.of<ShopController>(context, listen: false).updateTutorialFlow('shop_setup');
-        Provider.of<ShopController>(context, listen: false).updateSetupGuideApp('shop_setup', 1);
-      }
-      ShopModel updateShopModel = Provider.of<ShopController>(context, listen: false).shopModel!;
-      updateShopModel.name = _shopNameController.text;
-      updateShopModel.contact = _contactNumberController.text;
-      updateShopModel.address = _addressController.text;
-      await Provider.of<ShopController>(context, listen: false).updateShopInfo(updateShopModel : updateShopModel, file : file);
-    }
-  }
-
-  Future<void> _resetShop() async {
-    _shopNameController.text = '';
-    _contactNumberController.text = '';
-    _addressController.text = '';
-    Provider.of<AuthController>(context, listen: false).pickImage(false,false, true);
-  }
-
+  /// A number kept without a dial code is shown, and stays, as it is until it is changed.
+  String? _numberAsKept;
 
   @override
   void initState() {
     super.initState();
+    _fillAsKept();
+  }
 
+  @override
+  void dispose() {
+    _shopNameController.dispose();
+    _contactNumberController.dispose();
+    _addressController.dispose();
+    _cNumberFocus.dispose();
+    _addressFocus.dispose();
+    super.dispose();
+  }
+
+  void _fillAsKept() {
+    final ShopController shops = context.read<ShopController>();
+    final String contact = shops.shopModel?.contact ?? '';
+    final String dialCode = contact.startsWith('+')
+        ? CountryCodeHelper.getCountryCode(contact) ?? ''
+        : '';
+
+    shops.setCountryCode(
+        dialCode.isEmpty ? CountryCodeHelper.ofTheShop(context) : dialCode,
+        notify: false);
+    _numberAsKept = dialCode.isEmpty ? contact : null;
+    _contactNumberController.text =
+        dialCode.isEmpty ? contact : contact.substring(dialCode.length);
+    _shopNameController.text = shops.shopModel?.name ?? '';
+    _addressController.text = shops.shopModel?.address ?? '';
+    _isToldOff = false;
+  }
+
+  void _resetShop() {
+    setState(() {
+      _logo = null;
+      _fillAsKept();
+    });
+    context.read<AuthController>().pickImage(false, false, true);
+  }
+
+  Future<void> _chooseLogo() async {
+    final XFile? picked = await ImageValidationHelper.validateAndPickImage(
+        source: ImageSource.gallery, context: context);
+    if (picked != null && mounted) setState(() => _logo = File(picked.path));
+  }
+
+  /// The number with the dial code chosen beside it. A number the seller wrote with its own code keeps it.
+  String _wholeNumber() {
+    final String number = _contactNumberController.text.trim();
+
+    return number.startsWith('+') || number == _numberAsKept
+        ? number
+        : '${context.read<ShopController>().countryDialCode}$number';
+  }
+
+  String? _faultOfTheName() =>
+      _shopNameController.text.trim().isEmpty ? 'shop_name_is_required' : null;
+
+  String? _faultOfTheNumber() {
+    final String number = _contactNumberController.text.trim();
+    if (number.isEmpty) return 'enter_contact_number';
+
+    return number.replaceAll(RegExp(r'\D'), '').length < _fewestDigits
+        ? 'phone_number_is_not_valid'
+        : null;
+  }
+
+  String? _faultOfTheAddress() =>
+      _addressController.text.trim().isEmpty ? 'enter_address' : null;
+
+  bool _isAsKept(ShopModel? kept, AuthController pictures) =>
+      kept?.name == _shopNameController.text &&
+      kept?.contact == _wholeNumber() &&
+      kept?.address == _addressController.text &&
+      _logo == null &&
+      pictures.shopBanner == null &&
+      pictures.secondaryBanner == null &&
+      pictures.offerBanner == null;
+
+  Future<void> _updateShop() async {
+    final ShopController shops = context.read<ShopController>();
+    final AuthController pictures = context.read<AuthController>();
+    final ShopModel? kept = shops.shopModel;
+
+    if (_isAsKept(kept, pictures)) {
+      showCustomSnackBarWidget(
+          getTranslated('change_something_to_update', context), context,
+          sanckBarType: SnackBarType.warning);
+      return;
+    }
+    final bool isFaulty =
+        (_faultOfTheName() ?? _faultOfTheNumber() ?? _faultOfTheAddress()) !=
+            null;
+    setState(() => _isToldOff = isFaulty);
+    if (isFaulty) return;
+
+    if (kept?.setupGuideApp != null && kept?.setupGuideApp?['shop_setup'] != 1) {
+      shops
+        ..updateTutorialFlow('shop_setup')
+        ..updateSetupGuideApp('shop_setup', 1);
+    }
+    final bool isTaken = await shops.updateShopInfo(
+      updateShopModel: ShopModel(
+        name: _shopNameController.text,
+        contact: _wholeNumber(),
+        address: _addressController.text,
+        taxIdentificationNumber: kept?.taxIdentificationNumber,
+        tinExpireDate: kept?.tinExpireDate,
+      ),
+      file: _logo,
+    );
+    if (isTaken && mounted) _resetShop();
   }
 
   @override
   Widget build(BuildContext context) {
+    final ShopController shops = context.watch<ShopController>();
+    final AuthController pictures = context.watch<AuthController>();
+    final ShopModel? shop = shops.shopModel;
+
     return Scaffold(
-      appBar: CustomAppBarWidget(
-        title: getTranslated('edit_shop',context),
-
+      appBar: CustomAppBarWidget(title: getTranslated('edit_shop', context)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: <Widget>[
+          ListenableBuilder(
+            listenable: _shopNameController,
+            builder: (BuildContext context, _) => ShopFrontWidget(
+              name: _shopNameController.text,
+              door: shop?.doorAt(DateTime.now()) ?? ShopDoor.open,
+              cover: ShopPicture(
+                  address: shop?.bannerFullUrl?.path,
+                  path: pictures.shopBanner?.path),
+              mark: ShopPicture(
+                  address: shop?.imageFullUrl?.path, path: _logo?.path),
+              onCover: () => pictures.pickImage(false, false, false),
+              onMark: _chooseLogo,
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (shop != null) ShopStateNoticeWidget(shop: shop),
+          _sizes(context),
+          const SizedBox(height: 22),
+          ..._words(context, shops),
+          ..._banners(context, shop, pictures),
+        ],
       ),
-      key: _scaffoldKey,
-      body: Consumer<ShopController>(
-        builder: (context, shop, child) {
-          _shopNameController.text = shop.shopModel?.name ?? '';
-          _contactNumberController.text = shop.shopModel?.contact ?? '';
-          _addressController.text = shop.shopModel?.address ?? '';
-
-          return Consumer<AuthController>(
-            builder: (context, authProvider, _) {
-              return Column(children: [
-
-                  Expanded(child: Container(
-                    decoration: const BoxDecoration(
-                      borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(Dimensions.paddingSizeDefault),
-                        topRight: Radius.circular(Dimensions.paddingSizeDefault))
-                    ),
-
-                    child: ListView(
-                      physics: const BouncingScrollPhysics(), children: [
-
-                      const SizedBox(height: Dimensions.paddingSizeSmall),
-                      Consumer<ShopController>(
-                        builder: (context, shopInfo, _) {
-                          return                 Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                            child: GuidelineWarningWidget(
-                              guidelineStatus: ((shopInfo.shopModel?.temporaryClose ?? false) && !(shopInfo.shopModel?.vacationStatus ?? false))
-                                  ? GuidelineStatus.success :
-                              (shopInfo.shopModel?.vacationStatus ?? false) ?
-                              GuidelineStatus.error :
-                              GuidelineStatus.warning,
-
-                              content: RichText(
-                                text: TextSpan(
-                                  style: DefaultTextStyle.of(context).style.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color),
-                                  children: <InlineSpan>[
-                                    if(!(shopInfo.shopModel!.temporaryClose ?? false))...[
-                                      TextSpan(text: getTranslated('your_shop_is_currently', context) ?? ''),
-                                      TextSpan(
-                                        text: getTranslated('shop_availability_status', context) ?? '',
-                                        style: const TextStyle(fontWeight: FontWeight.bold),
-                                      ),
-                                      TextSpan(text: getTranslated('is_turned_off', context) ?? ''),
-                                    ],
-
-                                    if((shopInfo.shopModel?.temporaryClose ?? false) && !(shopInfo.shopModel?.vacationStatus ?? false))...[
-                                      TextSpan(
-                                        text: getTranslated('your_shop_is_running_up_do_date', context) ?? '',
-                                        style: robotoRegular.copyWith(color: Theme.of(context).colorScheme.onTertiaryContainer),
-                                      ),
-                                    ],
-
-                                    if((shopInfo.shopModel?.vacationStatus ?? false) && (shopInfo.shopModel?.temporaryClose ?? false))...[
-                                      TextSpan(
-                                        text: getTranslated('you_have_scheduled_shop', context) ?? '',
-                                        style: robotoRegular.copyWith(color: Theme.of(context).colorScheme.error),
-                                      ),
-
-                                      TextSpan(
-                                        text: DateConverter.localToIsoString(DateTime.tryParse(shopInfo.shopModel?.vacationStartDate ?? '') ?? DateTime.now()),
-                                        style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.error),
-                                      ),
-
-                                      TextSpan(
-                                        text: getTranslated('to', context) ?? '',
-                                        style: robotoRegular.copyWith(color: Theme.of(context).colorScheme.error),
-                                      ),
-
-                                      TextSpan(
-                                        text: DateConverter.localToIsoString(DateTime.tryParse(shopInfo.shopModel?.vacationStartDate ?? '') ?? DateTime.now()),
-                                        style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.error),
-                                      ),
-
-                                      TextSpan(
-                                        text: getTranslated('if_you_wish_to_reopen_your_shop', context) ?? '',
-                                        style: robotoRegular.copyWith(color: Theme.of(context).colorScheme.error),
-                                      ),
-                                    ]
-                                  ],
-                                ),
-                                textAlign: TextAlign.justify,
-                              ),
-                              showCrossButton: false,
-                            ),
-                          );
-                        }
-                      ),
-
-
-                      // Padding(
-                      //   padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeMedium),
-                      //   child: GuidelineWarningWidget(
-                      //     guidelineStatus: GuidelineStatus.warning,
-                      //     content: RichText(
-                      //       text: TextSpan(
-                      //         style: DefaultTextStyle.of(context).style.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color),
-                      //         children: <InlineSpan>[
-                      //           TextSpan(text: getTranslated('your_shop_is_currently', context) ?? ''),
-                      //           TextSpan(
-                      //             text: getTranslated('shop_availability_status', context) ?? '',
-                      //             style: const TextStyle(fontWeight: FontWeight.bold),
-                      //           ),
-                      //           TextSpan(text: getTranslated('is_turned_off', context) ?? ''),
-                      //         ],
-                      //       ),
-                      //       textAlign: TextAlign.justify,
-                      //     ),
-                      //     showCrossButton: false,
-                      //   ),
-                      // ),
-
-                      Container(
-                        margin: const EdgeInsets.only(top: Dimensions.paddingSizeDefault, left: Dimensions.paddingSizeMedium, right: Dimensions.paddingSizeMedium),
-                        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeMedium, vertical: Dimensions.paddingSizeMedium),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).cardColor,
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault)
-                        ),
-
-
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(getTranslated('basic_info', context) ?? '',
-                            style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeLarge)
-                          ),
-                          const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                          Text(getTranslated('shop_name', context)!, style: titilliumRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                          const SizedBox(height: Dimensions.paddingSizeSmall),
-                          CustomTextFieldWidget(
-                            prefixIconImage: Images.shopNameIcon,
-                            formProduct: true,
-                            border: true,
-                            isDescription: true,
-                            textInputType: TextInputType.name,
-                            focusNode: _sNameFocus,
-                            nextNode: _cNumberFocus,
-                            hintText: getTranslated('shop_name', context),
-                            controller: _shopNameController,
-                            required: true,
-                            showIconDecorationColor: false,
-                          ),
-
-                          const SizedBox(height: Dimensions.paddingSizeDefault),
-                          Text(getTranslated('contact_number', context)!, style: titilliumRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-
-                          const SizedBox(height: Dimensions.paddingSizeSmall),
-                          CustomTextFieldWidget(
-                            required: true,
-                            formProduct: true,
-                            prefixIconImage: null,
-                            border: true,
-                            focusNode: _cNumberFocus,
-                            nextNode: _addressFocus,
-                            controller: _contactNumberController,
-                            isPhoneNumber: true,
-                            countryDialCode: shop.countryDialCode,
-                            hintText: getTranslated('contact_number', context),
-                            showCodePicker: true,
-                            onCountryChanged: (CountryCode countryCode) {
-                              shop.countryDialCode = countryCode.dialCode!;
-                              shop.setCountryCode(countryCode.dialCode!);
-                            },
-                            isAmount: true,
-                          ),
-                          const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                          CustomTextFieldWidget(
-                            required: true,
-                            prefixIconImage: Images.storeAddressIcon,
-                            formProduct: true,
-                            border: true,
-                            maxLine: 1,
-                            textInputType: TextInputType.text,
-                            focusNode: _addressFocus,
-                            controller: _addressController,
-                            hintText: getTranslated('address', context),
-                            showIconDecorationColor: false,
-                          ),
-
-                         ],
-                        ),
-                      ),
-
-
-
-
-
-
-                      Container(
-                        margin: const EdgeInsets.only(top: Dimensions.paddingSizeDefault, left: Dimensions.paddingSizeMedium, right: Dimensions.paddingSizeMedium),
-                        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeMedium, vertical: Dimensions.paddingSizeMedium),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).cardColor,
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault)
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(getTranslated('logo_cover', context) ?? '',
-                              style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeLarge)
-                            ),
-                            const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                            Text(getTranslated('customize_your_business_logo', context) ?? '',
-                              style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color, fontSize: Dimensions.fontSizeSmall)
-                            ),
-                            const SizedBox(height: Dimensions.paddingSizeLarge),
-
-                            RichText(
-                              text: TextSpan(
-                                style: DefaultTextStyle.of(context).style.copyWith(
-                                  color: Theme.of(context).textTheme.titleLarge?.color,
-                                  fontSize: Dimensions.fontSizeDefault,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                children: <InlineSpan>[
-                                  TextSpan(text: getTranslated('shop_logo', context) ?? ''),
-                                  TextSpan(
-                                    text: getTranslated('*', context) ?? '',
-                                    style: TextStyle(color: Theme.of(context).colorScheme.error),
-                                  ),
-                                ],
-                              ),
-                              textAlign: TextAlign.justify,
-                            ),
-
-
-                            RichText(
-                              text: TextSpan(
-                                style: DefaultTextStyle.of(context).style.copyWith(
-                                  color: Theme.of(context).hintColor,
-                                  fontSize: Dimensions.fontSizeDefault,
-                                ),
-                                children: <InlineSpan>[
-                                  TextSpan(text: getTranslated('jpg_png_less_then_1_mb', context) ?? ''),
-                                  TextSpan(
-                                    text: getTranslated('ratio_1_1', context) ?? '',
-                                    style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color, fontWeight: FontWeight.bold,),
-                                  ),
-                                ],
-                              ),
-                              textAlign: TextAlign.justify,
-                            ),
-
-
-                            // Shop logo
-                            Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeDefault, bottom: Dimensions.paddingSizeSmall),
-                              child: DottedBorder(
-                                options: RoundedRectDottedBorderOptions(
-                                  dashPattern: const [10,5],
-                                  color: Theme.of(context).hintColor,
-                                  radius: const Radius.circular(Dimensions.paddingSizeSmall),
-                                ),
-                                child: Stack(
-                                  children: [
-
-                                    Container(width : double.infinity, height: 150, alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.15),
-                                        borderRadius: const BorderRadius.all(Radius.circular(10))
-                                      ),
-
-                                      child: Stack(clipBehavior: Clip.none, children: [
-                                        file == null ? CustomImageWidget(height: 150,width: 150,
-                                            image: '${shop.shopModel?.imageFullUrl?.path}')
-                                            : Image.file(file!, width: 150, height: 150, fit: BoxFit.cover),
-
-                                        if (file == null && (shop.shopModel?.imageFullUrl?.path?.isEmpty ?? true))
-                                          Positioned(bottom: 0, right: 0, top: 0, left: 0,
-                                            child: SizedBox(width: 50, height: 50,
-                                              child: InkWell(
-                                                onTap: _choose,
-                                                child: Column(
-                                                  mainAxisSize: MainAxisSize.min,
-                                                  mainAxisAlignment: MainAxisAlignment.center,
-                                                  children: [
-                                                    CustomAssetImageWidget(Images.addImageIcon, height: 30, width: 30, color: Theme.of(context).hintColor),
-                                                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                                                    Text(getTranslated('click_to_add', context) ?? '',
-                                                      style: robotoRegular.copyWith(
-                                                        color: Theme.of(context).hintColor, fontSize: Dimensions.fontSizeSmall
-                                                      )
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            )
-                                          ),
-                                      ],
-                                      ),
-                                    ),
-
-                                    if (file != null || (shop.shopModel?.imageFullUrl?.path?.isNotEmpty ?? false))
-                                      Positioned( right: 10, top: 10,
-                                      child: SizedBox(width: 25, height: 25,
-                                        child: InkWell(
-                                          onTap: _choose,
-                                          child: const Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              CustomAssetImageWidget(Images.editImageIcon, height: 25, width: 25),
-                                            ],
-                                          ),
-                                        ),
-                                      )
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: Dimensions.paddingSizeDefault),
-
-
-                            //Shop Cover
-                            RichText(
-                              text: TextSpan(
-                                style: DefaultTextStyle.of(context).style.copyWith(
-                                  color: Theme.of(context).textTheme.titleLarge?.color,
-                                  fontSize: Dimensions.fontSizeDefault,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                children: <InlineSpan>[
-                                  TextSpan(text: getTranslated('shop_cover', context) ?? ''),
-                                  TextSpan(
-                                    text: getTranslated('*', context) ?? '',
-                                    style: TextStyle(color: Theme.of(context).colorScheme.error),
-                                  ),
-                                ],
-                              ),
-                              textAlign: TextAlign.justify,
-                            ),
-                            const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                            RichText(
-                              text: TextSpan(
-                                style: DefaultTextStyle.of(context).style.copyWith(
-                                  color: Theme.of(context).hintColor,
-                                  fontSize: Dimensions.fontSizeDefault,
-                                ),
-                                children: <InlineSpan>[
-                                  TextSpan(text: getTranslated('jpg_png_less_then_1_mb', context) ?? ''),
-                                  TextSpan(
-                                    text: getTranslated('ratio_4_1', context) ?? '',
-                                    style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color, fontWeight: FontWeight.bold,),
-                                  ),
-                                ],
-                              ),
-                              textAlign: TextAlign.justify,
-                            ),
-                            const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-
-                            Stack(
-                              children: [
-                                Align(alignment: Alignment.center, child: DottedBorder(
-                                  options: RoundedRectDottedBorderOptions(
-                                    dashPattern: const [10,5],
-                                    color: Theme.of(context).hintColor,
-                                    radius: const Radius.circular(Dimensions.paddingSizeSmall),
-                                  ),
-                                  child: Container(
-                                    width : double.infinity, height: 150, alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                        color: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.15),
-                                        borderRadius: const BorderRadius.all(Radius.circular(10))
-                                    ),
-                                    child: Stack(children: [
-                                      authProvider.shopBanner != null ?
-                                      Image.file(
-                                        File(authProvider.shopBanner!.path),
-                                        width: double.infinity, height: 80, fit: BoxFit.cover
-                                      ) :
-                                      SizedBox(
-                                        height: 80, width: double.infinity,
-                                        child: CustomImageWidget(image: '${shop.shopModel?.bannerFullUrl?.path}')
-                                      ),
-
-                                      if (authProvider.shopBanner == null && (shop.shopModel?.bannerFullUrl?.path?.isEmpty ?? true))
-                                        Positioned(bottom: 0, right: 0, top: 0, left: 0,
-                                          child: InkWell(onTap: () => authProvider.pickImage(false,false, false),
-                                            child: Column(
-                                              mainAxisSize: MainAxisSize.min,
-                                              mainAxisAlignment: MainAxisAlignment.center,
-                                              children: [
-                                                const CustomAssetImageWidget(Images.addImageIcon, height: 30, width: 30),
-                                                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                                                Text(getTranslated('click_to_add', context) ?? '',
-                                                    style: robotoRegular.copyWith(
-                                                        color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeSmall
-                                                    )
-                                                ),
-                                              ],
-                                            ),
-
-                                          ),
-                                        ),
-                                    ]),
-                                  ),
-                                )),
-
-
-                                if (file != null || (shop.shopModel?.imageFullUrl?.path?.isNotEmpty ?? false))
-                                  Positioned( right: 10, top: 10,
-                                    child: SizedBox(width: 25, height: 25,
-                                      child: InkWell(
-                                        onTap: () => authProvider.pickImage(false,false, false),
-                                        child: const Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          mainAxisAlignment: MainAxisAlignment.center,
-                                          children: [
-                                            CustomAssetImageWidget(Images.editImageIcon, height: 25, width: 25),
-                                          ],
-                                        ),
-                                      ),
-                                    )
-                                ),
-
-                              ],
-                            )
-                          ]
-                        ),
-                      ),
-
-
-
-
-
-
-
-                      if(Provider.of<SplashController>(context, listen: false).configModel?.activeTheme == "theme_aster")
-                          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Padding(padding: const EdgeInsets.only(left: Dimensions.paddingSizeLarge,top: Dimensions.paddingSizeDefault,
-                                right: Dimensions.paddingSizeLarge, bottom: Dimensions.paddingSizeDefault),
-                              child: Row(children: [
-
-                                RichText(
-                                  text: TextSpan(
-                                    style: DefaultTextStyle.of(context).style.copyWith(
-                                      color: Theme.of(context).textTheme.titleLarge?.color,
-                                      fontSize: Dimensions.fontSizeDefault,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                    children: <InlineSpan>[
-                                      TextSpan(text: getTranslated('store_secondary_banner', context) ?? ''),
-                                      TextSpan(
-                                        text: getTranslated('*', context) ?? '',
-                                        style: TextStyle(color: Theme.of(context).colorScheme.error),
-                                      ),
-                                    ],
-                                  ),
-                                  textAlign: TextAlign.justify,
-                                ),
-
-                                // Text('${getTranslated('store_secondary_banner', context)}',
-                                //     style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),
-                              ],
-                              ),
-                            ),
-                            const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                            Align(alignment: Alignment.center, child: DottedBorder(
-                              options: RoundedRectDottedBorderOptions(
-                                dashPattern: const [10,5],
-                                color: Theme.of(context).hintColor,
-                                radius: const Radius.circular(Dimensions.paddingSizeSmall),
-                              ),
-                              child: Stack(children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                  child: authProvider.secondaryBanner != null ?  Image.file(File(authProvider.secondaryBanner!.path),
-                                    width: MediaQuery.of(context).size.width - 40, height: 120, fit: BoxFit.cover,
-                                  ) :SizedBox(height: 120,
-                                    width: MediaQuery.of(context).size.width - 40,
-                                    child: CustomImageWidget(image: '${shop.shopModel?.bottomBannerFullUrl?.path}' ),
-                                  ),
-                                ),
-                                Positioned(
-                                  bottom: 0, right: 0, top: 0, left: 0,
-                                  child: InkWell(
-                                    onTap: () => authProvider.pickImage(false,false, false, secondary: true),
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: Colors.black.withValues(alpha:0.15),
-                                        borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-
-                                      ),
-                                      child: Icon(Icons.camera_alt_outlined, size: 70,color: Theme.of(context).hintColor,),
-
-                                    ),
-                                  ),
-                                ),
-                              ]),
-                            )),
-                            Padding(
-                              padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall, bottom: Dimensions.paddingSizeDefault),
-                              child: Row(mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(getTranslated('image_size', context)!, style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                                  const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                                  Text('(3:1)', style: robotoRegular.copyWith(color: Theme.of(context).colorScheme.error),),
-                                ],
-                              ),
-                            ),
-                          ],),
-
-
-                      if(Provider.of<SplashController>(context, listen: false).configModel?.activeTheme == "theme_fashion")
-                        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Padding(padding: const EdgeInsets.only(left: Dimensions.paddingSizeLarge,top: Dimensions.paddingSizeDefault,
-                              right: Dimensions.paddingSizeLarge, bottom: Dimensions.paddingSizeDefault),
-                              child: Row(children: [
-                                Text('${getTranslated('offer_banner', context)}',
-                                    style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color))])),
-
-
-                          const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                          Align(alignment: Alignment.center, child: DottedBorder(
-                            options: RoundedRectDottedBorderOptions(
-                              dashPattern: const [10,5],
-                              color: Theme.of(context).hintColor,
-                              radius: const Radius.circular(Dimensions.paddingSizeSmall),
-                            ),
-                            child: Stack(children: [
-                              ClipRRect(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                  child: authProvider.offerBanner != null ?  Image.file(File(authProvider.offerBanner!.path),
-                                      width: MediaQuery.of(context).size.width - 40, height: 120, fit: BoxFit.cover) :SizedBox(height: 120,
-                                      width: MediaQuery.of(context).size.width - 40,
-                                      child: CustomImageWidget(image: '${shop.shopModel?.offerBannerFullUrl?.path}'))),
-
-                              Positioned(bottom: 0, right: 0, top: 0, left: 0,
-                                child: InkWell(onTap: () => authProvider.pickImage(false,false, false, offer: true),
-                                  child: Container(decoration: BoxDecoration(color: Colors.black.withValues(alpha:0.15),
-                                      borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall)),
-                                    child: Icon(Icons.camera_alt_outlined, size: 70,color: Theme.of(context).hintColor,),),),),
-                            ]),
-                          )),
-
-
-                          Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall, bottom: Dimensions.paddingSizeDefault),
-                              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                Text(getTranslated('image_size', context)!, style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                                Text('(7:1)', style: robotoRegular.copyWith(color: Theme.of(context).colorScheme.error),),])),
-
-                        ]),
-                        ],
-                      ),
-                    ),
-                  ),
-
-
-                  SizedBox(height: 60,
-                    child: Consumer<ShopController>(
-                      builder: (context, shopProvider, _) {
-                        return Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: CustomButtonWidget(
-                                  backgroundColor: Theme.of(context).hintColor,
-                                  btnTxt: getTranslated('reset', context),
-                                  onTap: () => _resetShop()
-                                ),
-                              ),
-                              const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                              Expanded(
-                                child: shopProvider.isLoading?
-                                const Center(child: CircularProgressIndicator())
-                                : CustomButtonWidget(
-                                  btnTxt: getTranslated('update_shop', context),
-                                  onTap: () => _updateShop()
-                                ),
-                              )
-
-                            ],
-                          ),
-                        );
-                      }
-                    )
-                  )
-
-                ],
-
-              );
-            }
-          );
-        },
-      ),
+      bottomNavigationBar: AuraBottomBarWidget(children: <Widget>[
+        OutlinedButton(
+            onPressed: _resetShop,
+            child: Text(getTranslated('reset', context)!)),
+        CustomButtonWidget(
+          isLoading: shops.isLoading,
+          btnTxt: getTranslated('update_shop', context),
+          onTap: _updateShop,
+        ),
+      ]),
     );
   }
+
+  String? _said(String? fault) =>
+      _isToldOff && fault != null ? getTranslated(fault, context) : null;
+
+  /// What a picture of the front may be, for the two that are changed in their place.
+  Widget _sizes(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: <Widget>[
+          AuraSectionTitleWidget(
+              title: getTranslated('logo_cover', context)!,
+              note: getTranslated('customize_your_business_logo', context),
+              padding: const EdgeInsets.symmetric(horizontal: 4)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 14,
+              children: <Widget>[
+                _size(context,
+                    name: getTranslated('shop_logo', context)!,
+                    media: 'vendor_avatar',
+                    size: ShopImageRules.inShopUpdate(ShopImageSlot.logo).sizeLabelKey,
+                    ratio: ShopImageRules.inShopUpdate(ShopImageSlot.logo).ratioLabelKey),
+                _size(context,
+                    name: getTranslated('shop_cover', context)!,
+                    media: 'vendor_cover',
+                    size: ShopImageRules.inShopUpdate(ShopImageSlot.banner).sizeLabelKey,
+                    ratio: ShopImageRules.inShopUpdate(ShopImageSlot.banner).ratioLabelKey),
+              ],
+            ),
+          ),
+        ],
+      );
+
+  Widget _size(BuildContext context,
+          {required String name,
+          required String media,
+          required String size,
+          required String? ratio}) =>
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(name,
+                style: AuraType.label
+                    .copyWith(color: AuraPalette.of(context).text)),
+            MediaGuidanceWidget(of: media, otherwise: _fits(size, ratio)),
+          ],
+        ),
+      );
+
+  List<Widget> _words(BuildContext context, ShopController shops) => <Widget>[
+        AuraFieldWidget(
+          name: getTranslated('shop_name', context)!,
+          fault: _said(_faultOfTheName()),
+          isRequired: true,
+          child: CustomTextFieldWidget(
+            border: true,
+            textInputType: TextInputType.name,
+            nextNode: _cNumberFocus,
+            controller: _shopNameController,
+            onChanged: _typed,
+          ),
+        ),
+        AuraFieldWidget(
+          name: getTranslated('contact_number', context)!,
+          fault: _said(_faultOfTheNumber()),
+          isRequired: true,
+          child: CustomTextFieldWidget(
+            border: true,
+            focusNode: _cNumberFocus,
+            nextNode: _addressFocus,
+            controller: _contactNumberController,
+            isPhoneNumber: true,
+            countryDialCode: shops.countryDialCode,
+            showCodePicker: true,
+            onCountryChanged: (CountryCode code) {
+              _numberAsKept = null;
+              shops.setCountryCode(code.dialCode!);
+            },
+            isAmount: true,
+            onChanged: _typed,
+          ),
+        ),
+        AuraFieldWidget(
+          name: getTranslated('address', context)!,
+          fault: _said(_faultOfTheAddress()),
+          isRequired: true,
+          child: CustomTextFieldWidget(
+            border: true,
+            maxLine: 2,
+            textInputType: TextInputType.text,
+            focusNode: _addressFocus,
+            controller: _addressController,
+            onChanged: _typed,
+          ),
+        ),
+      ];
+
+  void _typed(String _) {
+    if (_isToldOff) setState(() {});
+  }
+
+  /// The size and the shape of a picture, in the words of the reader.
+  String _fits(String size, String? ratio) =>
+      '${getTranslated(size, context) ?? ''} '
+      '${getTranslated(ratio, context) ?? ratio ?? ''}';
+
+  Widget _banner(
+    BuildContext context, {
+    required String name,
+    required String fits,
+    required String? address,
+    required String? path,
+    required VoidCallback onPick,
+    bool isRequired = false,
+  }) =>
+      AuraFieldWidget(
+        name: getTranslated(name, context)!,
+        isRequired: isRequired,
+        media: 'vendor_cover',
+        note: fits,
+        child: AuraPhotoFieldWidget(
+            address: address,
+            path: path,
+            onPick: onPick,
+            width: double.infinity,
+            height: 124),
+      );
+
+  /// The banners inside the shop, where the platform asks for them.
+  List<Widget> _banners(
+          BuildContext context, ShopModel? shop, AuthController pictures) =>
+      <Widget>[
+        if(ShopImageRules.inShopUpdate(ShopImageSlot.secondaryBanner).isAsked)
+          _banner(
+            context,
+            name: 'store_secondary_banner',
+            fits: _fits(ShopImageRules.inShopUpdate(ShopImageSlot.secondaryBanner).sizeLabelKey,
+                ShopImageRules.inShopUpdate(ShopImageSlot.secondaryBanner).ratioLabel!),
+            address: shop?.bottomBannerFullUrl?.path,
+            path: pictures.secondaryBanner?.path,
+            isRequired: true,
+            onPick: () =>
+                pictures.pickImage(false, false, false, secondary: true),
+          ),
+        if(ShopImageRules.inShopUpdate(ShopImageSlot.offerBanner).isAsked)
+          _banner(
+            context,
+            name: 'offer_banner',
+            fits: _fits(ShopImageRules.inShopUpdate(ShopImageSlot.offerBanner).sizeLabelKey,
+                ShopImageRules.inShopUpdate(ShopImageSlot.offerBanner).ratioLabel!),
+            address: shop?.offerBannerFullUrl?.path,
+            path: pictures.offerBanner?.path,
+            onPick: () => pictures.pickImage(false, false, false, offer: true),
+          ),
+      ];
 }

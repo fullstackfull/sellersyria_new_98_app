@@ -1,180 +1,77 @@
 import 'package:flutter/material.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_apart.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_group_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_receipt_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stamp_widget.dart';
 import 'package:syriacosmeticsmanger/features/vat_management/domain/models/vat_report_model.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
+import 'package:syriacosmeticsmanger/features/vat_management/widgets/tax_rate_widget.dart';
+import 'package:syriacosmeticsmanger/features/vat_management/widgets/tax_roll_widget.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
 import 'package:syriacosmeticsmanger/helper/price_converter.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-
-
+/// How the tax of an order came about, as its receipt: each part of it and what they add up to, and the
+/// stamp that says whether the order is paid.
 class TaxDetailBottomSheetWidget extends StatelessWidget {
   final OrderTransactions? orderModel;
   const TaxDetailBottomSheetWidget({super.key, required this.orderModel});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-      child: Column(mainAxisSize: MainAxisSize.min,children: [
+    final AuraPalette palette = AuraPalette.of(context);
+    final String paid = orderModel?.order?.paymentStatus ?? 'unpaid';
 
-        Align(
-          alignment: Alignment.center,
-          child: Container(
-            height: 4, width: 40,
-            decoration: BoxDecoration(
-              borderRadius: const BorderRadius.all(Radius.circular(20)),
-              color: Theme.of(context).hintColor.withValues(alpha: 0.5),
+    return AuraSheetWidget(
+      title: '${getTranslated('order_no', context)} ${auraApart('#${orderModel?.orderId}')}',
+      child: AuraReceiptWidget(
+        margin: const EdgeInsets.only(bottom: 12),
+        head: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(TaxRollWidget.howCharged(context, orderModel),
+                  style: AuraType.title.copyWith(color: palette.text)),
+              Text(DayNames.day(context, orderModel?.createdAt),
+                  style: AuraType.note.copyWith(color: palette.mutedText)),
+            ]),
+        lines: <Widget>[
+          if (orderModel?.order != null)
+            AuraFactWidget(
+              name: getTranslated('order_amount', context)!,
+              value: PriceConverter.convertPrice(
+                  context, orderModel?.order?.orderAmount),
             ),
+          for (final AllVatGroups group
+              in orderModel?.vatAmountFormats?.allVatGroups ??
+                  <AllVatGroups>[]) ...<Widget>[
+            const AuraDottedLineWidget(),
+            Text(TaxRateWidget.nameOfTheTax(context, group.groupName),
+                style: AuraType.label.copyWith(color: palette.text)),
+            for (final TaxItem part in group.data ?? <TaxItem>[])
+              AuraFactWidget(
+                  name: part.name,
+                  value: PriceConverter.convertPrice(context, part.taxAmount)),
+          ],
+        ],
+        total: AuraFactWidget(
+          name: getTranslated('total_vat_amount', context)!,
+          value: PriceConverter.convertPrice(context, orderModel?.tax),
+          isStrong: true,
+        ),
+        foot: Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: AuraStampWidget(
+            words: getTranslated(paid, context)!,
+            icon: paid == 'paid'
+                ? Icons.check_rounded
+                : Icons.hourglass_empty_rounded,
+            color: paid == 'paid' ? palette.success : palette.warning,
+            size: 84,
+
           ),
         ),
-
-        Transform.translate(
-          offset: const Offset(0, -7),
-          child: Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: InkWell(
-              onTap: () => Navigator.of(context).pop(),
-              child: Icon(
-                Icons.cancel_outlined,
-                size: Dimensions.iconSizeMedium,
-                color: Theme.of(context).hintColor,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-          child: Column(children: [
-            Text('${getTranslated('order_id', context)} #${orderModel?.orderId}', style: robotoBold.copyWith(
-              fontSize: Dimensions.fontSizeLarge,
-              color: Theme.of(context).textTheme.bodyLarge?.color,
-            )),
-
-            Text(DateConverter.formatDate(DateTime.parse(orderModel?.createdAt?.toString() ?? '')), style: robotoRegular.copyWith(
-              fontSize: Dimensions.fontSizeSmall,
-              color: Theme.of(context).hintColor,
-            )),
-
-
-            Text('${orderModel?.order?.taxModel != 'include' ? getTranslated(orderModel?.order?.taxType ?? 'order_wise', context):''}${orderModel?.order?.taxModel == 'include' ? getTranslated('tax_included', context) : ''}', style: robotoRegular.copyWith(
-              fontSize: Dimensions.fontSizeSmall,
-              color: Theme.of(context).textTheme.bodyLarge?.color,
-            )),
-            
-            const SizedBox(height: Dimensions.paddingSizeLarge),
-
-            Container(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-              ),
-              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Expanded(
-                  child: Text.rich(TextSpan(children: [
-                    TextSpan(text: '${getTranslated('payment', context)}: ', style: robotoRegular.copyWith(
-                      fontSize: Dimensions.fontSizeSmall,
-                      color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.70),
-                    )),
-
-                    TextSpan(text: PriceConverter.convertPrice(context, orderModel?.order?.orderAmount), style: robotoRegular.copyWith(
-                      fontSize: Dimensions.fontSizeSmall,
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
-                    )),
-                  ])),
-                ),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingEye, vertical: Dimensions.paddingSizeOrder),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                  ),
-                  child: Text(getTranslated(orderModel?.order?.paymentStatus.toString(), context)!, style: robotoBold.copyWith(
-                    fontSize: Dimensions.fontSizeSmall,
-                    color: Theme.of(context).colorScheme.onTertiaryContainer,
-                  )),
-                ),
-
-              ]),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-
-            Container(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-              ),
-              child: Column(children: [
-                ListView.separated(
-                  itemCount: orderModel?.vatAmountFormats?.allVatGroups?.length ?? 0,
-                  padding: const EdgeInsets.all(0),
-                  physics: const NeverScrollableScrollPhysics(),
-                  shrinkWrap: true,
-                  itemBuilder: (BuildContext context, int index) {
-                    return  Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(orderModel?.vatAmountFormats?.allVatGroups?[index].groupName ?? '', style: robotoMedium.copyWith(
-                          fontSize: Dimensions.fontSizeSmall,
-                          color: Theme.of(context).textTheme.bodyLarge?.color,
-                        )),
-
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeExtraSmall),
-                          child: ListView.builder(
-                            itemCount: orderModel?.vatAmountFormats?.allVatGroups?[index].data?.length ?? 0,
-                            padding: const EdgeInsets.all(0),
-                            physics: const NeverScrollableScrollPhysics(),
-                            shrinkWrap: true,
-                            itemBuilder: (BuildContext context, int i) {
-                              return Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(orderModel?.vatAmountFormats?.allVatGroups?[index].data?[i].name ?? '', style: robotoRegular.copyWith(
-                                    fontSize: Dimensions.fontSizeSmall,
-                                    color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.80),
-                                  )),
-
-                                  Text(PriceConverter.convertPrice(context, orderModel?.vatAmountFormats?.allVatGroups?[index].data?[i].taxAmount), style: robotoRegular.copyWith(
-                                    fontSize: Dimensions.fontSizeSmall,
-                                    color: Theme.of(context).textTheme.bodyLarge?.color,
-                                  )),
-                                ]);
-                            },
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                  separatorBuilder: (BuildContext context, int index) => const SizedBox(height: Dimensions.paddingSizeSmall),
-                ),
-
-                Divider(color: Theme.of(context).hintColor.withValues(alpha: 0.5), thickness: 1),
-
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,children: [
-                  Text(getTranslated('total_vat_amount', context)!, style: robotoBold.copyWith(
-                    fontSize: Dimensions.fontSizeSmall,
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
-                  )),
-
-                  Text(PriceConverter.convertPrice(context, orderModel?.tax), style: robotoBold.copyWith(
-                    fontSize: Dimensions.fontSizeDefault,
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
-                  )),
-                ]),
-              ]),
-            )
-          ]),
-        )
-
-
-      ]),
+      ),
     );
   }
 }

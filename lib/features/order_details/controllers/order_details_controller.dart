@@ -9,19 +9,23 @@ import 'package:path/path.dart' as path show join;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/helper/download_folder.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
 import 'package:syriacosmeticsmanger/data/model/response/base/api_response.dart';
 import 'package:syriacosmeticsmanger/features/order/controllers/order_controller.dart';
 import 'package:syriacosmeticsmanger/features/order/domain/models/order_model.dart';
 import 'package:syriacosmeticsmanger/features/order_details/domain/models/order_details_model.dart';
 import 'package:syriacosmeticsmanger/features/order_details/domain/models/order_breakdown_model.dart';
+import 'package:syriacosmeticsmanger/features/order_details/domain/models/shipment_hold_model.dart';
 import 'package:syriacosmeticsmanger/features/order_details/domain/models/order_setup_model.dart';
 import 'package:syriacosmeticsmanger/features/order_details/domain/services/order_details_service_interface.dart';
 import 'package:syriacosmeticsmanger/helper/api_checker.dart';
+import 'package:syriacosmeticsmanger/helper/digital_file_address.dart';
+import 'package:syriacosmeticsmanger/helper/tells_what_was_not_read.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
 import 'package:syriacosmeticsmanger/core/app_context.dart';
 
-class OrderDetailsController extends ChangeNotifier{
+class OrderDetailsController extends ChangeNotifier with TellsWhatWasNotRead {
   final OrderDetailsServiceInterface orderDetailsServiceInterface;
   OrderDetailsController({required this.orderDetailsServiceInterface});
 
@@ -32,8 +36,6 @@ class OrderDetailsController extends ChangeNotifier{
   List<String> get orderStatusList => _orderStatusList;
   String? _orderStatusType = '';
   String? get orderStatusType => _orderStatusType;
-  int _paymentMethodIndex = 0;
-  int get paymentMethodIndex => _paymentMethodIndex;
   File? _selectedFileForImport ;
   File? get selectedFileForImport =>_selectedFileForImport;
   bool _isLoading = false;
@@ -61,16 +63,27 @@ class OrderDetailsController extends ChangeNotifier{
   bool _isBreakdownLoading = false;
   bool get isBreakdownLoading => _isBreakdownLoading;
 
+  List<ShipmentHoldModel> _shipmentHolds = const <ShipmentHoldModel>[];
 
-  Future<void> getOrderDetails( String orderID) async {
+  /// Why shipments of this order have not left (H1-04, H1-06). Empty when nothing is held, which is almost every order.
+  List<ShipmentHoldModel> get shipmentHolds => _shipmentHolds;
+
+
+  Future<void> getOrderDetails(String orderID) {
     _orderDetails = null;
+    return readOrderAgain(orderID);
+  }
+
+  /// Reads the order that is on the page once more. What is there stays until the answer comes.
+  Future<void> readOrderAgain(String orderID) async {
+    readsAgain();
     ApiResponse apiResponse = await orderDetailsServiceInterface.getOrderDetails(orderID);
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
       _orderDetails = [];
       apiResponse.response!.data.forEach((order) => _orderDetails!.add(OrderDetailsModel.fromJson(order)));
       initOrderStatusList(_orderDetails?[0].order?.shippingResponsibility ?? '');
     } else {
-      ApiChecker.checkApi(apiResponse);
+      wasNotRead(apiResponse);
     }
     notifyListeners();
   }
@@ -97,6 +110,21 @@ class OrderDetailsController extends ChangeNotifier{
     notifyListeners();
   }
 
+  /// Why a shipment of this order has not left.
+  ///
+  /// Asked separately from the order itself, like the breakdown, so a slow or failing answer never keeps the order screen from rendering:
+  /// the seller still needs to see the order. A failure leaves the list empty and shows nothing rather than an error on a screen the
+  /// seller opened to look at something else -- a held shipment is unusual, and an unanswered question about one is not news.
+  Future<void> getShipmentHolds(String orderID) async {
+    final ApiResponse apiResponse = await orderDetailsServiceInterface.getShipmentHolds(orderID);
+
+    _shipmentHolds = apiResponse.response?.statusCode == 200
+        ? ShipmentHoldModel.listFrom(apiResponse.response?.data)
+        : const <ShipmentHoldModel>[];
+
+    notifyListeners();
+  }
+
   void initOrderStatusList(String type) async {
     ApiResponse apiResponse = await orderDetailsServiceInterface.getOrderStatusList(type);
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
@@ -106,11 +134,6 @@ class OrderDetailsController extends ChangeNotifier{
     } else {
       ApiChecker.checkApi(apiResponse);
     }
-    notifyListeners();
-  }
-
-  void setPaymentMethodIndex(int index) {
-    _paymentMethodIndex = index;
     notifyListeners();
   }
 
@@ -124,11 +147,12 @@ class OrderDetailsController extends ChangeNotifier{
     notifyListeners();
     ApiResponse  response = await orderDetailsServiceInterface.uploadAfterSellDigitalProduct(digitalProductAfterSellFile, token, orderId);
     if(response.response?.statusCode == 200) {
-      Navigator.of(Get.context!).pop();
-      _isUploadLoading = false;
+      _selectedFileForImport = null;
       showCustomSnackBarWidget(getTranslated("digital_product_uploaded_successfully", Get.context!), Get.context!, isError: false);
-    }else {
-      _isUploadLoading = false;
+    } else if (response.response == null) {
+      ApiChecker.checkApi(response);
+    } else {
+      ApiChecker.checkUpload(response.response!.statusCode ?? 0, '${response.response!.data}');
     }
     _isUploadLoading = false;
     notifyListeners();
@@ -155,6 +179,17 @@ class OrderDetailsController extends ChangeNotifier{
   }
 
   void productDownload({required String url, required String fileName, required int index, bool isIos = false}) async {
+    // A file the platform cannot address answers no address at all, and one screen used to hand the downloader the word "null"
+    // as a URL. There is nothing to fetch, so say so instead of failing on a malformed address (K-17).
+    if (DigitalFileAddress.of(url) == null) {
+      showCustomSnackBarWidget(getTranslated('product_download_failed', Get.context!), Get.context!);
+      return;
+    }
+
+    // A private digital file is streamed by an authenticated route of this app, so the fetch carries the seller's credential.
+    // A public storage address, and any other host, is given none.
+    final Map<String, String> downloadHeaders = orderDetailsServiceInterface.downloadHeaders(url);
+
     _isDownloadLoading = true;
     _downloadIndex = index;
     notifyListeners();
@@ -190,7 +225,7 @@ class OrderDetailsController extends ChangeNotifier{
         bool fileExists = await savedFile.exists();
 
         if (fileExists) {
-          ScaffoldMessenger.of(Get.context!).showSnackBar(const SnackBar(content: Text("File already downloaded")));
+          ScaffoldMessenger.of(Get.context!).showSnackBar(SnackBar(content: Text(getTranslated('file_already_downloaded', Get.context!) ?? '')));
           _isDownloadLoading = false;
         } else {
           apiResponse.listen((d) => downloadData.addAll(d), onDone: () {
@@ -219,6 +254,7 @@ class OrderDetailsController extends ChangeNotifier{
       } else{
         task  = await FlutterDownloader.enqueue(
           url: url,
+          headers: downloadHeaders,
           savedDir: downloadDirectory.path,
           fileName: fileName,
           showNotification: true,
@@ -259,33 +295,76 @@ class OrderDetailsController extends ChangeNotifier{
   }
 
 
+  /// Whether what is held here is the order [orderID], and not one that was opened over its page.
+  bool isAbout(int? orderID) {
+    final int? held = _orderDetails?.firstOrNull?.order?.id;
+    return held == null || orderID == null || held == orderID;
+  }
+
+  /// Lets go of an order whose page is closed. Nobody is told: there is no page left that shows it.
   void emptyOrderDetails() {
     _breakdown = null;
+    _shipmentHolds = const <ShipmentHoldModel>[];
     _orderDetails = null;
-    notifyListeners();
   }
 
 
-  Future<void> setUpOrder({required OrderSetupModel orderSetupModel}) async {
+  /// The server refuses some changes with a 202, and some with a 200 and `success: 0`, each beside its reason.
+  String? _refusalOf(ApiResponse answer) {
+    final dynamic told = answer.response!.data;
+    if (answer.response!.statusCode == 200 && !(told is Map && told['success'] == 0)) return null;
+
+    return told is Map && told['message'] is String ? told['message'] as String : getTranslated('something_went_wrong', Get.context!);
+  }
+
+  /// Tells the seller what the server said to it, and answers whether it was taken.
+  Future<bool> setUpOrder({required OrderSetupModel orderSetupModel}) async {
     _isLoading = true;
     notifyListeners();
+    bool isTaken = false;
     ApiResponse apiResponse = await orderDetailsServiceInterface.setUpOrder(orderSetupModel);
-    if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
-      String? message = getTranslated('updated_successfully', Get.context!);
-      showCustomSnackBarWidget(message, Get.context!, isToaster: true, isError: false,  sanckBarType: SnackBarType.success);
+    if (apiResponse.response != null) {
+      final String? refusal = _refusalOf(apiResponse);
+      isTaken = refusal == null;
+      showCustomSnackBarWidget(refusal ?? getTranslated('updated_successfully', Get.context!), Get.context!,
+        isToaster: refusal == null, isError: refusal != null, sanckBarType: refusal == null ? SnackBarType.success : SnackBarType.error);
 
-      await getOrderDetails(orderSetupModel.orderId.toString());
-      Provider.of<OrderController>(Get.context!, listen: false).getOrderList(Get.context!, 1, 'all', Provider.of<OrderController>(Get.context!, listen: false).filterModel);
-      _isLoading = false;
-      notifyListeners();
+      await _readWhatChanged(orderSetupModel.orderId.toString());
     } else {
       ApiChecker.checkApi(apiResponse);
     }
     _isLoading = false;
     notifyListeners();
+    return isTaken;
   }
 
+  /// The order and its list as they are now, for whoever changed one of them.
+  Future<void> _readWhatChanged(String orderID) async {
+    await Future.wait(<Future<void>>[readOrderAgain(orderID), getOrderBreakdown(orderID)]);
+    _readTheListAgain();
+  }
 
+  void _readTheListAgain() {
+    final OrderController orders = Provider.of<OrderController>(Get.context!, listen: false);
+    orders.readAgain();
+    orders.movedOn.value++;
+  }
+
+  /// Moves [order] to [status]. Answers why the server refused, or nothing when it is done: the sheet that asked tells it.
+  Future<String?> moveOrder(Order order, String status) async {
+    _isLoading = true;
+    notifyListeners();
+    final ApiResponse answer = await orderDetailsServiceInterface.setUpOrder(
+        OrderSetupModel(orderId: order.id, orderStatus: status, paymentStatus: order.paymentStatus));
+    final String? refusal = answer.response != null ? _refusalOf(answer) : ApiChecker.reasonOf(answer);
+
+    if (refusal == null) {
+      _orderDetails == null ? _readTheListAgain() : await _readWhatChanged(order.id.toString());
+    }
+    _isLoading = false;
+    notifyListeners();
+    return refusal;
+  }
 
   void initializeOrderSetupModel({required Order? order}){
     orderSetupModel = OrderSetupModel(orderId: order?.id, paymentStatus: order?.paymentStatus, orderStatus: order?.orderStatus);
@@ -298,7 +377,7 @@ class OrderDetailsController extends ChangeNotifier{
     ApiResponse apiResponse = await orderDetailsServiceInterface.getOrderInvoice(orderID);
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
       await requestPermissions();
-      final downloadsDirectory = Directory('/storage/emulated/0/Download');
+      final Directory downloadsDirectory = await downloadFolder();
       List<int> intList = List<int>.from(apiResponse.response!.data);
 
       String fileName = '$orderID.pdf';
@@ -317,7 +396,7 @@ class OrderDetailsController extends ChangeNotifier{
       await OpenFile.open(filePath);
       showCustomSnackBarWidget(getTranslated('invoice_downloaded_successfully', context), Get.context!, sanckBarType : SnackBarType.success);
     } else {
-      showCustomSnackBarWidget(getTranslated('invoice_download_failed', context), Get.context!, sanckBarType: SnackBarType.success);
+      showCustomSnackBarWidget(getTranslated('invoice_download_failed', context), Get.context!, sanckBarType: SnackBarType.error);
     }
     _isInvoiceLoading = false;
     notifyListeners();

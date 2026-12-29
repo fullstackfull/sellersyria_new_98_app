@@ -1,17 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_apart.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_gate_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_row_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/core/app_context.dart';
 import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.dart';
 import 'package:syriacosmeticsmanger/features/auth/screens/auth_screen.dart';
 import 'package:syriacosmeticsmanger/features/dashboard/screens/dashboard_screen.dart';
 import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
 import 'package:syriacosmeticsmanger/features/splash/domain/models/config_model.dart';
+import 'package:syriacosmeticsmanger/features/storefront/widgets/paused_market_notice.dart';
+import 'package:syriacosmeticsmanger/helper/open_outside.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/core/app_context.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// The shop with its candle blown out while the platform works on it: why, which market, whom to call, and a look whether it is
+/// light again. It looks by itself as well whenever the app comes back to the front.
 class MaintenanceScreen extends StatefulWidget {
   const MaintenanceScreen({super.key});
 
@@ -19,12 +26,14 @@ class MaintenanceScreen extends StatefulWidget {
   State<MaintenanceScreen> createState() => _MaintenanceScreenState();
 }
 
-class _MaintenanceScreenState extends State<MaintenanceScreen> with WidgetsBindingObserver {
+class _MaintenanceScreenState extends State<MaintenanceScreen>
+    with WidgetsBindingObserver {
+  bool _isLooking = false;
 
   @override
   void initState() {
-    WidgetsBinding.instance.addObserver(this);
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
   }
 
   @override
@@ -33,136 +42,109 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> with WidgetsBindi
     super.dispose();
   }
 
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      final SplashController splashController = Provider.of<SplashController>(context, listen: false);
-      splashController.initConfig().then((bool isSuccess) {
-        if(isSuccess){
-          final config = splashController.configModel!;
-          final bool stillUnderMaintenance = config.maintenanceModeData?.maintenanceStatus == 1 &&
-              config.maintenanceModeData?.selectedMaintenanceSystem?.vendorApp == 1;
-          if(!stillUnderMaintenance) {
-            if(Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn()) {
-              Navigator.of(Get.context!).pushReplacement(MaterialPageRoute(builder: (BuildContext context) => const DashboardScreen()));
-            } else{
-              Navigator.of(Get.context!).pushReplacement(MaterialPageRoute(builder: (BuildContext context) => const AuthScreen()));
-            }
-          }
-        }
-      });
+    if (state == AppLifecycleState.resumed) _enterIfOpen();
+  }
+
+  /// Whether the platform is at work still; if it is not, the seller goes in.
+  Future<bool> _enterIfOpen() async {
+    final SplashController splash =
+        Provider.of<SplashController>(context, listen: false);
+    if (!await splash.initConfig()) return true;
+
+    final MaintenanceMode? work = splash.configModel?.maintenanceModeData;
+    if (work?.maintenanceStatus == 1 &&
+        work?.selectedMaintenanceSystem?.vendorApp == 1) {
+      return true;
+    }
+    final BuildContext app = Get.context!;
+    if (!app.mounted) return false;
+    final bool isSignedIn =
+        Provider.of<AuthController>(app, listen: false).isLoggedIn();
+    await Navigator.of(app).pushReplacement(MaterialPageRoute<void>(
+        builder: (_) =>
+            isSignedIn ? const DashboardScreen() : const AuthScreen()));
+
+    return false;
+  }
+
+  Future<void> _look() async {
+    setState(() => _isLooking = true);
+    final bool isStillDark = await _enterIfOpen();
+    if (!mounted) return;
+    setState(() => _isLooking = false);
+    if (isStillDark) {
+      showCustomSnackBarWidget(
+          getTranslated('still_under_maintenance', context), context,
+          sanckBarType: SnackBarType.warning);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    final ConfigModel? configModel = Provider.of<SplashController>(context).configModel;
-    Provider.of<SplashController>(context, listen: false).setMaintenanceContext(context);
+    final ConfigModel? config =
+        Provider.of<SplashController>(context).configModel;
+    final MaintenanceMessages? messages =
+        config?.maintenanceModeData?.maintenanceMessages;
+    Provider.of<SplashController>(context, listen: false)
+        .setMaintenanceContext(context);
 
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        Provider.of<SplashController>(context,listen: false).removeMaintenanceContext();
-        return;
-      },
-      child: Scaffold(
-        body: Padding(padding: EdgeInsets.all(MediaQuery.of(context).size.height*0.025),
-          child: Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Image.asset(Images.maintenance, width: 200, height: 200),
-
-              if(configModel?.maintenanceModeData?.maintenanceMessages?.maintenanceMessage != null && configModel!.maintenanceModeData!.maintenanceMessages!.maintenanceMessage!.isNotEmpty)...[
-                Text(configModel.maintenanceModeData?.maintenanceMessages?.maintenanceMessage ?? '', style: titilliumBold.copyWith(
-                  fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge!.color),
-                  textAlign: TextAlign.center,
-                ),
+      onPopInvokedWithResult: (_, __) =>
+          Provider.of<SplashController>(context, listen: false)
+              .removeMaintenanceContext(),
+      child: AuraGateWidget(
+        title: _said(messages?.maintenanceMessage, 'maintenance_title'),
+        note: _said(messages?.messageBody, 'maintenance_body'),
+        standing: const AuraSceneWidget(AuraScene.candleOut,
+            size: AuraGateWidget.height),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // Which market is stopped, for a seller who works in more than one (K-V4). Draws nothing unless the server named the
+              // market this seller is working in, so the screen a single-market platform shows is unchanged.
+              const PausedMarketNotice(),
+              const SizedBox(height: 8),
+              AuraBusyButtonWidget(
+                isBusy: _isLooking,
+                onPressed: _look,
+                icon: Icons.refresh_rounded,
+                text: getTranslated('check_again', context)!,
+              ),
+              if (_ways(config, messages) case final List<Widget> ways
+                  when ways.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 34),
+                AuraRowsWidget(
+                    margin: EdgeInsets.zero,
+                    title: getTranslated('any_query_feel_free_to_call', context),
+                    children: ways),
               ],
-
-              if(configModel?.maintenanceModeData?.maintenanceMessages?.maintenanceMessage == null || (configModel?.maintenanceModeData?.maintenanceMessages?.maintenanceMessage == null && configModel!.maintenanceModeData!.maintenanceMessages!.maintenanceMessage!.isEmpty))...[
-                Text(getTranslated('maintenance_title', context)!, style: titilliumBold.copyWith(
-                    fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge!.color),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-
-              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-              if(configModel?.maintenanceModeData?.maintenanceMessages?.messageBody != null && configModel!.maintenanceModeData!.maintenanceMessages!.messageBody!.isNotEmpty)...[
-                Text( configModel.maintenanceModeData?.maintenanceMessages?.messageBody ?? '',
-                textAlign: TextAlign.center, style: titilliumRegular),
-              ],
-
-              if(configModel?.maintenanceModeData?.maintenanceMessages?.messageBody == null || (configModel?.maintenanceModeData?.maintenanceMessages?.messageBody == null && configModel!.maintenanceModeData!.maintenanceMessages!.messageBody!.isEmpty) )...[
-                Text(getTranslated('maintenance_body', context)!, textAlign: TextAlign.justify, style: titilliumRegular),
-              ],
-
-              SizedBox(height: size.height * 0.07),
-
-              if(configModel?.maintenanceModeData?.maintenanceMessages?.businessEmail == 1 ||
-              configModel?.maintenanceModeData?.maintenanceMessages?.businessNumber == 1) ...[
-
-              if( (configModel?.maintenanceModeData?.maintenanceMessages?.maintenanceMessage != null && configModel!.maintenanceModeData!.maintenanceMessages!.maintenanceMessage!.isNotEmpty) ||
-              (configModel?.maintenanceModeData?.maintenanceMessages?.messageBody != null && configModel!.maintenanceModeData!.maintenanceMessages!.messageBody!.isNotEmpty)) ...[
-
-                Row(
-                  children: List.generate(size.width ~/10, (index) => Expanded(
-                  child: Container(
-                  color: index%2==0?Colors.transparent :Theme.of(context).hintColor.withValues(alpha:0.2), height: 2),
-                  )),
-                ),
-                const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-                ],
-
-
-                Text(getTranslated('any_query_feel_free_to_call', context)!,
-                  style: titilliumRegular.copyWith(
-                    fontSize: Dimensions.fontSizeSmall,
-                    color: Theme.of(context).textTheme.bodyMedium?.color,
-                  ),
-                ),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-
-                InkWell(
-                  onTap: (){
-                    launchUrl(Uri.parse(
-                      'tel:${Provider.of<SplashController>(context, listen: false).configModel!.companyPhone}',
-                    ), mode: LaunchMode.externalApplication);
-                  },
-                  child: Text(configModel?.companyPhone ?? "",
-                    style: titilliumRegular.copyWith(
-                      color: Theme.of(context).colorScheme.outline,
-                      fontSize: Dimensions.fontSizeDefault,
-                      decoration: TextDecoration.underline,
-                      decorationColor: Theme.of(context).colorScheme.outline,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                InkWell(
-                  onTap: (){
-                    launchUrl(Uri.parse(
-                      'mailto:${Provider.of<SplashController>(context, listen: false).configModel!.companyEmail}',
-                    ), mode: LaunchMode.externalApplication);
-                  },
-
-                  child: Text(configModel?.companyEmail ?? "",
-                    style: titilliumRegular.copyWith(
-                      color: Theme.of(context).colorScheme.outline,
-                      fontSize: Dimensions.fontSizeDefault,
-                      decoration: TextDecoration.underline,
-                      decorationColor: Theme.of(context).colorScheme.outline,
-                    ),
-                  ),
-                ),
-              ]
-
-          ]),
-          ),
-        ),
+            ]),
       ),
     );
   }
+
+  List<Widget> _ways(ConfigModel? config, MaintenanceMessages? messages) =>
+      <Widget>[
+        if (messages?.businessNumber == 1)
+          _way(Icons.call_rounded, 'phone', config?.companyPhone, 'tel'),
+        if (messages?.businessEmail == 1)
+          _way(Icons.mail_outline_rounded, 'email', config?.companyEmail,
+              'mailto'),
+      ];
+
+  Widget _way(IconData icon, String name, String? to, String scheme) =>
+      AuraRowWidget(
+        icon: icon,
+        title: getTranslated(name, context)!,
+        note: auraApart(to ?? ''),
+        trailing: Icon(Icons.open_in_new_rounded,
+            size: 19, color: AuraPalette.of(context).mutedText),
+        onTap: () => openOutside(context, '$scheme:$to'),
+      );
+
+  String _said(String? message, String otherwise) =>
+      (message ?? '').isNotEmpty ? message! : getTranslated(otherwise, context)!;
 }

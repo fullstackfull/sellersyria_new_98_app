@@ -1,105 +1,90 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_loader_widget.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_empty_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_history_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
-import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/order_history_log_model.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
 
-class OrderChangeLogWidget extends StatelessWidget {
-  final int? orderId;
+/// What happened to an order, by whom and when, in the order it happened.
+class OrderChangeLogWidget extends StatefulWidget {
   const OrderChangeLogWidget({super.key, this.orderId});
 
+  final int? orderId;
+
   @override
-  Widget build(BuildContext context) {
-    Provider.of<DeliveryManController>(context, listen: false).getDeliveryManOrderHistoryLogList(context, orderId);
+  State<OrderChangeLogWidget> createState() => _OrderChangeLogWidgetState();
+}
 
-    return Dialog(
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(Dimensions.paddingSizeSmall))),
-      child: Consumer<DeliveryManController>(
-          builder: (context, changelog,_) {
-            return Container(
-              padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-              decoration: BoxDecoration(color: Theme.of(context).cardColor,
-                borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingSizeSmall)),
-                boxShadow: [BoxShadow(color: Colors.grey[Provider.of<ThemeController>(context).darkTheme ? 800 : 200]!,
-                    spreadRadius: 0.5, blurRadius: 0.3)],),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-
-                  Text('${getTranslated('history_of_order_no', context)} : $orderId',
-                      style: titilliumBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                  (changelog.changeLogList != null) ?
-                    (changelog.changeLogList!.isNotEmpty) ?
-                    Expanded(
-                    child: ListView.builder(
-                        shrinkWrap: true,
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: changelog.changeLogList?.length,
-                        itemBuilder: (context,index) {
-
-                          return IntrinsicHeight(
-                            child: Row(mainAxisAlignment: MainAxisAlignment.start,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-
-                                Expanded(flex: 2,
-                                  child:Column(crossAxisAlignment: CrossAxisAlignment.center, mainAxisAlignment: MainAxisAlignment.start, children: [
-                                    Container(
-                                      width: 30,height: 30,
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(Dimensions.paddingSizeLarge),
-                                        color: Theme.of(context).primaryColor,
-                                      ),
-                                      child: Icon(Icons.info_outline,size: Dimensions.iconSizeDefault, color: Theme.of(context).cardColor),
-                                    ),
-                                    index == (changelog.changeLogList?.length ?? 0) - 1 ? const SizedBox() :
-                                    Expanded(child: Container(width: 2, color: Theme.of(context).primaryColor)),
-                                  ]),
-                                ),
-
-
-                                Expanded(flex:6,
-                                  child: Container(margin: const EdgeInsets.only(left: Dimensions.paddingSizeExtraSmall,
-                                      right: Dimensions.paddingSizeExtraSmall),
-
-                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                                      Text(getTranslated(changelog.changeLogList?[index].status, context)!,
-                                          style: robotoMedium.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-
-
-                                      Text(changelog.changeLogList?[index].userType ?? '',
-                                          style: robotoRegular.copyWith(color: Theme.of(context).hintColor)),
-
-                                      Text(DateConverter.isoStringToDateTimeString(changelog.changeLogList?[index].createdAt ?? ''),
-                                          style: robotoRegular.copyWith(color: Theme.of(context).hintColor)),
-                                      const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                                    ]),
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                          );
-                        }
-                    ),
-                  ) :
-                    Text(getTranslated('no_data_found', context) ?? '',
-                      style: titilliumBold.copyWith(color: Theme.of(context).textTheme.bodySmall?.color)
-                    ) : CustomLoaderWidget(height: MediaQuery.of(context).size.height / 2),
-                ]),
-              ),
-            );
-          }
-      ),
-    );
+class _OrderChangeLogWidgetState extends State<OrderChangeLogWidget> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _read();
+    });
   }
+
+  Future<void> _read() => context
+      .read<DeliveryManController>()
+      .getDeliveryManOrderHistoryLogList(context, widget.orderId);
+
+  @override
+  Widget build(BuildContext context) => AuraSheetWidget(
+        title: '${getTranslated('history_of_order_no', context)} '
+            '\u2066#${widget.orderId}\u2069',
+        child: Consumer<DeliveryManController>(
+          builder: (BuildContext context, DeliveryManController riders, _) {
+            final List<OrderHistoryLogModel>? steps = riders.changeLogList;
+            if (steps == null) {
+              return AuraUnreadWidget(
+                  why: riders.whyNotRead('log'),
+                  again: _read,
+                  waiting: const AuraBonesWidget(
+                      height: 56, count: 4, padding: EdgeInsets.zero));
+            }
+            if (steps.isEmpty) {
+              return AuraEmptyWidget(
+                  scene: AuraScene.hourglass,
+                  title: getTranslated('no_data_found', context)!);
+            }
+
+            return AuraHistoryWidget(happenings: <AuraHappening>[
+              for (final (int at, OrderHistoryLogModel step) in steps.indexed)
+                AuraHappening(
+                  name: getTranslated(step.status, context) ??
+                      step.status ??
+                      '',
+                  when: DayNames.dayAndHour(context, step.createdAt),
+                  note: _by(context, step.userType),
+                  happened: switch (step.status) {
+                    'failed' ||
+                    'canceled' ||
+                    'returned' =>
+                      AuraHappened.wrong,
+                    _ when at == steps.length - 1 => AuraHappened.last,
+                    _ => AuraHappened.once,
+                  },
+                ),
+            ]);
+          },
+        ),
+      );
+
+  /// Who took the step, in the words the shop uses for him.
+  String? _by(BuildContext context, String? who) =>
+      (who?.isNotEmpty ?? false)
+          ? getTranslated(
+              switch (who) {
+                'customer' => 'the_customer',
+                'delivery_man' => 'delivery-man',
+                _ => who,
+              },
+              context)
+          : null;
 }

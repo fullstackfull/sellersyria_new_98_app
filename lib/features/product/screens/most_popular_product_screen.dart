@@ -1,79 +1,93 @@
 import 'package:flutter/material.dart';
-import 'package:syriacosmeticsmanger/localization/controllers/localization_controller.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/features/product/domain/models/product_model.dart';
-import 'package:syriacosmeticsmanger/features/product/screens/top_selling_product_screen.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/product/controllers/product_controller.dart';
-import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/lazy_paginated_list_view.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/no_data_screen.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/title_row_widget.dart';
-import 'package:syriacosmeticsmanger/features/product/screens/product_list_view_screen.dart';
-import 'package:syriacosmeticsmanger/features/product/widgets/top_most_product_card_widget.dart';
 import 'package:syriacosmeticsmanger/core/animations/app_animations.dart';
+import 'package:syriacosmeticsmanger/features/product/controllers/product_controller.dart';
+import 'package:syriacosmeticsmanger/features/product/domain/models/product_model.dart';
+import 'package:syriacosmeticsmanger/features/product/widgets/rated_product_widget.dart';
+import 'package:syriacosmeticsmanger/localization/controllers/localization_controller.dart';
 
-class MostPopularProductScreen extends StatelessWidget {
-  final bool isMain;
-  const MostPopularProductScreen({super.key, this.isMain = false});
+/// What buyers wrote about most: a wall of pictures, each with its mark in the corner.
+class MostPopularProductScreen extends StatefulWidget {
+  const MostPopularProductScreen({super.key});
+
+  @override
+  State<MostPopularProductScreen> createState() =>
+      _MostPopularProductScreenState();
+}
+
+class _MostPopularProductScreenState extends State<MostPopularProductScreen> {
+  static const int _inALine = 2;
+
+  @override
+  void initState() {
+    super.initState();
+    if (context.read<ProductController>().mostPopularProducts == null) {
+      _read(1);
+    }
+  }
+
+  Future<void> _read(int page) => context
+      .read<ProductController>()
+      .getMostPopularProductList(
+          page, context, LocalizationController.apiLanguageCode(context));
 
   @override
   Widget build(BuildContext context) {
+    final ProductController products = context.watch<ProductController>();
+    final List<Product>? rated = products.mostPopularProductList;
+    if (rated == null) {
+      return AuraUnreadWidget(
+          why: products.whyNotRead(ProductController.bestRated),
+          again: () => _read(1),
+          waiting: const AuraBonesWidget(
+              of: AuraBones.niches,
+              count: 6,
+              height: 180,
+              padding: EdgeInsets.all(16)));
+    }
+
     return RefreshIndicator(
-      onRefresh: () async{
-        Provider.of<ProductController>(context,listen: false).getMostPopularProductList(1, context, LocalizationController.apiLanguageCode(context));
-      },
-      child: Consumer<ProductController>(
-        builder: (context, productController, child) {
-          List<Product>? productList;
-          productList = productController.mostPopularProductList;
-          return Column(mainAxisSize: MainAxisSize.min, children: [
-
-            isMain ?
-            productList != null ?
-            Padding(padding: const EdgeInsets.fromLTRB( Dimensions.paddingSizeDefault, Dimensions.paddingSizeLarge, Dimensions.paddingSizeDefault, 0,),
-              child: Row(children: [
-                Expanded(child: TitleRowWidget(
-                  title: '${getTranslated('most_popular_products', context)}',
-
-                  onTap: (productList.length > 4)
-                    ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProductListScreen(isPopular: true, title: 'most_popular_products')))
-                    : null,
-                )),
-              ]),
-            ) : TopSellingProductSectionShimmer(isMain: isMain, isDarkMode : Provider.of<ThemeController>(context).darkTheme) :
-            const SizedBox(),
-
-            productList != null ? productList.isNotEmpty ?
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal : Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeSmall),
-              child: GridView.builder(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 9,
-                  crossAxisSpacing: 5,
-                  childAspectRatio: MediaQuery.of(context).size.width < 400? 1/1.35 :MediaQuery.of(context).size.width < 415? 1/1.23: 1/1.23,
-                ),
-                padding: EdgeInsets.zero,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: isMain && productList.length > 4 ? 4 : productList.length,
-                itemBuilder: (context, index) {
-                  return TopMostProductWidget(productModel: productList![index], isPopular: true, totalSold: productList[index].totalQtySold.toString()).animateListEntrance(index);
-                },
-              ),
-            ) : Padding(padding: EdgeInsets.only(top: isMain ? 0.0 : MediaQuery.of(context).size.height / 3),
-              child: const NoDataScreen(title: 'no_product_found', color: Colors.white),
-            ) : const SizedBox.shrink(),
-
-            productController.isLoading ? Center(child: Padding(
-              padding: const EdgeInsets.all(Dimensions.iconSizeExtraSmall),
-              child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor)),
-            )) : const SizedBox.shrink(),
-
-          ]);
-        },
-      ),
+      onRefresh: () => _read(1),
+      child: rated.isEmpty
+          ? const NoDataScreen(
+              title: 'no_product_found', scene: AuraScene.star)
+          : _wall(products.mostPopularProducts!, rated),
     );
   }
+
+  Widget _wall(ProductModel page, List<Product> rated) => LazyPaginatedListView(
+        totalSize: page.totalSize,
+        offset: page.offset,
+        onPaginate: _read,
+        padding: EdgeInsets.fromLTRB(
+            16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+        header: RatedProductWidget(product: rated.first, isFirst: true),
+        itemCount: ((rated.length - 1) / _inALine).ceil(),
+        itemBuilder: (_, int line) {
+          final int first = 1 + line * _inALine;
+
+          return Padding(
+            padding: const EdgeInsets.only(top: 26),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 14,
+              children: <Widget>[
+                for (int at = first; at < first + _inALine; at++)
+                  Expanded(
+                    child: at < rated.length
+                        ? RatedProductWidget(
+                            key: ValueKey<int?>(rated[at].id),
+                            product: rated[at])
+                        : const SizedBox.shrink(),
+                  ),
+              ],
+            ).animateListEntrance(line),
+          );
+        },
+      );
 }

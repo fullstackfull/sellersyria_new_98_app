@@ -1,67 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/features/language/widgets/language_widget.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/localization/controllers/localization_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
+import 'package:syriacosmeticsmanger/features/language/widgets/language_widget.dart';
+import 'package:syriacosmeticsmanger/localization/controllers/localization_controller.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-
+/// Two doors beside each other, each greeting in its own script: the page changes its language and its side the moment one is
+/// chosen.
 class ChooseLanguageScreen extends StatelessWidget {
   const ChooseLanguageScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: CustomAppBarWidget(title: getTranslated('language', context)),
-
-      body: Consumer<LocalizationController>(
-        builder: (context,localizationController,_) {
-          return SingleChildScrollView(physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-            child: SizedBox(width: MediaQuery.of(context).size.width,
-              child: Column(mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.start, children: [
-
-                Padding(
-                  padding: const EdgeInsets.only(top: 100),
-                  child: Center(child: SizedBox(width: 200, child: Image.asset(Images.logoWithAppName))),
-                ),
-
-                const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
-                  child: Text(getTranslated('select_language', context)!, style: robotoMedium.copyWith(
-                    color: Theme.of(context).primaryColor,
-                    fontSize: Dimensions.fontSizeExtraLarge,
-                  )),
-                ),
-                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                GridView.builder(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    childAspectRatio: (1 / 1),
+  Widget build(BuildContext context) => Scaffold(
+        appBar: CustomAppBarWidget(title: getTranslated('language', context)),
+        body: Consumer<LocalizationController>(
+          builder: (BuildContext context, LocalizationController kept, _) =>
+              SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(getTranslated('select_language', context)!,
+                      style: AuraType.pageTitle.copyWith(
+                          height: 1.3, color: AuraPalette.of(context).text)),
+                  const SizedBox(height: 24),
+                  // The doors keep their places when the side of the page changes, so what was touched stays under the finger.
+                  Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Row(spacing: 14, children: <Widget>[
+                      for (int at = 0; at < kept.languages.length; at++)
+                        Expanded(
+                          child: LanguageWidget(
+                              languageModel: kept.languages[at],
+                              localizationController: kept,
+                              index: at),
+                        ),
+                    ]),
                   ),
-                  itemCount: localizationController.languages.length,
-                  physics: const NeverScrollableScrollPhysics(),
-                  shrinkWrap: true,
-                  itemBuilder: (context, index) => LanguageWidget(
-                    languageModel: localizationController.languages[index],
-                    localizationController: localizationController,
-                    index: index,
-                  ),
-                ),
-                const SizedBox(height: Dimensions.paddingSizeLarge),
-              ],
-            ),
+                ]),
           ),
-          );
-      },),
-    );
-  }
+        ),
+      );
 }

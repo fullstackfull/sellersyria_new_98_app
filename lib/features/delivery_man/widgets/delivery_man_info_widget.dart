@@ -1,411 +1,328 @@
-import 'dart:io';
 import 'package:country_code_picker/country_code_picker.dart';
-import 'package:dotted_border/dotted_border.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.dart';
-import 'package:syriacosmeticsmanger/features/auth/widgets/pass_view.dart';
-import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_image_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_choices_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_grow_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_photo_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_photo_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_section_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_two_in_a_row_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/custom_pass_textfeild_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/custom_text_feild_widget.dart';
+import 'package:syriacosmeticsmanger/data/model/image_full_url.dart';
+import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.dart';
 import 'package:syriacosmeticsmanger/features/auth/widgets/code_picker_widget.dart';
+import 'package:syriacosmeticsmanger/features/auth/widgets/pass_view.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/top_delivery_man.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/helper/faults_of_a_rider.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/widgets/rider_badge_widget.dart';
+import 'package:syriacosmeticsmanger/features/media_guidance/media_guidance_widget.dart';
+import 'package:syriacosmeticsmanger/helper/country_code_helper.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-import 'package:syriacosmeticsmanger/core/app_context.dart';
-
-
-
+/// One step of the form of a delivery man under his badge: who he is, or how he signs in.
 class DeliveryManInfoWidget extends StatefulWidget {
+  const DeliveryManInfoWidget(
+      {super.key,
+      this.isPassword = false,
+      this.deliveryMan,
+      required this.faults,
+      required this.places,
+      required this.onTyped});
+
   final bool isPassword;
   final DeliveryMan? deliveryMan;
-  const DeliveryManInfoWidget({super.key, this.isPassword = false, this.deliveryMan});
+
+  /// What is wrong, as the key of its words.
+  final Map<RiderField, String> faults;
+
+  /// Where each field stands, so that the page can lead to it.
+  final Map<RiderField, GlobalKey> places;
+  final ValueChanged<RiderField> onTyped;
 
   @override
   State<DeliveryManInfoWidget> createState() => _DeliveryManInfoWidgetState();
 }
 
 class _DeliveryManInfoWidgetState extends State<DeliveryManInfoWidget> {
-  String? _countryDialCode = Provider.of<SplashController>(Get.context!, listen: false).configModel?.countryCode ?? '';
+  late final DeliveryManController _riders =
+      context.read<DeliveryManController>();
 
   @override
   void initState() {
     super.initState();
-    if(widget.deliveryMan != null && !widget.isPassword) {
-      Provider.of<DeliveryManController>(context, listen: false).firstNameController.text = widget.deliveryMan!.fName!;
-      Provider.of<DeliveryManController>(context, listen: false).lastNameController.text = widget.deliveryMan!.lName!;
-      Provider.of<DeliveryManController>(context, listen: false).emailController.text = widget.deliveryMan!.email!;
-      Provider.of<DeliveryManController>(context, listen: false).phoneController.text = widget.deliveryMan!.phone!;
-      Provider.of<DeliveryManController>(context, listen: false).addressController.text = widget.deliveryMan!.address ?? '';
-      Provider.of<DeliveryManController>(context, listen: false).identityNumber.text = widget.deliveryMan!.identityNumber!;
-      Provider.of<DeliveryManController>(context, listen: false).setIdentityType(widget.deliveryMan!.identityType);
+    context.read<AuthController>().validPassCheck('', isUpdate: false);
+    if (widget.isPassword) return;
+
+    final String kept =
+        (widget.deliveryMan?.countryCode ?? '').replaceAll('+', '').trim();
+    _riders.setCountryDialCode(
+        kept.isEmpty ? CountryCodeHelper.ofTheShop(context) : '+$kept');
+    if (widget.deliveryMan != null) {
+      _riders.setIdentityType(widget.deliveryMan!.identityType);
     }
-    Provider.of<AuthController>(context, listen: false).validPassCheck('', isUpdate: false);
   }
+
   @override
   Widget build(BuildContext context) {
-    final double widthSize = MediaQuery.sizeOf(context).width;
-    return Consumer<AuthController>(
-        builder: (context, authController, _) {
-          return Consumer<DeliveryManController>(
-              builder: (authContext, deliveryManProvider, _) {
-                return SingleChildScrollView(
-                  child: Column( crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if(!widget.isPassword) Column(children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                          child: Align(alignment: Alignment.center, child: DottedBorder(
-                            options: RoundedRectDottedBorderOptions (
-                              strokeWidth: 2,
-                              dashPattern: const [10,5],
-                              color: Theme.of(context).hintColor,
-                              radius: const Radius.circular(Dimensions.paddingSizeSmall),
-                            ),
+    final DeliveryManController riders = context.watch<DeliveryManController>();
 
-                            child: Stack(children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                child: deliveryManProvider.profileImage != null ?  Image.file(File(deliveryManProvider.profileImage!.path),
-                                  width: 150, height: 150, fit: BoxFit.cover,
-                                ) :widget.deliveryMan!=null? FadeInImage.assetNetwork(
-                                  placeholder: Images.placeholderImage,
-                                  image: widget.deliveryMan!.imageFullUrl?.path ?? '',
-                                  height: 150, width: 150, fit: BoxFit.cover,
-                                  imageErrorBuilder: (c, o, s) => Image.asset(Images.placeholderImage,
-                                      height: 150, width: 150, fit: BoxFit.cover),
-                                ):SizedBox(height: 150,
-                                    width: 150,
-                                    child: Image.asset(Images.cameraPlaceholder,scale: 3,)),
-                              ),
-                              Positioned(
-                                bottom: 0, right: 0, top: 0, left: 0,
-                                child: InkWell(
-                                  onTap: () => deliveryManProvider.pickImage(true,false),
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context).hintColor.withValues(alpha:.08),
-                                      borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                    ),
-
-                                  ),
-                                ),
-                              ),
-                            ]),
-                          )),
-                        ),
-
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-                          child: Row(mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(getTranslated('profile_image', context)!, style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                              const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                              Text('(1:1)', style: robotoRegular.copyWith(color: Theme.of(context).colorScheme.error),),
-                            ],
-                          ),
-                        ),
-
-
-                        Container(margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge, right: Dimensions.paddingSizeLarge,
-                            bottom: Dimensions.paddingSizeSmall),
-                            child: CustomTextFieldWidget(
-                              border: true,
-                              hintText: getTranslated('first_name', context),
-                              focusNode: deliveryManProvider.firstNameNode,
-                              nextNode: deliveryManProvider.lastNameNode,
-                              textInputType: TextInputType.name,
-                              controller: deliveryManProvider.firstNameController,
-                              textInputAction: TextInputAction.next,
-                            )),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                        Container(margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge, right: Dimensions.paddingSizeLarge,
-                            bottom: Dimensions.paddingSizeSmall),
-                            child: CustomTextFieldWidget(
-                              border: true,
-                              hintText: getTranslated('last_name', context),
-                              focusNode: deliveryManProvider.lastNameNode,
-                              nextNode: deliveryManProvider.emailNode,
-                              textInputType: TextInputType.name,
-                              controller: deliveryManProvider.lastNameController,
-                              textInputAction: TextInputAction.next,
-                            )),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                        Container(margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge, right: Dimensions.paddingSizeLarge,
-                            bottom: Dimensions.paddingSizeSmall),
-                            child: CustomTextFieldWidget(
-                              border: true,
-                              hintText: getTranslated('email_address', context),
-                              focusNode: deliveryManProvider.emailNode,
-                              nextNode: deliveryManProvider.phoneNode,
-                              textInputType: TextInputType.emailAddress,
-                              controller: deliveryManProvider.emailController,
-                              textInputAction: TextInputAction.next,
-                            )),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                        Container(
-                          margin: const EdgeInsets.only(left: Dimensions.paddingSizeDefault,
-                              right: Dimensions.paddingSizeDefault),
-                          child: Row(children: [
-                            CodePickerWidget(
-                              onChanged: (CountryCode countryCode) {
-                                _countryDialCode = countryCode.dialCode;
-                                deliveryManProvider.setCountryDialCode(_countryDialCode);
-                              },
-                              initialSelection: deliveryManProvider.countryDialCode,
-                              favorite: [deliveryManProvider.countryDialCode!],
-                              showDropDownButton: true,
-                              padding: EdgeInsets.zero,
-                              showFlagMain: true,
-                              textStyle: TextStyle(color: Theme.of(context).textTheme.displayLarge!.color),
-                            ),
-
-                            Expanded(child: CustomTextFieldWidget(
-                              hintText: getTranslated('enter_phone_number', context),
-                              controller: deliveryManProvider.phoneController,
-                              focusNode: deliveryManProvider.phoneNode,
-                              nextNode: deliveryManProvider.addressNode,
-                              isPhoneNumber: true,
-                              border: true,
-                              textInputAction: TextInputAction.next,
-                              textInputType: TextInputType.phone,
-
-                            )),
-                          ]),
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeMedium),
-
-                        Container(margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge, right: Dimensions.paddingSizeLarge,
-                            bottom: Dimensions.paddingSizeSmall),
-                            child: CustomTextFieldWidget(
-                              controller: deliveryManProvider.addressController,
-                              border: true,
-                              maxLine: 2,
-                              hintText: getTranslated('address', context),
-                              focusNode: deliveryManProvider.addressNode,
-                              textInputType: TextInputType.name,
-                              textInputAction: TextInputAction.done,
-                            )),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-                          child: Container(height: 40,
-                            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                            decoration: BoxDecoration(color: Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                              border: Border.all(width: .5, color: Theme.of(context).hintColor.withValues(alpha:.7)),
-                            ),
-                            child: DropdownButton<String>(
-                              hint: deliveryManProvider.identityType == null ? Text(getTranslated('select_identity_type', context)!) :
-                              Text(deliveryManProvider.identityType!, style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color),),
-                              items: deliveryManProvider.identityTypeList.map((String value) {
-                                return DropdownMenuItem<String>(
-                                    value: value,
-                                    child: Text(value));}).toList(),
-                              onChanged: (val) {
-                                setState(() {deliveryManProvider.setIdentityType(val);},);},
-                              isExpanded: true,
-                              underline: const SizedBox(),
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: Dimensions.paddingSizeDefault),
-                        Container(margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge, right: Dimensions.paddingSizeLarge,
-                            bottom: Dimensions.paddingSizeSmall),
-                            child: CustomTextFieldWidget(
-                              border: true,
-                              hintText: getTranslated('identity_number', context),
-                              focusNode: deliveryManProvider.identityNumberNode,
-                              textInputType: TextInputType.name,
-                              controller: deliveryManProvider.identityNumber,
-                              textInputAction: TextInputAction.done,
-                            )),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault, 0,Dimensions.paddingSizeDefault, Dimensions.paddingSizeSmall),
-                          child: Row(
-                            children: [
-                              Text(getTranslated('identity_image', context)!,
-                                  style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault)),
-                            ],
-                          ),
-                        ),
-
-
-                        widget.deliveryMan != null && widget.deliveryMan!.identityImageFullUrl!.isNotEmpty?
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge,vertical: Dimensions.fontSizeExtraSmall),
-                          child: ListView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount : widget.deliveryMan!.identityImageFullUrl!.length,
-
-                              itemBuilder: (BuildContext context, index){
-                                if (kDebugMode) {
-                                  // print('==>image path==$baseUrl/${widget.deliveryMan!.identityImage![index]}');
-                                }
-                                return Stack(children: [
-                                  Container(
-                                    decoration: const BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.all(Radius.circular(20)),
-                                    ),
-                                    child: ClipRRect(
-                                      borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingSizeExtraSmall)),
-                                      child: CustomImageWidget(
-                                        height: widthSize / 4.3,
-                                        width: widthSize,
-                                        image: '${widget.deliveryMan!.identityImageFullUrl![index].path}',
-                                      ),
-                                    ),
-                                  ),
-                                ]);
-                              }),
-                        ) : const SizedBox(),
-
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-                          child: ListView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount : deliveryManProvider.identityImages.length + 1 ,
-                              itemBuilder: (BuildContext context, index){
-                                return index ==  deliveryManProvider.identityImages.length ?
-                                GestureDetector(
-                                  onTap: ()=> deliveryManProvider.pickImage(false, false,),
-                                  child: DottedBorder(
-                                    options: RoundedRectDottedBorderOptions (
-                                      strokeWidth: 2,
-                                      dashPattern: const [10,5],
-                                      color: Theme.of(context).hintColor,
-                                      radius: const Radius.circular(Dimensions.paddingSizeSmall),
-                                    ),
-                                    child: Stack(children: [
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                        child:  SizedBox(height: widthSize / 4.3,
-                                          width: widthSize,
-                                          child: Image.asset(Images.cameraPlaceholder, scale: 3,
-                                          ),
-                                        ),
-                                      ),
-                                      Positioned(bottom: 0, right: 0, top: 0, left: 0,
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: Theme.of(context).hintColor.withValues(alpha:0.07),
-                                            borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                          ),
-                                        ),
-                                      ),
-                                    ]),
-                                  ),
-                                ) :
-                                Stack(children: [
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-                                    child: Container(
-                                      decoration: const BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.all(Radius.circular(20)),
-                                      ),
-                                      child: ClipRRect(
-                                        borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingSizeExtraSmall)),
-                                        child: Image.file(File(deliveryManProvider.identityImages[index]!.path),
-                                          width: widthSize,
-                                          height: widthSize / 4.3,
-                                          fit: BoxFit.cover,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(top:0,right:0,
-                                    child: InkWell(
-                                      onTap :() => deliveryManProvider.removeImage(index),
-                                      child: Container(decoration: const BoxDecoration(
-                                          color: Colors.white,
-                                          borderRadius: BorderRadius.all(Radius.circular(Dimensions.paddingSizeDefault))),
-                                        child: const Padding(
-                                          padding: EdgeInsets.all(4.0),
-                                          child: Icon(Icons.delete_forever_rounded,color: Colors.red,size: 15,),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ]);
-                              }),
-                        ),
-                      ]),
-
-
-                      if(widget.isPassword)Column(children: [
-
-                        Container(margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge, right: Dimensions.paddingSizeLarge,
-                            bottom: Dimensions.paddingSizeSmall),
-                          child: CustomTextFieldWidget(
-                            border: true,
-                            idDate: true,
-                            fillColor: Theme.of(context).hintColor.withValues(alpha:.25),
-                            hintText: '${deliveryManProvider.countryDialCode} ${deliveryManProvider.phoneController.text}',
-                          ),
-                        ),
-
-                        Container(margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge,
-                            right: Dimensions.paddingSizeLarge, bottom: Dimensions.paddingSizeExtraSmall),
-                          child: CustomPasswordTextFieldWidget(border: true,
-                              hintTxt: getTranslated('password', context),
-                              textInputAction: TextInputAction.next,
-                              focusNode: deliveryManProvider.passwordNode,
-                              nextNode: deliveryManProvider.confirmPasswordNode,
-                              controller: deliveryManProvider.passwordController,
-                              onChanged: (value){
-                                if(value != null && value.isNotEmpty){
-                                  if(!authController.showPassView){
-                                    authController.showHidePass();
-                                  }
-                                  authController.validPassCheck(value);
-                                }else{
-                                  if(authController.showPassView){
-                                    authController.showHidePass();
-                                  }
-                                }
-                              }
-                          ),
-                        ),
-
-                        authController.showPassView ? const PassView() : const SizedBox(),
-                        authController.showPassView ? const SizedBox(height: Dimensions.paddingSizeSmall) : const SizedBox(),
-
-
-
-                        Container(margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge,
-                            right: Dimensions.paddingSizeLarge, bottom: Dimensions.paddingSizeDefault),
-                            child: CustomPasswordTextFieldWidget(
-                                border: true,
-                                hintTxt: getTranslated('confirm_password', context),
-                                textInputAction: TextInputAction.done,
-                                focusNode: deliveryManProvider.confirmPasswordNode,
-                                controller: deliveryManProvider.confirmPasswordController)),
-
-                        SizedBox(height: MediaQuery.of(context).size.height-420),
-                      ])
-                    ],
-                  ),
-                );
-              }
-          );
-        }
+    // Everything is built at once, so that the page can lead to any field of it.
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          KeyedSubtree(
+            key: widget.isPassword ? null : widget.places[RiderField.picture],
+            child: RiderBadgeWidget(riders: riders, rider: widget.deliveryMan),
+          ),
+          if (widget.isPassword)
+            ..._signIn(context, riders)
+          else
+            ..._person(context, riders),
+        ],
+      ),
     );
+  }
+
+  /// A field under its name with what is wrong of it.
+  Widget _field(RiderField field, String name, Widget child,
+          {bool isRequired = true, String? note, bool isLast = false}) =>
+      AuraFieldWidget(
+        key: widget.places[field],
+        name: getTranslated(name, context)!,
+        isRequired: isRequired,
+        note: note,
+        fault: _faultOf(field),
+        margin: EdgeInsets.only(bottom: isLast ? 0 : 18),
+        child: child,
+      );
+
+  String? _faultOf(RiderField field) => widget.faults.containsKey(field)
+      ? getTranslated(widget.faults[field], context)
+      : null;
+
+  Widget _words(RiderField? field, String name, TextEditingController kept,
+          FocusNode node,
+          {FocusNode? next,
+          TextInputType type = TextInputType.name,
+          int? lines,
+          bool isPhone = false}) =>
+      CustomTextFieldWidget(
+        border: true,
+        hintText: getTranslated(name, context),
+        controller: kept,
+        focusNode: node,
+        nextNode: next,
+        textInputType: type,
+        maxLine: lines,
+        isPhoneNumber: isPhone,
+        textInputAction:
+            next == null ? TextInputAction.done : TextInputAction.next,
+        onChanged: field == null ? null : (_) => widget.onTyped(field),
+      );
+
+  List<Widget> _person(BuildContext context, DeliveryManController riders) =>
+      <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              if (_faultOf(RiderField.picture) case final String fault)
+                Text(fault,
+                    style: AuraType.note
+                        .copyWith(color: AuraPalette.of(context).error)),
+              const MediaGuidanceWidget(of: 'person'),
+            ],
+          ),
+        ),
+        _heading(context, 'who_he_is'),
+        AuraTwoInARowWidget(children: <Widget>[
+          _field(
+              RiderField.firstName,
+              'first_name',
+              _words(RiderField.firstName, 'first_name',
+                  riders.firstNameController, riders.firstNameNode,
+                  next: riders.lastNameNode)),
+          _field(
+              RiderField.lastName,
+              'last_name',
+              _words(RiderField.lastName, 'last_name',
+                  riders.lastNameController, riders.lastNameNode,
+                  next: riders.phoneNode)),
+        ]),
+        _field(RiderField.phone, 'phone', _phone(context, riders)),
+        _field(
+            RiderField.email,
+            'email_address',
+            _words(RiderField.email, 'email_address', riders.emailController,
+                riders.emailNode,
+                next: riders.addressNode, type: TextInputType.emailAddress)),
+        AuraFieldWidget(
+          name: getTranslated('address', context)!,
+          child: _words(null, 'address', riders.addressController,
+              riders.addressNode,
+              next: riders.identityNumberNode,
+              type: TextInputType.streetAddress,
+              lines: 2),
+        ),
+        _heading(context, 'his_identity'),
+        _field(RiderField.identityType, 'identity_type',
+            _identityKinds(context, riders)),
+        _field(
+            RiderField.identityNumber,
+            'identity_number',
+            _words(RiderField.identityNumber, 'identity_number',
+                riders.identityNumber, riders.identityNumberNode)),
+        _field(RiderField.identityPicture, 'identity_image',
+            _identityPictures(context, riders),
+            isRequired: widget.deliveryMan == null, isLast: true),
+      ];
+
+  Widget _heading(BuildContext context, String name) =>
+      AuraSectionTitleWidget(
+          title: getTranslated(name, context)!,
+          padding: const EdgeInsets.fromLTRB(4, 26, 4, 14));
+
+  Widget _phone(BuildContext context, DeliveryManController riders) =>
+      Row(children: <Widget>[
+        CodePickerWidget(
+          onChanged: (CountryCode country) =>
+              setState(() => riders.setCountryDialCode(country.dialCode)),
+          initialSelection: riders.countryDialCode,
+          favorite: <String>[riders.countryDialCode!],
+          showDropDownButton: true,
+          padding: EdgeInsets.zero,
+          showFlagMain: true,
+          textStyle: AuraType.label
+              .copyWith(fontSize: 14, color: AuraPalette.of(context).text),
+        ),
+        Expanded(
+          child: _words(RiderField.phone, 'enter_phone_number',
+              riders.phoneController, riders.phoneNode,
+              next: riders.emailNode,
+              type: TextInputType.phone,
+              isPhone: true),
+        ),
+      ]);
+
+  Widget _identityKinds(BuildContext context, DeliveryManController riders) =>
+      AuraChoicesWidget<String>(
+        padding: EdgeInsets.zero,
+        choices: <String, String>{
+          for (final String type in riders.identityTypeList)
+            type: identityName(context, type),
+        },
+        chosen: riders.identityTypeList
+            .where((String type) => isSameIdentity(type, riders.identityType))
+            .firstOrNull,
+        onChosen: (String type) {
+          setState(() => riders.setIdentityType(type));
+          widget.onTyped(RiderField.identityType);
+        },
+      );
+
+  Widget _identityPictures(
+          BuildContext context, DeliveryManController riders) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 10,
+        children: <Widget>[
+          AuraTwoInARowWidget(children: <Widget>[
+            for (final ImageFullUrl kept
+                in widget.deliveryMan?.identityImageFullUrl ??
+                    <ImageFullUrl>[])
+              AuraPhotoWidget(
+                url: '${kept.path}',
+                height: 108,
+                width: double.infinity,
+                corners: BorderRadius.circular(AuraShape.button),
+              ),
+            for (final (int at, XFile? taken) in riders.identityImages.indexed)
+              AuraPhotoFieldWidget(
+                height: 108,
+                path: taken!.path,
+                onPick: () => riders.pickImage(false, false),
+                onRemove: () => riders.removeImage(at),
+              ),
+            AuraPhotoFieldWidget(
+              height: 108,
+              onPick: () {
+                riders.pickImage(false, false);
+                widget.onTyped(RiderField.identityPicture);
+              },
+            ),
+          ]),
+          const MediaGuidanceWidget(of: 'identity_photo'),
+        ],
+      );
+
+  List<Widget> _signIn(BuildContext context, DeliveryManController riders) {
+    final AuthController auth = context.watch<AuthController>();
+    final bool isNew = widget.deliveryMan == null;
+
+    return <Widget>[
+      _heading(context, 'sign_in_of_his_app'),
+      Text(getTranslated('he_signs_in_with_this_phone', context)!,
+          style: AuraType.note
+              .copyWith(color: AuraPalette.of(context).secondText)),
+      const SizedBox(height: 4),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text('${riders.countryDialCode} ${riders.phoneController.text}',
+            textDirection: TextDirection.ltr,
+            style: AuraType.figure(22,
+                weight: 400, color: AuraPalette.of(context).text)),
+      ),
+      const SizedBox(height: 22),
+      _field(
+        RiderField.password,
+        'password',
+        CustomPasswordTextFieldWidget(
+          border: true,
+          hintTxt: getTranslated('password', context),
+          textInputAction: TextInputAction.next,
+          focusNode: riders.passwordNode,
+          nextNode: riders.confirmPasswordNode,
+          controller: riders.passwordController,
+          onChanged: (String? value) {
+            final bool isTyped = value != null && value.isNotEmpty;
+            if (isTyped != auth.showPassView) auth.showHidePass();
+            if (isTyped) auth.validPassCheck(value);
+            widget.onTyped(RiderField.password);
+          },
+        ),
+        isRequired: isNew,
+        note: isNew
+            ? null
+            : getTranslated('leave_password_empty_to_keep_it', context),
+      ),
+      AuraGrowWidget(
+        child: auth.showPassView
+            ? const Padding(
+                padding: EdgeInsets.only(bottom: 18), child: PassView())
+            : const SizedBox(width: double.infinity),
+      ),
+      _field(
+        RiderField.confirmedPassword,
+        'confirm_password',
+        CustomPasswordTextFieldWidget(
+          border: true,
+          hintTxt: getTranslated('confirm_password', context),
+          textInputAction: TextInputAction.done,
+          focusNode: riders.confirmPasswordNode,
+          controller: riders.confirmPasswordController,
+          onChanged: (_) => widget.onTyped(RiderField.confirmedPassword),
+        ),
+        isRequired: isNew,
+        isLast: true,
+      ),
+    ];
   }
 }

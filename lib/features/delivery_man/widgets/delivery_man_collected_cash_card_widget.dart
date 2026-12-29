@@ -1,66 +1,56 @@
 import 'package:flutter/material.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_figure_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_ticket_widget.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/collected_cash_model.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
-import 'package:syriacosmeticsmanger/helper/price_converter.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/rider_money.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-
+/// One time cash was taken from a delivery man, as the slip that was torn off for it.
 class DeliveryManCollectedCashCardWidget extends StatelessWidget {
+  const DeliveryManCollectedCashCardWidget(
+      {super.key, required this.collectedCash});
+
   final CollectedCash collectedCash;
-  final int? index;
-  const DeliveryManCollectedCashCardWidget({super.key, required this.collectedCash, this.index});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault,0,Dimensions.paddingSizeDefault,Dimensions.paddingSizeSmall),
-      child: Container(
-        decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-            boxShadow: [BoxShadow(color: Theme.of(context).primaryColor.withValues(alpha:.125), blurRadius: 1,spreadRadius: 1,offset: const Offset(1,2))]
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+    final AuraPalette palette = AuraPalette.of(context);
+    final DateTime? day = DayNames.dateOnly(collectedCash.createdAt);
 
-          Container(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-            decoration: BoxDecoration(
-                borderRadius: const BorderRadius.only(topLeft: Radius.circular(Dimensions.paddingSizeExtraSmall),
-                    topRight: Radius.circular(Dimensions.paddingSizeExtraSmall)),
-                color: Theme.of(context).cardColor,
-                boxShadow: [BoxShadow(color: Theme.of(context).primaryColor.withValues(alpha:.07), blurRadius: 1, spreadRadius: 1, offset: const Offset(0,1))]
-            ),
-            child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: '${getTranslated('xid', context)}# ', style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                    TextSpan(
-                      text: collectedCash.id.toString(),
-                      style: robotoMedium,
-                    )])),
-
-              Container(padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor.withValues(alpha:.07),
-                  borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),),
-                child: Text(PriceConverter.convertPrice(context, double.parse(collectedCash.credit!)),
-                  style: robotoMedium.copyWith(color: Theme.of(context).primaryColor),),)
-            ],),
+    return AuraTicketWidget(
+      margin: const EdgeInsets.only(bottom: 10),
+      stub: 92,
+      worth: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+        if (day != null) ...<Widget>[
+          Text('${day.day}',
+              style: AuraType.figure(30, color: palette.text)),
+          FittedBox(
+            child: Text(DayNames.month(context, day).replaceFirst(' ', '\n'),
+                textAlign: TextAlign.center,
+                style: AuraType.small.copyWith(color: palette.secondText)),
           ),
-          const SizedBox(height: Dimensions.paddingSizeSmall,),
-          Padding(
-            padding: const EdgeInsets.only(right: Dimensions.paddingSizeSmall,left: Dimensions.paddingSizeSmall,
-                top: Dimensions.paddingSizeExtraSmall, bottom: Dimensions.paddingSizeExtraSmall),
-            child: Text(DateConverter.localDateToIsoStringAMPM(DateTime.parse(collectedCash.createdAt!)),
-                style: robotoRegular.copyWith(color: Theme.of(context).hintColor)),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeExtraSmall,),
-
-        ],),
+        ],
+      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          AuraFigureText(
+              RiderMoney.ofRow(
+                  context,
+                  double.tryParse('${collectedCash.credit}') ?? 0,
+                  collectedCash.currencyCode),
+              size: 26),
+          const SizedBox(height: 6),
+          Text(DayNames.hour(context, collectedCash.createdAt),
+              style: AuraType.note.copyWith(color: palette.secondText)),
+          Text('${getTranslated('xid', context)} \u2066#${collectedCash.id}\u2069',
+              style: AuraType.note
+                  .copyWith(fontSize: 13, color: palette.mutedText)),
+        ],
       ),
     );
   }
 }
-

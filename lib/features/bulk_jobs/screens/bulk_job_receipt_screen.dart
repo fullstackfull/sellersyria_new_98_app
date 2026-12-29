@@ -2,21 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_notice_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
 import 'package:syriacosmeticsmanger/features/bulk_jobs/controllers/bulk_job_controller.dart';
 import 'package:syriacosmeticsmanger/features/bulk_jobs/domain/models/bulk_job_models.dart';
-import 'package:syriacosmeticsmanger/features/bulk_jobs/widgets/bulk_job_widgets.dart';
-import 'package:syriacosmeticsmanger/features/reports/widgets/report_widgets.dart';
+import 'package:syriacosmeticsmanger/features/bulk_jobs/screens/bulk_edit_screen.dart';
+import 'package:syriacosmeticsmanger/features/bulk_jobs/widgets/receipt_of_a_job_widget.dart';
+import 'package:syriacosmeticsmanger/features/bulk_jobs/widgets/what_was_not_changed_widget.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-/// What the bulk change actually did.
+/// What the bulk change actually did, on a torn-off receipt.
 ///
 /// The refused rows are the reason this screen exists. A seller who is told
 /// "done" and finds out from a customer that a price never changed has been
 /// misled by their own tools, so every row the job would not change is listed
-/// with its reason, and the whole list downloads as a file for a catalogue too
-/// large to work through on a phone.
+/// under its reason, can be chosen again for another try, and downloads as a
+/// file for a catalogue too large to work through on a phone.
 class BulkJobReceiptScreen extends StatefulWidget {
   final int jobId;
 
@@ -36,7 +40,11 @@ class _BulkJobReceiptScreenState extends State<BulkJobReceiptScreen> {
     super.initState();
     // Always re-read: the caller's copy may predate the last rows, and the
     // failure list only comes back on the single-job endpoint.
-    Provider.of<BulkJobController>(context, listen: false).getBulkJob(widget.jobId);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _read());
+  }
+
+  Future<void> _read() async {
+    if (mounted) await Provider.of<BulkJobController>(context, listen: false).getBulkJob(widget.jobId);
   }
 
   Future<void> _download(BulkJobController bulk) async {
@@ -44,109 +52,68 @@ class _BulkJobReceiptScreenState extends State<BulkJobReceiptScreen> {
     if (!mounted) return;
 
     showCustomSnackBarWidget(
-      path != null
-          ? '${getTranslated('saved_to', context) ?? ''} $path'
-          : getTranslated('download_failed', context),
+      path != null ? '${getTranslated('saved_to', context) ?? ''} $path' : getTranslated('download_failed', context),
       context,
       sanckBarType: path != null ? SnackBarType.success : SnackBarType.error,
     );
   }
 
+  void _tryThemAgain(BulkJobController bulk, BulkJobModel job) {
+    bulk.chooseTheRefused(job);
+    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => const BulkEditScreen()));
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: CustomAppBarWidget(title: getTranslated('bulk_result', context)),
-      body: Consumer<BulkJobController>(
-        builder: (context, bulk, _) {
-          final BulkJobModel? job = bulk.job ?? widget.initialJob;
+    return Consumer<BulkJobController>(
+      builder: (_, BulkJobController bulk, __) {
+        // The controller may still hold the job of another receipt.
+        final BulkJobModel? job = bulk.job?.id == widget.jobId ? bulk.job : widget.initialJob;
 
-          if (job == null) {
-            return Center(child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor)));
-          }
-
-          return RefreshIndicator(
-            onRefresh: () => bulk.getBulkJob(widget.jobId).then((_) {}),
-            color: Theme.of(context).cardColor,
-            backgroundColor: Theme.of(context).primaryColor,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-              children: [
-                ReportCardWidget(children: [
-                  Row(children: [
-                    Expanded(
-                      child: Text(getTranslated('bulk_type_${job.type}', context) ?? job.type,
-                          style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge)),
-                    ),
-                    BulkJobStatusChip(status: job.status),
-                  ]),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-                  BulkJobProgressWidget(job: job),
-                  if (job.error != null && job.error!.isNotEmpty) ...[
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-                    Text(getTranslated(job.error!, context) ?? job.error!,
-                        style: robotoRegular.copyWith(
-                            fontSize: Dimensions.fontSizeSmall,
-                            color: Theme.of(context).colorScheme.error)),
-                  ],
+        return Scaffold(
+          appBar: CustomAppBarWidget(title: getTranslated('bulk_result', context)),
+          body: job == null ? _notRead(bulk) : _receipt(bulk, job),
+          bottomNavigationBar: job == null || job.isRunning || job.failures.isEmpty
+              ? null
+              : AuraBottomBarWidget(children: <Widget>[
+                  FilledButton(
+                    onPressed: () => _tryThemAgain(bulk, job),
+                    child: Text(getTranslated('bulk_try_these_again', context) ?? ''),
+                  ),
                 ]),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                Row(children: [
-                  ReportMetricWidget(title: 'bulk_selected', value: '${job.total}'),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
-                  ReportMetricWidget(
-                      title: 'bulk_changed', value: '${job.succeeded}',
-                      valueColor: job.succeeded > 0 ? Colors.green.shade700 : null),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
-                  ReportMetricWidget(
-                      title: 'bulk_not_changed', value: '${job.failed}',
-                      valueColor: job.failed > 0 ? Theme.of(context).colorScheme.error : null),
-                ]),
-
-                if (job.isRunning) ...[
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-                  Text(getTranslated('bulk_still_running', context) ?? '',
-                      style: robotoRegular.copyWith(
-                          fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor)),
-                ],
-
-                if (job.failures.isNotEmpty) ...[
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
-                  Row(children: [
-                    Expanded(
-                      child: Text(getTranslated('bulk_products_not_changed', context) ?? '',
-                          style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge)),
-                    ),
-                    TextButton.icon(
-                      onPressed: bulk.isExporting ? null : () => _download(bulk),
-                      icon: bulk.isExporting
-                          ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.download_outlined, size: 18),
-                      label: Text(getTranslated('download_csv', context) ?? ''),
-                    ),
-                  ]),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                  ...job.failures.map((failure) => ReportCardWidget(
-                        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                        children: [
-                          Text(failure.name ?? '#${failure.productId}',
-                              maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
-                          const SizedBox(height: 2),
-                          Text(failure.message,
-                              style: robotoRegular.copyWith(
-                                  fontSize: Dimensions.fontSizeExtraSmall,
-                                  color: Theme.of(context).colorScheme.error)),
-                        ],
-                      )).expand((widget) => [widget, const SizedBox(height: Dimensions.paddingSizeExtraSmall)]),
-                ],
-              ],
-            ),
-          );
-        },
-      ),
+        );
+      },
     );
   }
+
+  Widget _notRead(BulkJobController bulk) => bulk.whyNotRead('job') == null
+      ? const AuraBonesWidget(height: 150, count: 3, padding: EdgeInsets.fromLTRB(16, 8, 16, 0))
+      : AuraUnreadWidget(why: bulk.whyNotRead('job'), again: _read);
+
+  Widget _receipt(BulkJobController bulk, BulkJobModel job) => RefreshIndicator(
+        onRefresh: _read,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: <Widget>[
+            ReceiptOfAJobWidget(job: job),
+            if (job.error?.isNotEmpty ?? false)
+              AuraNoticeWidget(
+                icon: Icons.error_outline_rounded,
+                color: AuraPalette.of(context).error,
+                margin: const EdgeInsets.only(top: 16),
+                child: Text(getTranslated(job.error!, context) ?? job.error!),
+              ),
+            if (job.isRunning)
+              AuraNoticeWidget(
+                icon: Icons.hourglass_top_rounded,
+                margin: const EdgeInsets.only(top: 16),
+                child: Text(getTranslated('bulk_still_running', context) ?? ''),
+              ),
+            if (job.failures.isNotEmpty)
+              WhatWasNotChangedWidget(
+                  failures: job.failures, isSaving: bulk.isExporting, onSave: () => _download(bulk)),
+          ],
+        ),
+      );
 }

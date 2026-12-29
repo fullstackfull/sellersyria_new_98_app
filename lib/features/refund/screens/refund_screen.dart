@@ -1,404 +1,291 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:shimmer/shimmer.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_asset_image_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/amounts_in_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_chip_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_choices_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_fair_line_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_icon_button_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_section_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_swipe_hint_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/no_data_screen.dart';
+import 'package:syriacosmeticsmanger/core/animations/app_animations.dart';
 import 'package:syriacosmeticsmanger/features/dashboard/screens/dashboard_screen.dart';
+import 'package:syriacosmeticsmanger/features/refund/controllers/refund_controller.dart';
+import 'package:syriacosmeticsmanger/features/refund/domain/models/refund_facts.dart';
 import 'package:syriacosmeticsmanger/features/refund/domain/models/refund_model.dart';
+import 'package:syriacosmeticsmanger/features/refund/enums/refund_period_enum.dart';
+import 'package:syriacosmeticsmanger/features/refund/enums/refund_stand_enum.dart';
+import 'package:syriacosmeticsmanger/features/refund/widgets/refund_period_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/features/refund/widgets/refund_widget.dart';
 import 'package:syriacosmeticsmanger/features/vat_management/controllers/vat_controller.dart';
 import 'package:syriacosmeticsmanger/features/vat_management/widgets/vat_filter_bottomsheet.dart';
+import 'package:syriacosmeticsmanger/helper/counted.dart';
+import 'package:syriacosmeticsmanger/helper/leave_page.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/refund/controllers/refund_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/no_data_screen.dart';
-import 'package:syriacosmeticsmanger/features/refund/widgets/refund_widget.dart';
-import 'package:syriacosmeticsmanger/core/animations/app_animations.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// What customers want their money back for: first the letters that wait for a word of the shop, and under
+/// them what has been decided.
 class RefundScreen extends StatefulWidget {
+  const RefundScreen(
+      {super.key,
+      this.isBacButtonExist = false,
+      required this.fromNotification});
+
   final bool isBacButtonExist;
   final bool fromNotification;
-  const RefundScreen({super.key, this.isBacButtonExist = false, required this.fromNotification});
 
   @override
   State<RefundScreen> createState() => _RefundScreenState();
 }
 
 class _RefundScreenState extends State<RefundScreen> {
-  String result  = 'all_time';
-
+  late final RefundController _refunds = context.read<RefundController>();
 
   @override
   void initState() {
-    Provider.of<VatController>(context, listen: false).resetReviewData(isUpdate: false);
-    Provider.of<RefundController>(context, listen: false).setFilterActive(false, isUpdate: false);
-
     super.initState();
+    context.read<VatController>().resetReviewData(isUpdate: false);
+    // The page is told what it loads once it is drawn: a controller may not speak while it is being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _show(RefundPeriod.all));
   }
 
-  /*
-  @override
-  void initState() {
-    super.initState();
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-
-      Provider.of<RefundController>(context, listen:false)
-          .setDummyRefundData();
-
-    });
+  Future<void> _show(RefundPeriod period, {bool isReload = false}) async {
+    if (!mounted) return;
+    if (period == RefundPeriod.chosenDays) {
+      return showAuraSheet<void>(
+          context, (_) => const VatFilterBottomSheet(formRefund: true));
+    }
+    await _refunds.getRefundList(context,
+        type: period.asked, isReload: isReload);
   }
-*/
+
+  Future<void> _choosePeriod() async {
+    final RefundPeriod? period = await showAuraSheet<RefundPeriod>(
+        context, (_) => RefundPeriodSheetWidget(chosen: _refunds.period));
+    if (period != null) await _show(period, isReload: true);
+  }
+
   @override
-  Widget build(BuildContext context) {
-   Provider.of<RefundController>(context, listen: false).getRefundList(context);
-
-    return PopScope(
-      canPop: !widget.fromNotification,
-      onPopInvokedWithResult: (didPop, _) async {
-        if(!didPop && widget.fromNotification) {
-          Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (BuildContext context) => const DashboardScreen()), (route) => false);
-        }
-        return;
-      },
-      child: Scaffold(
-        body: Consumer<RefundController>(builder: (context, refund, child) {
-          List<RefundModel>? refundList = [];
-
-          if(refund.refundTypeIndex == 0) {
-            refundList = refund.refundList;
-          }else if (refund.refundTypeIndex == 1) {
-            refundList = refund.pendingList;
-          }else if (refund.refundTypeIndex == 2) {
-            refundList = refund.approvedList;
-          }else if (refund.refundTypeIndex == 3) {
-            refundList = refund.deniedList;
-          }else if (refund.refundTypeIndex == 4) {
-            refundList = refund.doneList;
-          }
-          return Column(children: [
-            CustomAppBarWidget(
-              title: getTranslated('refund', context), isBackButtonExist: widget.isBacButtonExist,
-              onBackPressed: () {
-                if(widget.fromNotification) {
-                  Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (BuildContext context) => const DashboardScreen()));
-                } else {
-                  Navigator.of(context).pop();
-                }
-              },
-
-              isAction: true, isFilter: true,
-              widget: Consumer<RefundController>(
-                builder: (context, refundController, _) {
-                  return Stack(
-                    children: [
-                      if(result != 'all_time' && (refundController.isFilterActive ?? false))
-                      Positioned(
-                        top: 1, right: 0,
-                        child: Container(
-                          height: 7, width: 7,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(50),
-                            color: Theme.of(context).colorScheme.error
+  Widget build(BuildContext context) => PopScope(
+        canPop: !widget.fromNotification,
+        onPopInvokedWithResult: (bool didPop, _) {
+          if (!didPop) leavePage(context, home: const DashboardScreen());
+        },
+        child: Scaffold(
+          appBar: CustomAppBarWidget(
+            title: getTranslated('refund', context),
+            isBackButtonExist: widget.isBacButtonExist,
+            onBackPressed: () =>
+                leavePage(context, home: const DashboardScreen()),
+            isAction: true,
+            isFilter: true,
+            widget: _PeriodButton(onTap: _choosePeriod),
+          ),
+          body: Consumer<RefundController>(
+            builder: (BuildContext context, RefundController refunds, _) =>
+                refunds.refundList == null
+                    ? AuraUnreadWidget(
+                        why: refunds.whyNotRead(),
+                        again: () => refunds.readListAgain(isReload: true),
+                        waiting: const AuraBonesWidget(
+                            height: 172,
+                            count: 5,
+                            padding: EdgeInsets.fromLTRB(16, 8, 16, 0)),
+                      )
+                    : Column(children: <Widget>[
+                        _Stands(refunds: refunds),
+                        const SizedBox(height: 4),
+                        Expanded(
+                          child: RefreshIndicator(
+                            onRefresh: refunds.readListAgain,
+                            child: _Requests(
+                              refunds: refunds,
+                              onEveryDay: () =>
+                                  _show(RefundPeriod.all, isReload: true),
+                            ),
                           ),
                         ),
-                      ),
-
-                      SizedBox(
-                        height: 25, width: 25,
-                        child: PopupMenuButton<String>(
-                          offset: const Offset(0, 40),
-                          padding: EdgeInsets.zero,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusDefault)),
-                          icon: CustomAssetImageWidget(
-                            Images.dropdown,
-                            color: Theme.of(context).colorScheme.primary,
-                            height: Dimensions.paddingSizeExtraLarge,
-                            width: Dimensions.paddingSizeExtraLarge,
-                          ),
-                          onSelected: (String selected) async {
-                            result = selected;
-
-                            if (selected == 'all_time') {
-                              refundController.getRefundList(context, type: 'all', isReload: true);
-                            } else if (selected == 'today') {
-                              refundController.setFilterActive(true);
-                              refundController.getRefundList(context, type: 'today', isReload: true);
-                            }  else if (selected == 'this_week') {
-                              refundController.setFilterActive(true);
-                              refundController.getRefundList(context, type: 'this_week', isReload: true);
-                            } else if (selected == 'this_month') {
-                              refundController.setFilterActive(true);
-                              refundController.getRefundList(context, type: 'this_month', isReload: true);
-                            } else if (selected == 'custom_date') {
-                              refundController.setFilterActive(true);
-                              showModalBottomSheet(
-                                backgroundColor: Theme.of(context).cardColor,
-                                useSafeArea: true,
-                                shape: const RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.vertical(
-                                    top: Radius.circular(20),
-                                  ),
-                                ),
-                                isScrollControlled: true,
-                                context: context,
-                                builder: (BuildContext context) {
-                                  return const VatFilterBottomSheet(formRefund: true);
-                                },
-                              );
-                            }
-                          },
-                          itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-                            PopupMenuItem<String>(
-                              value: 'all_time',
-                              height: 30,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                children: [
-                                  const SizedBox(width: Dimensions.paddingSizeSmall),
-                                  Text(getTranslated('all_time', context)!, style: robotoRegular.copyWith(
-                                    color: result == 'all_time' ? Theme.of(context).textTheme.bodyLarge?.color :
-                                    Theme.of(context).textTheme.headlineLarge?.color
-                                  )),
-                                  const SizedBox(width: Dimensions.paddingSizeExtraLarge),
-                                ],
-                              ),
-                            ),
-
-                            PopupMenuItem<String>(
-                              height: 30,
-                              value: 'today',
-                              child: Row(
-                                children: [
-                                  const SizedBox(width: Dimensions.paddingSizeSmall),
-                                  Text(getTranslated('today', context)!, style: robotoRegular.copyWith(color: result == 'today' ?
-                                  Theme.of(context).textTheme.bodyLarge?.color :
-                                  Theme.of(context).textTheme.headlineLarge?.color)),
-                                ],
-                              ),
-                            ),
-
-                            PopupMenuItem<String>(
-                              height: 30,
-                              value: 'this_week',
-                              child: Row(
-                                children: [
-                                  const SizedBox(width: Dimensions.paddingSizeSmall),
-                                  Text(getTranslated('this_week', context)!, style: robotoRegular.copyWith(
-                                      color: result == 'this_week' ?
-                                      Theme.of(context).textTheme.bodyLarge?.color :
-                                      Theme.of(context).textTheme.headlineLarge?.color
-                                  )),
-                                ],
-                              ),
-                            ),
-
-                            PopupMenuItem<String>(
-                              height: 30,
-                              value: 'this_month',
-                              child: Row(
-                                children: [
-                                  const SizedBox(width: Dimensions.paddingSizeSmall),
-                                  Text(getTranslated('this_month', context)!, style: robotoRegular.copyWith(
-                                      color: result == 'this_month' ?
-                                      Theme.of(context).textTheme.bodyLarge?.color :
-                                      Theme.of(context).textTheme.headlineLarge?.color
-                                  )),
-                                ],
-                              ),
-                            ),
-
-                            PopupMenuItem<String>(
-                              height: 30,
-                              value: 'custom_date',
-                              child: Row(
-                                children: [
-                                  const SizedBox(width: Dimensions.paddingSizeSmall),
-                                  Text(getTranslated('custom_date', context)!, style: robotoRegular.copyWith(
-                                      color: result == 'custom_date' ?
-                                      Theme.of(context).textTheme.bodyLarge?.color :
-                                      Theme.of(context).textTheme.headlineLarge?.color
-                                  )),
-                                ],
-                              ),
-                            ),
-
-                          ],
-                        ),
-                      ),
-                    ],
-                  );
-                }
-              ),
-            ),
-
-            refund.pendingList != null ? Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
-              child: SizedBox(
-                height: 40,
-                child: ListView(shrinkWrap: true, scrollDirection: Axis.horizontal, children: [
-                  RefundTypeButton(text: getTranslated('all', context), index: 0, refundList: refund.refundList),
-                  const SizedBox(width: 5),
-                  RefundTypeButton(text: getTranslated('pending', context), index: 1, refundList: refund.pendingList),
-                  const SizedBox(width: 5),
-                  RefundTypeButton(text: getTranslated('approved', context), index: 2, refundList: refund.approvedList),
-                  const SizedBox(width: 5),
-                  RefundTypeButton(text: getTranslated('rejected', context), index: 3, refundList: refund.deniedList),
-                  const SizedBox(width: 5),
-                  RefundTypeButton(text: getTranslated('refunded', context), index: 4, refundList: refund.doneList),
-                  const SizedBox(width: 5),
-                  ],
-                ),
-              ),
-            ) : const SizedBox(),
-
-            refund.pendingList != null ? refundList!.isNotEmpty ?
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: () async {
-                  await refund.getRefundList(context, isReload: true);
-                }, child: ListView.builder(
-                  itemCount: refundList.length,
-                  padding: const EdgeInsets.all(0),
-                  itemBuilder: (context, index) => RefundWidget(refundModel : refundList![index], isLast: refundList.length-1 == index).animateListEntrance(index),
-                ),
-              ),
-            ) : const Expanded(child: NoDataScreen(title: 'no_refund_request_found')) : const Expanded(child: OrderShimmer()),
-
-            ],
-          );
-        }),
-      ),
-    );
-  }
+                      ]),
+          ),
+        ),
+      );
 }
 
-class OrderShimmer extends StatelessWidget {
-  const OrderShimmer({super.key});
+class _PeriodButton extends StatelessWidget {
+  const _PeriodButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Badge(
+        isLabelVisible: context.select((RefundController refunds) =>
+            refunds.period != RefundPeriod.all),
+        smallSize: 9,
+        child: AuraIconButtonWidget(
+          icon: Icons.calendar_month_outlined,
+          label: getTranslated('refund_period', context)!,
+          onTap: onTap,
+        ),
+      );
+}
+
+class _Stands extends StatelessWidget {
+  const _Stands({required this.refunds});
+
+  final RefundController refunds;
+
+  @override
+  Widget build(BuildContext context) => AuraChoicesWidget<int>(
+        choices: <int, String>{
+          0: getTranslated('all', context)!,
+          for (final (int index, RefundStand stand) in _order.indexed)
+            index + 1: getTranslated(stand.word, context)!,
+        },
+        counts: <int, int>{
+          0: refunds.refundList?.length ?? 0,
+          for (final (int index, RefundStand stand) in _order.indexed)
+            index + 1: refunds.thoseThatStand(stand).length,
+        },
+        chosen: refunds.refundTypeIndex,
+        onChosen: refunds.setIndex,
+      );
+
+  static const List<RefundStand> _order = RefundController.stands;
+}
+
+class _Requests extends StatelessWidget {
+  const _Requests({required this.refunds, required this.onEveryDay});
+
+  final RefundController refunds;
+  final VoidCallback onEveryDay;
 
   @override
   Widget build(BuildContext context) {
-    return ListView.builder(
-      itemCount: 10,
-      padding: const EdgeInsets.all(0),
-      itemBuilder: (context, index) {
-        return Container(
-          margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-          color: Theme.of(context).highlightColor,
-          child: Shimmer.fromColors(
-            baseColor: ShimmerColors.base(context),
-            highlightColor: ShimmerColors.highlight(context),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(height: 10, width: 150, color: Theme.of(context).colorScheme.secondaryContainer),
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Expanded(child: Container(height: 45, color: Colors.white)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      flex: 3,
-                      child: Column(
-                        children: [
-                          Container(height: 20, color: Theme.of(context).colorScheme.secondaryContainer),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Container(height: 10, width: 70, color: Colors.white),
-                              const SizedBox(width: 10),
-                              Container(height: 10, width: 20, color: Colors.white),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+    final List<RefundModel> shown = refunds.shownList;
+    final List<RefundModel> waiting = <RefundModel>[
+      for (final RefundModel refund in shown)
+        if (refund.stand == RefundStand.waiting) refund,
+    ];
+    final List<RefundModel> decided = <RefundModel>[
+      for (final RefundModel refund in shown)
+        if (refund.stand != RefundStand.waiting) refund,
+    ];
+
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: <Widget>[
+        if (shown.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Column(children: <Widget>[
+              if (refunds.period != RefundPeriod.all)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child:
+                      _OnlyThoseDays(period: refunds.period, onTap: onEveryDay),
                 ),
-              ],
+              const Expanded(
+                child: NoDataScreen(
+                    title: 'no_refund_request_found',
+                    scene: AuraScene.parcel),
+              ),
+            ]),
+          )
+        else ...<Widget>[
+          SliverToBoxAdapter(
+            child: _Head(
+              count: shown.length,
+              hasWaiting: waiting.isNotEmpty,
+              period: refunds.period,
+              onEveryDay: onEveryDay,
             ),
           ),
-        );
-      },
+          _cards(waiting),
+          if (waiting.isNotEmpty && decided.isNotEmpty)
+            SliverToBoxAdapter(
+              child: AuraSectionTitleWidget(
+                title: getTranslated('refunds_that_were_decided', context)!,
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+              ),
+            ),
+          _cards(decided),
+          const SliverToBoxAdapter(child: SizedBox(height: 28)),
+        ],
+      ],
     );
   }
-}
-class RefundTypeButton extends StatelessWidget {
-  final String? text;
-  final int index;
-  final List<RefundModel>? refundList;
 
-  const RefundTypeButton({
-    super.key,
-    required this.text,
-    required this.index,
-    required this.refundList,
+  Widget _cards(List<RefundModel> requests) => SliverList.builder(
+        itemCount: requests.length,
+        itemBuilder: (_, int index) => AmountsInWidget(
+          key: ValueKey<int?>(requests[index].id),
+          currencyCode: requests[index].order?.currencyCode,
+          child: RefundWidget(refundModel: requests[index]),
+        ).animateListEntrance(index),
+      );
+}
+
+/// How many there are, how they are laid, what a swipe does, and the way out of a period.
+class _Head extends StatelessWidget {
+  const _Head({
+    required this.count,
+    required this.hasWaiting,
+    required this.period,
+    required this.onEveryDay,
   });
+
+  final int count;
+  final bool hasWaiting;
+  final RefundPeriod period;
+  final VoidCallback onEveryDay;
 
   @override
   Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
 
-    final bool isDark =
-        Theme.of(context).brightness == Brightness.dark;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Dimensions.paddingSizeLarge),
-
-        onTap: () {
-          Provider.of<RefundController>(
-            context,
-            listen: false,
-          ).setIndex(index);
-        },
-
-        child: Consumer<RefundController>(
-          builder: (context, refund, child) {
-
-            final bool selected = refund.refundTypeIndex == index;
-
-            return Container(
-              height: 40,
-
-              padding: const EdgeInsets.symmetric(
-                horizontal: Dimensions.paddingSizeLarge,
-              ),
-
-              alignment: Alignment.center,
-
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(
-                  Dimensions.paddingSizeLarge,
-                ),
-
-                color: selected
-                    ? Theme.of(context).primaryColor
-                    : isDark
-                    ? Colors.white.withValues(alpha: 0.12)
-                    : Theme.of(context).colorScheme.secondaryContainer,
-              ),
-
-              child: Text(
-                text ?? '',
-
-                style: selected
-                    ? titilliumBold.copyWith(
-                  color: Colors.white,
-                )
-                    : robotoRegular.copyWith(
-                  color: Theme.of(context)
-                      .textTheme
-                      .bodyLarge
-                      ?.color,
-                ),
-              ),
-            );
-          },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (hasWaiting)
+          AuraSwipeHintWidget(
+            list: RefundWidget.list,
+            words: getTranslated('swipe_a_refund', context)!,
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: AuraFairLineWidget(
+            words: Text(Counted.refunds.inWords(context, count),
+                style: AuraType.title.copyWith(color: palette.text)),
+            figure: period == RefundPeriod.all
+                ? Text(getTranslated('latest_first', context)!,
+                    style: AuraType.small.copyWith(color: palette.mutedText))
+                : _OnlyThoseDays(period: period, onTap: onEveryDay),
+          ),
         ),
-      ),
+      ],
     );
   }
+}
+
+class _OnlyThoseDays extends StatelessWidget {
+  const _OnlyThoseDays({required this.period, required this.onTap});
+
+  final RefundPeriod period;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => AuraChipWidget(
+        icon: Icons.close_rounded,
+        label: getTranslated(period.word, context)!,
+        does: getTranslated('all_time', context),
+        isChosen: null,
+        onTap: onTap,
+      );
 }

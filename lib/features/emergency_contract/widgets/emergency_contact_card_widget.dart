@@ -1,168 +1,101 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:flutter_switch/flutter_switch.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/features/emergency_contract/domain/models/emergency_contact_model.dart';
-import 'package:syriacosmeticsmanger/helper/color_helper.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_switch_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_ask_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_more_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_name_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_round_button_widget.dart';
 import 'package:syriacosmeticsmanger/features/emergency_contract/controllers/emergency_contact_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/features/emergency_contract/domain/models/emergency_contact_model.dart';
 import 'package:syriacosmeticsmanger/features/emergency_contract/widgets/add_emergency_contact_widget.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:syriacosmeticsmanger/helper/open_outside.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-
+/// Somebody a delivery man may call: a large key that calls at one touch, his name and number, and
+/// whether delivery men see him.
 class EmergencyContactCardWidget extends StatelessWidget {
+  const EmergencyContactCardWidget({super.key, this.contactList, this.index});
+
   final ContactList? contactList;
   final int? index;
-  const EmergencyContactCardWidget({super.key, this.contactList, this.index});
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<EmergencyContactController>(
-      builder: (context, emergencyContactProvider, _) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeExtraSmall,0,Dimensions.paddingSizeExtraSmall,Dimensions.paddingSizeMedium),
-          child: Slidable(
-            key: const ValueKey(0),
+    final AuraPalette palette = AuraPalette.of(context);
+    final EmergencyContactController contacts =
+        context.read<EmergencyContactController>();
+    final ContactList contact = contactList!;
+    final bool isShown = contact.status == 1;
 
-            startActionPane: ActionPane(
-              motion: const ScrollMotion(),
-              dragDismissible: false,
-              children:  [
-                SlidableAction(
-                  onPressed: (value){
-                    emergencyContactProvider.deleteEmergencyContact(context, contactList!.id);
-                  },
-                  backgroundColor: Theme.of(context).colorScheme.error.withValues(alpha:.05),
-                  foregroundColor: Theme.of(context).colorScheme.error,
-                  icon: Icons.delete_forever_rounded,
-                  label: getTranslated('delete', context),
-                ),
-                SlidableAction(
-                  onPressed: (value){
-                    showDialog(context: context, builder: (_){
-                      return AddEmergencyContactWidget(index: index, contactList: contactList,);});
-                  },
-                  backgroundColor: Theme.of(context).primaryColor.withValues(alpha:.05),
-                  foregroundColor: Theme.of(context).primaryColor,
-                  icon: Icons.edit,
-                  label: getTranslated('edit', context),
-                ),
-              ],
-            ),
-            // The end action pane is the one at the right or the bottom side.
-            endActionPane: ActionPane(
-
-              motion: const ScrollMotion(),
-              children: [
-                SlidableAction(
-                  onPressed: (value){
-                    emergencyContactProvider.deleteEmergencyContact(context, contactList!.id);
-                  },
-                  backgroundColor: Theme.of(context).colorScheme.error.withValues(alpha:.05),
-                  foregroundColor: Theme.of(context).colorScheme.error,
-                  icon: Icons.delete_forever_rounded,
-                  label: getTranslated('delete', context),
-
-                ),
-                SlidableAction(
-                  onPressed: (value){
-                    showDialog(context: context, builder: (_){
-                      return AddEmergencyContactWidget(index: index, contactList: contactList,);});
-                  },
-                  backgroundColor: Theme.of(context).primaryColor.withValues(alpha:.05),
-                  foregroundColor: Theme.of(context).primaryColor,
-                  icon: Icons.edit,
-                  label: getTranslated('edit', context),
-                ),
-              ],
-            ),
-
-            child: Stack(
-              children: [
-                Container(padding: const EdgeInsets.symmetric(vertical:Dimensions.paddingSizeMedium),
-                  decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                      boxShadow: [BoxShadow(color: Theme.of(context).primaryColor.withValues(alpha:.05), blurRadius: 1,spreadRadius: 1,offset: const Offset(1,2))]),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                        child: SizedBox(width: Dimensions.iconSizeExtraLarge,
-                            child: Image.asset(Images.eCall))),
-
-                      Expanded(
-                        child: Column(children: [
-                          Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(contactList!.name ?? '', style: robotoRegular.copyWith(
-                                        color: ColorHelper.blendColors(Colors.white, Theme.of(context).textTheme.bodyLarge!.color!, 0.7),fontSize: Dimensions.fontSizeDefault),
-                                        maxLines: 2, overflow: TextOverflow.ellipsis),
-
-                                  ),
-
-                                  const SizedBox(width: 100)
-                                ],
-                              ),
-
-                              const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                              InkWell(
-                                onTap: () {
-                                  _launchUrl(Platform.isIOS? 'tel://${contactList!.phone!}' : 'tel:${contactList!.phone!}');
-                                },
-                                child: Container(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall, horizontal: Dimensions.paddingSizeSmall),
-                                  decoration: BoxDecoration(
-                                      color: Theme.of(context).colorScheme.onTertiaryContainer,
-                                      borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall)),
-
-                                  child: Text(contactList!.phone ?? '',
-                                    style: robotoRegular.copyWith(color: Theme.of(context).cardColor),),
-                                ),
-                              )
-
-                            ],),
-                          ),
-                        ],),
-                      ),
-                    ],
-                  ),
-                ),
-                Align(
-                  alignment: AlignmentDirectional.bottomEnd,
-                  child: Padding(
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                    child: Row(mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Consumer<EmergencyContactController>(
-                          builder: (context, emergencyContactProvider, _) {
-                            return FlutterSwitch(value: contactList!.status == 1, activeColor: Theme.of(context).primaryColor,
-                              width: 48,height: 25,toggleSize: 20,padding: 2,onToggle: (value){
-                              emergencyContactProvider.statusOnOffEmergencyContact(context, contactList!.id, value ? 1 : 0, index);
-                              },);
-                          }
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              ],
+    return Column(children: <Widget>[
+      Row(children: <Widget>[
+        AuraRoundButtonWidget(
+          icon: Icons.call_rounded,
+          size: 62,
+          look: isShown ? AuraRoundLook.lamp : AuraRoundLook.quiet,
+          label: '${getTranslated('call', context)} ${contact.name ?? ''}',
+          onTap: () => openOutside(context, 'tel:${contact.phone ?? ''}'),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 3,
+            children: <Widget>[
+              AuraNameText(contact.name ?? '',
+                  maxLines: 2,
+                  style: AuraType.title
+                      .copyWith(fontSize: 18, color: palette.text)),
+              Text(contact.phone ?? '',
+                  textDirection: TextDirection.ltr,
+                  style: AuraType.figure(17,
+                      weight: 400, color: palette.secondText)),
+            ],
+          ),
+        ),
+        AuraMoreWidget(actions: <AuraAction>[
+          AuraAction(
+            icon: Icons.edit_outlined,
+            name: getTranslated('edit', context)!,
+            onTap: () => AddEmergencyContactWidget.show(context,
+                index: index, contactList: contact),
+          ),
+          AuraAction(
+            icon: Icons.delete_outline_rounded,
+            name: getTranslated('delete', context)!,
+            isDanger: true,
+            onTap: () => AuraAskWidget.show(
+              context,
+              title: contact.name ?? '',
+              note: getTranslated('delete_contact_note', context)!,
+              action: getTranslated('delete', context)!,
+              onYes: () => contacts.deleteEmergencyContact(context, contact.id),
             ),
           ),
-        );
-      }
-    );
-  }
-}
-
-Future<void> _launchUrl(String url) async {
-  if (!await launchUrl(Uri.parse(url))) {
-    throw Exception('Could not launch $url');
+        ]),
+      ]),
+      const SizedBox(height: 6),
+      MergeSemantics(
+        child: Row(children: <Widget>[
+          const SizedBox(width: 76),
+          Expanded(
+            child: Text(
+                getTranslated(
+                    isShown
+                        ? 'shown_to_delivery_men'
+                        : 'hidden_from_delivery_men',
+                    context)!,
+                style: AuraType.note.copyWith(
+                    color: isShown ? palette.text : palette.mutedText)),
+          ),
+          AuraSwitchWidget(
+            isOn: isShown,
+            onTurn: (bool isOn) => contacts.statusOnOffEmergencyContact(
+                context, contact, isOn ? 1 : 0),
+          ),
+        ]),
+      ),
+    ]);
   }
 }

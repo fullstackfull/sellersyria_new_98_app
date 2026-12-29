@@ -1,17 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/amounts_in_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/no_data_screen.dart';
-import 'package:syriacosmeticsmanger/features/order_details/screens/order_details_screen.dart';
-import 'package:syriacosmeticsmanger/features/reports/widgets/report_widgets.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_choices_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_days_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_empty_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_key_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_receipt_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_section_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/pick_aura_days.dart';
 import 'package:syriacosmeticsmanger/features/statement/controllers/statement_controller.dart';
 import 'package:syriacosmeticsmanger/features/statement/domain/models/statement_models.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
+import 'package:syriacosmeticsmanger/features/statement/widgets/balance_thread_widget.dart';
+import 'package:syriacosmeticsmanger/features/statement/widgets/in_and_out_widget.dart';
+import 'package:syriacosmeticsmanger/features/statement/widgets/statement_account_widget.dart';
+import 'package:syriacosmeticsmanger/features/statement/widgets/statement_line_widget.dart';
 import 'package:syriacosmeticsmanger/helper/price_converter.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
 /// The account, line by line.
 ///
@@ -54,102 +64,70 @@ class _StatementScreenState extends State<StatementScreen> {
   }
 
   Future<void> _pickRange(StatementController statements) async {
-    final DateTimeRange? range = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
-      initialDateRange: statements.from != null && statements.to != null
-          ? DateTimeRange(start: statements.from!, end: statements.to!)
-          : null,
+    final DateTimeRange? range = await pickAuraDays(
+      context,
+      first: DateTime(2020),
+      last: DateTime.now(),
+      from: statements.from,
+      to: statements.to,
     );
 
     if (range == null) return;
     await statements.getStatement(from: range.start, to: range.end);
   }
 
+  /// The currency that is looked at, where the account has several.
+  String? _currency;
+
+  String? _shownCurrency(StatementSummaryModel summary) =>
+      _currency ?? summary.bucketsByCurrency.firstOrNull?.currencyCode;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CustomAppBarWidget(
-        title: getTranslated('statement', context),
-        isAction: true,
-        isTooltip: true,
-        widget: Consumer<StatementController>(
-          builder: (context, statements, _) => IconButton(
-            onPressed: statements.isExporting ? null : () => _export(statements),
-            tooltip: getTranslated('download_csv', context),
-            icon: statements.isExporting
-                ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.download_outlined),
-          ),
-        ),
-      ),
+      appBar: CustomAppBarWidget(title: getTranslated('statement', context)),
       body: Consumer<StatementController>(
-        builder: (context, statements, _) {
-          final StatementSummaryModel summary = statements.summary;
-          final List<StatementEntryModel> entries = statements.entries;
+        builder: (BuildContext context, StatementController statements, _) {
+          if (statements.statement == null) {
+            return AuraUnreadWidget(
+              why: statements.whyNotRead(),
+              again: statements.getStatement,
+              waiting: ListView(padding: const EdgeInsets.only(top: 6), children: const <Widget>[
+                AuraBonesWidget(of: AuraBones.stage, height: 210),
+                SizedBox(height: 20),
+                AuraBonesWidget(of: AuraBones.row, count: 5),
+              ]),
+            );
+          }
 
           return RefreshIndicator(
             onRefresh: () => statements.getStatement(),
-            color: Theme.of(context).cardColor,
-            backgroundColor: Theme.of(context).primaryColor,
-            child: ListView(
+            child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-              children: [
-                // The account, never the filter. Narrowing to last week must not
-                // change what can be withdrawn today.
-                Row(children: [
-                  ReportMetricWidget(
-                    title: 'withdrawable_balance',
-                    value: PriceConverter.convertPrice(context, summary.withdrawable),
+              slivers: <Widget>[
+                SliverPadding(
+                  padding: const EdgeInsets.only(top: 6),
+                  sliver: SliverToBoxAdapter(
+                    // The account, never the filter: narrowing to last week must not change what can be
+                    // withdrawn today.
+                    child: StatementAccountWidget(
+                      summary: statements.summary,
+                      currency: _shownCurrency(statements.summary),
+                      onCurrency: (String code) => setState(() => _currency = code),
+                      onExport: () => _export(statements),
+                      isExporting: statements.isExporting,
+                    ),
                   ),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
-                  ReportMetricWidget(
-                    title: 'pending',
-                    value: PriceConverter.convertPrice(context, summary.pending),
+                ),
+                SliverToBoxAdapter(
+                  child: AuraSectionTitleWidget(
+                    title: getTranslated('account_entries', context)!,
+                    note: getTranslated('the_choice_leaves_the_balance', context),
+                    padding: const EdgeInsets.fromLTRB(20, 30, 20, 14),
                   ),
-                ]),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-                ReportCardWidget(children: [
-                  ReportRowWidget(label: 'available', value: PriceConverter.convertPrice(context, summary.available)),
-                  ReportRowWidget(label: 'reserved', value: PriceConverter.convertPrice(context, summary.reserved)),
-                  ReportRowWidget(label: 'paid', value: PriceConverter.convertPrice(context, summary.paid)),
-                  ReportRowWidget(label: 'balance', value: PriceConverter.convertPrice(context, summary.balance)),
-                ]),
-
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-                _filters(context, statements),
-
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-                // The range, which does follow the filter — and says so by
-                // sitting under the filter rather than beside the balances.
-                ReportCardWidget(children: [
-                  ReportRowWidget(label: 'entries', value: '${summary.rangeEntries}'),
-                  ReportRowWidget(
-                      label: 'credited', value: PriceConverter.convertPrice(context, summary.rangeCredits),
-                      valueColor: Colors.green.shade700),
-                  ReportRowWidget(
-                      label: 'debited', value: PriceConverter.convertPrice(context, summary.rangeDebits),
-                      valueColor: Theme.of(context).colorScheme.error),
-                  ReportRowWidget(label: 'net', value: PriceConverter.convertPrice(context, summary.rangeNet)),
-                ]),
-
-                const SizedBox(height: Dimensions.paddingSizeLarge),
-
-                if (entries.isEmpty)
-                  SizedBox(
-                    height: 200,
-                    child: Center(child: statements.isLoading
-                        ? CircularProgressIndicator(
-                            valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor))
-                        : const NoDataScreen()),
-                  )
-                else
-                  ...entries.map((entry) => Padding(
-                        padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeExtraSmall),
-                        child: _entry(context, entry),
-                      )),
+                ),
+                SliverToBoxAdapter(child: _filters(context, statements)),
+                ..._ledger(context, statements),
               ],
             ),
           );
@@ -158,133 +136,147 @@ class _StatementScreenState extends State<StatementScreen> {
     );
   }
 
-  Widget _filters(BuildContext context, StatementController statements) {
-    final StatementModel? statement = statements.statement;
+  /// The paper on which the lines are written, with what they come to at its head.
+  List<Widget> _ledger(BuildContext context, StatementController statements) {
+    final List<StatementEntryModel> entries = statements.entries;
+    if (entries.isEmpty) {
+      return <Widget>[
+        SliverToBoxAdapter(child: statements.isLoading ? const AuraBonesWidget(of: AuraBones.row, count: 4) : _nothing(context, statements)),
+      ];
+    }
+    final BalanceThreads threads = BalanceThreads(entries);
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SizedBox(
-        height: 40,
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          children: [
-            _chip(context, getTranslated('all', context) ?? '', statements.entryType == null,
-                () => statements.getStatement(clearEntryType: true)),
-            ...(statement?.entryTypes ?? const <String>[]).map((type) => _chip(
-                  context,
-                  getTranslated('ledger_$type', context) ?? type,
-                  statements.entryType == type,
-                  () => statements.getStatement(entryType: type),
-                )),
-          ],
-        ),
-      ),
-      Row(children: [
-        TextButton.icon(
-          onPressed: () => _pickRange(statements),
-          icon: const Icon(Icons.date_range, size: 18),
-          label: Text(
-            statements.from != null && statements.to != null
-                ? '${DateConverter.isoStringToLocalDateOnly(statements.from!.toIso8601String())}'
-                    ' — ${DateConverter.isoStringToLocalDateOnly(statements.to!.toIso8601String())}'
-                : getTranslated('any_date', context) ?? '',
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall),
-          ),
-        ),
-        if (statements.from != null)
-          TextButton(
-            onPressed: () => statements.getStatement(clearDates: true),
-            child: Text(getTranslated('clear', context) ?? '',
-                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall)),
-          ),
-      ]),
-    ]);
-  }
+    return <Widget>[
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+        sliver: DecoratedSliver(
+          decoration: AuraShape.paper(context),
+          sliver: SliverMainAxisGroup(slivers: <Widget>[
+            SliverToBoxAdapter(child: _headOfTheLedger(context, statements.summary, threads)),
+            SliverList.builder(
+              itemCount: entries.length,
+              itemBuilder: (BuildContext context, int index) {
+                if (index == entries.length - 1) _readFurther(statements);
 
-  Widget _chip(BuildContext context, String label, bool isSelected, VoidCallback onTap) => Padding(
-        padding: const EdgeInsets.only(right: Dimensions.paddingSizeExtraSmall),
-        child: ChoiceChip(
-          label: Text(label),
-          selected: isSelected,
-          labelStyle: robotoMedium.copyWith(
-            fontSize: Dimensions.fontSizeExtraSmall,
-            color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).hintColor,
-          ),
-          onSelected: (_) => onTap(),
-        ),
-      );
-
-  Widget _entry(BuildContext context, StatementEntryModel entry) {
-    final Color amountColor =
-        entry.isCredit ? Colors.green.shade700 : Theme.of(context).colorScheme.error;
-
-    return Material(
-      color: Theme.of(context).cardColor,
-      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        // Every line opens the thing that produced it, which is what makes the
-        // balance checkable rather than merely visible.
-        onTap: entry.orderId == null
-            ? null
-            : () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => OrderDetailsScreen(orderId: entry.orderId),
-                )),
-        child: Container(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha: .08)),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(
-                child: Text(getTranslated('ledger_${entry.entryType}', context) ?? entry.entryType,
-                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
-              ),
-              Text(
-                entry.isCredit
-                    ? PriceConverter.convertPrice(context, entry.credit)
-                    : '- ${PriceConverter.convertPrice(context, entry.debit)}',
-                style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: amountColor),
-              ),
-            ]),
-            Row(children: [
-              Expanded(
-                child: Text(
-                  [
-                    if (entry.orderId != null) '${getTranslated('order', context) ?? ''} #${entry.orderId}',
-                    if (entry.payoutReference != null) entry.payoutReference!,
-                    if (entry.settlementReference != null) entry.settlementReference!,
-                    if (entry.description != null && entry.description!.isNotEmpty) entry.description!,
-                  ].join(' · '),
-                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: robotoRegular.copyWith(
-                      fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor),
-                ),
-              ),
-              // What the balance became — read from the ledger, not added up here.
-              Text('→ ${PriceConverter.convertPrice(context, entry.balanceAfter)}',
-                  style: robotoRegular.copyWith(
-                      fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor)),
-            ]),
-            Row(children: [
-              if (entry.createdAt != null)
-                Text(DateConverter.isoStringToLocalDateAndTime(entry.createdAt!),
-                    style: robotoRegular.copyWith(
-                        fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor)),
-              const Spacer(),
-              // Money still inside the return window, and when it comes out.
-              if (entry.isPending && entry.availableAt != null)
-                Text(
-                  '${getTranslated('available_on', context) ?? ''} ${DateConverter.isoStringToLocalDateOnly(entry.availableAt!)}',
-                  style: robotoRegular.copyWith(
-                      fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor),
-                ),
-            ]),
+                return AmountsInWidget(
+                  currencyCode: entries[index].currencyCode,
+                  child: Builder(
+                    builder: (_) => StatementLineWidget(
+                      entry: entries[index],
+                      before: index == 0 ? null : entries[index - 1],
+                      line: index,
+                      threads: threads,
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 14)),
           ]),
         ),
       ),
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
+        sliver: SliverToBoxAdapter(child: _endOfTheLedger(context, statements)),
+      ),
+    ];
+  }
+
+  Widget _headOfTheLedger(BuildContext context, StatementSummaryModel summary, BalanceThreads threads) {
+    final AuraPalette palette = AuraPalette.of(context);
+    final String? currency = _shownCurrency(summary);
+    final Map<String, double?> range = summary.totalsRefused
+        ? <String, double?>{
+            ...?summary.rangeByCurrency
+                .where((StatementCurrencyFiguresModel group) => group.currencyCode == currency)
+                .firstOrNull
+                ?.figures,
+          }
+        : <String, double?>{
+            'entries': summary.rangeEntries.toDouble(),
+            'credits': summary.rangeCredits,
+            'debits': summary.rangeDebits,
+            'net': summary.rangeNet,
+          };
+    final List<String> currencies = threads.currencies.where((String code) => code.isNotEmpty).toList();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        InAndOutWidget(
+          entries: (range['entries'] ?? 0).round(),
+          credits: range['credits'],
+          debits: range['debits'],
+          net: range['net'],
+          written: (double amount) => summary.totalsRefused
+              ? PriceConverter.amountOfCurrency(context, amount, currency!)
+              : PriceConverter.convertPrice(context, amount),
+        ),
+        const AuraDottedLineWidget(),
+        Text(getTranslated('the_thread_is_the_balance', context)!,
+            style: AuraType.note.copyWith(fontSize: 13, color: palette.mutedText)),
+        if (currencies.length > 1) ...<Widget>[
+          const SizedBox(height: 6),
+          AuraKeyWidget(marks: <String, Color>{
+            for (final (int index, String code) in currencies.indexed)
+              code: index.isEven ? palette.successMark : palette.accent,
+          }),
+        ],
+      ]),
     );
+  }
+
+  void _readFurther(StatementController statements) {
+    if (!statements.hasMore || statements.whyNotRead(StatementController.furtherLines) != null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => statements.readFurther());
+  }
+
+  /// How many of the lines are on the page, or that the next ones are being read.
+  Widget _endOfTheLedger(BuildContext context, StatementController statements) {
+    if (statements.isLoadingMore) return const AuraBonesWidget(of: AuraBones.row, count: 2, padding: EdgeInsets.zero);
+
+    return AuraUnreadWidget.line(
+      why: statements.whyNotRead(StatementController.furtherLines),
+      again: statements.readFurther,
+      waiting: Text(
+        '${statements.entries.length} / ${statements.statement!.totalSize}',
+        textAlign: TextAlign.center,
+        style: AuraType.figure(14, color: AuraPalette.of(context).mutedText),
+      ),
+    );
+  }
+
+  Widget _nothing(BuildContext context, StatementController statements) => AuraEmptyWidget(
+        scene: AuraScene.receipt,
+        title: getTranslated('no_entries_yet', context)!,
+        note: getTranslated('no_entries_yet_note', context),
+        action: statements.from == null && statements.to == null && statements.entryType == null
+            ? null
+            : OutlinedButton(
+                onPressed: () => statements.getStatement(clearDates: true, clearEntryType: true),
+                child: Text(getTranslated('clear', context)!),
+              ),
+      );
+
+  Widget _filters(BuildContext context, StatementController statements) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+      AuraChoicesWidget<String?>(
+        choices: <String?, String>{
+          null: getTranslated('all', context) ?? '',
+          for (final String type in statements.statement?.entryTypes ?? const <String>[])
+            type: getTranslated('ledger_$type', context) ?? type,
+        },
+        chosen: statements.entryType,
+        onChosen: (String? type) =>
+            type == null ? statements.getStatement(clearEntryType: true) : statements.getStatement(entryType: type),
+      ),
+      const SizedBox(height: 4),
+      AuraDaysWidget(
+        from: statements.from,
+        to: statements.to,
+        onPick: () => _pickRange(statements),
+        onClear: () => statements.getStatement(clearDates: true),
+      ),
+    ]);
   }
 }

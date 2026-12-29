@@ -76,6 +76,9 @@ class Order {
   double? _editReturnAmount;
   double? _initOrderAmount;
 
+  /// The currency the amounts of the order are in, or null where the order does not say.
+  String? currencyCode;
+
 
   Order(
       {int? id,
@@ -230,6 +233,10 @@ class Order {
 
   Order.fromJson(Map<String, dynamic> json) {
     id = json['id'];
+    // An amount converted at a rate is not in the currency the order names.
+    currencyCode = double.tryParse('${json['currency_rate']}') == 1
+        ? json['currency_code']
+        : null;
     _customerId = json['customer_id'];
     _customerType = json['customer_type'];
     _paymentStatus = json['payment_status'];
@@ -631,31 +638,3 @@ class OfflinePaymentsEdit {
     infoValue = (json.isNotEmpty)? json.entries.map((e)=> e.value).toList():[];
   }
 }
-
-
-class PaymentInfo {
-  String? methodId;
-  String? methodName;
-  String? transactionId;
-  String? accountNumber;
-  String? accountHolderName;
-
-  PaymentInfo(
-      {this.methodId,
-        this.methodName,
-        this.transactionId,
-        this.accountNumber,
-        this.accountHolderName});
-
-  PaymentInfo.fromJson(Map<String, dynamic> json) {
-    methodId = json['method_id'];
-    methodName = json['method_name'];
-    transactionId = json['transaction_id'];
-    accountNumber = json['account_number'];
-    accountHolderName = json['account_holder_name'];
-  }
-
-}
-
-
-

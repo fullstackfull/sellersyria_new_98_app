@@ -1,221 +1,172 @@
 import 'dart:io';
-import 'package:dotted_border/dotted_border.dart';
-import 'package:flutter/cupertino.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:shimmer/shimmer.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_grow_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_name_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_niche_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_press_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/features/addProduct/controllers/product_draft.dart';
 import 'package:syriacosmeticsmanger/features/ai/controllers/ai_controller.dart';
-import 'package:syriacosmeticsmanger/features/splash/domain/models/config_model.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-import 'package:syriacosmeticsmanger/core/app_context.dart';
-
+/// The helper looks at a picture of the product and says what it sees. Taken over, that is the name of the product, and
+/// every chapter opened from then on has a suggestion waiting in it.
 class ImageAnalyzeBottomSheet extends StatefulWidget {
-  final List<Language>? languageList;
-  final TabController? tabController;
-  final List<TextEditingController>? nameControllerList;
-  final List<TextEditingController>? descriptionControllerList;
-  const ImageAnalyzeBottomSheet({super.key, this.languageList, this.tabController, this.nameControllerList, this.descriptionControllerList});
+  const ImageAnalyzeBottomSheet(
+      {super.key, required this.draft, required this.language});
+
+  final ProductDraft draft;
+  final int language;
 
   @override
-  State<ImageAnalyzeBottomSheet> createState() => _ImageAnalyzeBottomSheetState();
+  State<ImageAnalyzeBottomSheet> createState() =>
+      _ImageAnalyzeBottomSheetState();
 }
 
 class _ImageAnalyzeBottomSheetState extends State<ImageAnalyzeBottomSheet> {
+  bool _isLooking = false;
+  String? _name;
+  String? _whyNot;
+
+  AiController get _helper => widget.draft.helper;
 
   @override
   void initState() {
     super.initState();
-    Provider.of<AiController>(context,listen: false).setRequestType(false, willUpdate: false);
-    Provider.of<AiController>(context,listen: false).removeImage();
+    _helper.removeImage();
+  }
+
+  Future<void> _look() async {
+    if (_helper.pickedImage == null) {
+      setState(
+          () => _whyNot = getTranslated('please_upload_an_image', context));
+      return;
+    }
+
+    setState(() {
+      _isLooking = true;
+      _whyNot = null;
+    });
+    final HelpersAnswer<String> answer = await _helper.generateFromImage();
+    if (!mounted) return;
+
+    setState(() {
+      _isLooking = false;
+      _name = answer.suggestion;
+      _whyNot = answer.why;
+    });
+  }
+
+  void _use() {
+    _helper.setRequestType(true);
+    widget.draft.form.setTitle(widget.language, _name!, isUpdate: true);
+    Navigator.pop(context, true);
+  }
+
+  Future<void> _pick() async {
+    await _helper.pickImage();
+    if (mounted) {
+      setState(() {
+        _name = null;
+        _whyNot = null;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: MediaQuery.of(context).size.width,
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(Dimensions.radiusExtraLarge), topRight: Radius.circular(Dimensions.radiusExtraLarge),
+    final AuraPalette palette = AuraPalette.of(context);
+    String words(String key) => getTranslated(key, context)!;
+    final String? picture = context.select<AiController, String?>(
+        (AiController helper) => helper.pickedImage?.path);
+
+    return AuraSheetWidget(
+      title: words('from_a_picture'),
+      actions: <Widget>[
+        AuraBusyButtonWidget(
+          text: words(_name == null
+              ? 'analyze_and_generate_content'
+              : 'take_it_over'),
+          icon: _name == null ? Icons.auto_awesome_rounded : null,
+          isBusy: _isLooking,
+          onPressed: _name == null ? _look : _use,
         ),
-      ),
-      child: Consumer<AiController>(
-        builder: (context, aiController, child) {
-          return Column(mainAxisSize: MainAxisSize.min, children: [
-
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              const SizedBox(width: 20),
-
-              Container(
-                height: 5, width: 35,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).hintColor.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(5),
-                ),
-              ),
-
-              Padding(
-                padding: const EdgeInsets.only(right: Dimensions.paddingSizeSmall, top: Dimensions.paddingSizeSmall),
-                child: InkWell(
-                  onTap: () {
-                    Navigator.of(context).pop();
-                  },
-                  child: Icon(Icons.close, color: Theme.of(context).hintColor.withValues(alpha: 0.6), size: 22),
-                ),
-              ),
-            ]),
-
-            Padding(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                Text(getTranslated('upload_image', context) ?? '', style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                Text( getTranslated('please_give_proper_image_to_generate_full_data_for_your_food', context) ?? '', style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color, fontSize: Dimensions.fontSizeSmall)),
-                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                Row(children: [
-                  CircleAvatar(backgroundColor: Theme.of(context).hintColor, radius: 3),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                  Expanded(child: Text( getTranslated('try_to_use_a_clean_and_avoid_blur_image', context) ?? '' , style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color, fontSize: Dimensions.fontSizeSmall))),
-                ]),
-                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                Row(children: [
-                  CircleAvatar(backgroundColor: Theme.of(context).hintColor, radius: 3),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                  Expanded(child: Text(getTranslated('use_as_close_as_your_product_image', context)  ?? '', style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color, fontSize: Dimensions.fontSizeSmall))),
-                ]),
-                const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeLarge),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).hintColor.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                  ),
-                  child: Column(children: [
-
-                    Align(alignment: Alignment.center, child: Stack(children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                        child: aiController.pickedLogo != null ? Image.file(
-                          File(aiController.pickedLogo!.path), width: 150, height: 150, fit: BoxFit.cover,
-                        ) : SizedBox(
-                          width: 150, height: 150,
-                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            Icon(CupertinoIcons.camera_fill, color: Theme.of(context).hintColor.withValues(alpha: 0.5), size: 38),
-                            const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                            Text(getTranslated('upload_image', context) ?? '', style: robotoRegular.copyWith(color: Theme.of(context).hintColor, fontSize: Dimensions.fontSizeExtraSmall)),
-
-                          ]),
-                        ),
-                      ),
-                      Positioned(
-                        bottom: 0, right: 0, top: 0, left: 0,
-                        child: InkWell(
-                          onTap: () => aiController.pickImage(true, false),
-                          child: DottedBorder(
-                            options: RoundedRectDottedBorderOptions(
-                              color: Theme.of(context).primaryColor,
-                              strokeWidth: 1,
-                              strokeCap: StrokeCap.butt,
-                              dashPattern: const [5, 5],
-                              padding: const EdgeInsets.all(0),
-                              radius: const Radius.circular(Dimensions.radiusDefault),
-                            ),
-                            child: Center(
-                              child: Visibility(
-                                visible: aiController.pickedLogo != null ? true : false,
-                                child: Container(
-                                  padding: const EdgeInsets.all(25),
-                                  decoration: BoxDecoration(
-                                    border: Border.all(width: 2, color: Colors.white),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(Icons.camera_alt, color: Colors.white),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ])),
-
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Center(child: _arch(context, picture)),
+          const SizedBox(height: 16),
+          if (_whyNot != null)
+            AuraFaultWidget(_whyNot!)
+          else if (_name == null)
+            Text(
+                <String>[
+                  'please_give_proper_image_to_generate_full_data_for_your_food',
+                  'use_as_close_as_your_product_image',
+                  'try_to_use_a_clean_and_avoid_blur_image',
+                ].map(words).join(' '),
+                textAlign: TextAlign.center,
+                style: AuraType.note
+                    .copyWith(height: 1.55, color: palette.secondText)),
+          AuraGrowWidget(
+            child: _name == null
+                ? const SizedBox(width: double.infinity)
+                : Column(children: <Widget>[
+                    Text(words('the_helper_sees'),
+                        style: AuraType.note
+                            .copyWith(color: palette.mutedText)),
+                    const SizedBox(height: 4),
+                    AuraNameText(_name!,
+                        align: TextAlign.center,
+                        style: AuraType.words(
+                            19, FontWeight.w800, palette.text)),
+                    const SizedBox(height: 8),
+                    Text(words('every_chapter_gets_a_suggestion'),
+                        textAlign: TextAlign.center,
+                        style: AuraType.note.copyWith(
+                            height: 1.5, color: palette.secondText)),
                   ]),
-                ),
-                const SizedBox(height: 30),
-
-                aiController.imageLoading ?
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Shimmer.fromColors(
-                          baseColor: Theme.of(context).primaryColor,
-                          highlightColor: ShimmerColors.highlight(context),
-                          child: Row(children: [
-                            const Icon(Icons.auto_awesome, color: Colors.blue),
-                            const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-                            Text(getTranslated('generating', context) ?? '', style: robotoBold.copyWith(color: Colors.blue)),
-                          ]),
-                        )
-                      ],
-                    ),
-                  ) :
-                CustomButtonWidget(
-                  isLoading: aiController.imageLoading,
-                  backgroundColor : Theme.of(context).primaryColor,
-                  onTap: () async {
-                    if(aiController.pickedLogo == null) {
-                      showCustomSnackBarWidget(getTranslated('please_upload_an_image', context) ?? '', context);
-                    }else {
-                      aiController.generateAndSetDataFromImage(image: aiController.pickedLogo!, tabController: widget.tabController, nameControllerList: widget.nameControllerList, languageList: widget.languageList)?.then(
-                        (data) async {
-                          await Future.delayed(const Duration(milliseconds: 500));
-
-
-                          if(data?.data != null) {
-                            aiController.generateAddProductPageSetup(
-                              data?.data ?? '',
-                              widget.tabController,
-                              widget.languageList,
-                              widget.descriptionControllerList
-                            );
-                          }
-
-
-                          if(data?.data != null) {
-                            Navigator.of(Get.context!).pop();
-                            Navigator.of(Get.context!).pop();
-                          }
-
-                      });
-                    }
-                  },
-                  btnTxt: getTranslated('analyze_and_generate_content', context) ?? '',
-                ),
-
-              ]),
-            ),
-
-          ]);
-        }
-      )
+          ),
+        ],
+      ),
     );
   }
 
+  Widget _arch(BuildContext context, String? picture) {
+    const double width = 168;
+    const double height = 196;
+    final AuraPalette palette = AuraPalette.of(context);
 
-
+    return AuraPressWidget(
+      onTap: _isLooking ? null : _pick,
+      label: getTranslated('upload_image', context),
+      child: AuraNicheWidget(
+        width: width,
+        height: height,
+        child: picture != null
+            ? Image.file(File(picture),
+                width: width, height: height, fit: BoxFit.cover)
+            : Padding(
+                padding: const EdgeInsets.only(bottom: 54),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(Icons.add_photo_alternate_outlined,
+                        size: 40, color: palette.accent),
+                    const SizedBox(height: 10),
+                    Text(getTranslated('upload_image', context)!,
+                        style:
+                            AuraType.label.copyWith(color: palette.primary)),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
 }

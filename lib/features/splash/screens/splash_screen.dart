@@ -1,32 +1,34 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/helper/version_helper.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/features/chat/screens/inbox_screen.dart';
-import 'package:syriacosmeticsmanger/features/maintenance/maintenance_screen.dart';
-import 'package:syriacosmeticsmanger/features/notification/screens/notification_screen.dart';
-import 'package:syriacosmeticsmanger/features/order_details/screens/order_details_screen.dart';
-import 'package:syriacosmeticsmanger/features/product/screens/product_list_screen.dart';
-import 'package:syriacosmeticsmanger/features/refund/domain/models/refund_model.dart';
-import 'package:syriacosmeticsmanger/features/refund/screens/refund_details_screen.dart';
-import 'package:syriacosmeticsmanger/features/splash/domain/models/config_model.dart';
-import 'package:syriacosmeticsmanger/features/update/screen/update_screen.dart';
-import 'package:syriacosmeticsmanger/features/wallet/screens/wallet_screen.dart';
-import 'package:syriacosmeticsmanger/helper/network_info.dart';
-import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.dart';
-import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_monogram_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_rings_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura_logo_widget.dart';
 import 'package:syriacosmeticsmanger/core/app_context.dart';
-import 'package:syriacosmeticsmanger/notification/models/notification_body.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.dart';
 import 'package:syriacosmeticsmanger/features/auth/screens/auth_screen.dart';
 import 'package:syriacosmeticsmanger/features/dashboard/screens/dashboard_screen.dart';
+import 'package:syriacosmeticsmanger/features/maintenance/maintenance_screen.dart';
+import 'package:syriacosmeticsmanger/features/notification/screens/notification_screen.dart';
+import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
+import 'package:syriacosmeticsmanger/features/splash/domain/models/config_model.dart';
+import 'package:syriacosmeticsmanger/features/update/screen/update_screen.dart';
+import 'package:syriacosmeticsmanger/helper/network_info.dart';
+import 'package:syriacosmeticsmanger/helper/version_helper.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/notification/models/notification_body.dart';
+import 'package:syriacosmeticsmanger/notification/my_notification.dart';
+import 'package:syriacosmeticsmanger/notification/notification_screens.dart';
+import 'package:syriacosmeticsmanger/theme/aura_light.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
+import 'package:syriacosmeticsmanger/theme/aura_theme.dart';
 
-import '../../../theme/controllers/theme_controller.dart';
-
+/// The first moment of the app: the house by night with its two rings. A light runs round them until the shop answers, then they
+/// link; if nobody answers they come apart, and the page says what to do.
 class SplashScreen extends StatefulWidget {
   final NotificationBody? body;
   const SplashScreen({super.key, this.body});
@@ -34,202 +36,211 @@ class SplashScreen extends StatefulWidget {
   SplashScreenState createState() => SplashScreenState();
 }
 
+/// How far the first question to the shop has come.
+enum _Answer { awaited, given, missing }
+
 class SplashScreenState extends State<SplashScreen> {
+  _Answer _answer = _Answer.awaited;
 
   @override
   void initState() {
     super.initState();
-    Provider.of<AuthController>(Get.context!,listen: false).setUnAuthorize(false, update: false);
+    Provider.of<AuthController>(context, listen: false)
+        .setUnAuthorize(false, update: false);
     initCall();
   }
 
-  bool _configFailed = false;
-  bool _retrying = false;
-
   Future<void> initCall() async {
-    if(mounted) {
-      setState(() {
-        _configFailed = false;
-        _retrying = true;
-      });
-    }
+    if (mounted) setState(() => _answer = _Answer.awaited);
     NetworkInfo.checkConnectivity(context);
-    Provider.of<SplashController>(context, listen: false).initConfig().then((bool isSuccess) {
-      if(!isSuccess) {
-        // Without this the app sat on the logo forever whenever the config
-        // endpoint was unreachable, with no way out but force-quitting.
-        if(mounted) {
-          setState(() {
-            _configFailed = true;
-            _retrying = false;
-          });
-        }
-        return;
-      }
-      if(mounted) setState(() => _retrying = false);
-      if(isSuccess) {
-        Provider.of<SplashController>(Get.context!, listen: false).getBusinessPagesList('default');
-        Provider.of<SplashController>(Get.context!, listen: false).initShippingTypeList(Get.context!,'');
-        Timer(const Duration(seconds: 1), () async {
-          final config = Provider.of<SplashController>(Get.context!, listen: false).configModel;
-          SellerAppVersionControl? appVersion = Provider.of<SplashController>(Get.context!, listen: false).configModel?.sellerAppVersionControl;
-          String? minimumVersion = '0';
 
-          if(Platform.isAndroid) {
-            minimumVersion =  appVersion?.forAndroid?.version ?? '0';
-          } else if(Platform.isIOS) {
-            minimumVersion = appVersion?.forIos?.version ?? '0';
-          }
+    final bool isAnswered =
+        await Provider.of<SplashController>(context, listen: false)
+            .initConfig();
+    if (mounted) {
+      setState(() => _answer = isAnswered ? _Answer.given : _Answer.missing);
+    }
+    if (!isAnswered) return;
 
+    final BuildContext app = Get.context!;
+    if (!app.mounted) return;
+    final SplashController splash =
+        Provider.of<SplashController>(app, listen: false);
+    unawaited(splash.getBusinessPagesList('default'));
+    splash.initShippingTypeList(app, '');
+    Timer(const Duration(seconds: 1), _goOn);
+  }
 
-          if(AppVersion.isUpdateRequired(minimumVersion)) {
-            Navigator.of(Get.context!).pushReplacement(MaterialPageRoute(builder: (_) => const UpdateScreen()));
-          } else if(config?.maintenanceModeData?.maintenanceStatus == 1 && config?.maintenanceModeData?.selectedMaintenanceSystem?.vendorApp == 1) {
-            Navigator.of(Get.context!).pushReplacement(MaterialPageRoute(
-              builder: (_) => const MaintenanceScreen(),
-              settings: const RouteSettings(name: 'MaintenanceScreen'),
-            ));
-          } else {
-            if(widget.body != null && Provider.of<AuthController>(context, listen: false).isLoggedIn()) {
-              String notificationType = widget.body?.type??"";
+  /// Whether this version may no longer be used on this kind of phone. The platform's own switch stands beside the minimum it
+  /// published and never instead of it: a minimum typed one digit too high used to lock every seller out before the login screen,
+  /// and the only way back was to type another number. A null switch, which is every platform that sends none, leaves the gate
+  /// where it was (K-V5, Discovery E19-F06).
+  bool _isTooOld(ConfigModel? config) {
+    final SellerAppVersionControl? appVersion = config?.sellerAppVersionControl;
+    String? minimumVersion = '0';
+    int? versionGateStatus;
+    if (Platform.isAndroid) {
+      minimumVersion = appVersion?.forAndroid?.version ?? '0';
+      versionGateStatus = appVersion?.forAndroid?.status;
+    } else if (Platform.isIOS) {
+      minimumVersion = appVersion?.forIos?.version ?? '0';
+      versionGateStatus = appVersion?.forIos?.status;
+    }
 
-              switch(notificationType.toLowerCase()) {
-                case 'chatting' : {
-                  Navigator.of(Get.context!).pushReplacement(MaterialPageRoute(builder: (context) => InboxScreen(fromNotification: true, initIndex: widget.body?.messageKey ==  'message_from_delivery_man' ? 1 : 0)));
-                }
-                break;
+    return AppVersion.refusesEntryUntilUpdated(minimumVersion: minimumVersion, publishedStatus: versionGateStatus);
+  }
 
-                case 'theme' : {
-                  Navigator.of(Get.context!).pushReplacement(MaterialPageRoute(builder: (context) => const NotificationScreen()));
-                }
-                break;
+  static bool _isClosedForWork(ConfigModel? config) =>
+      config?.maintenanceModeData?.maintenanceStatus == 1 &&
+      config?.maintenanceModeData?.selectedMaintenanceSystem?.vendorApp == 1;
 
-                case 'order' : {
-                  Navigator.of(Get.context!).pushReplacement(MaterialPageRoute(builder: (context) => OrderDetailsScreen(orderId: int.parse(widget.body!.orderId.toString()), fromNotification: true)));
-                }
-                break;
+  static void _open(Widget page, {RouteSettings? settings}) =>
+      Navigator.of(Get.context!).pushReplacement(
+          MaterialPageRoute<void>(builder: (_) => page, settings: settings));
 
-                case 'wallet' : {
-                  Navigator.of(Get.context!).pushReplacement(MaterialPageRoute(builder: (context) => const WalletScreen(fromNotification: true)));
-                }
-                break;
+  Future<void> _goOn() async {
+    final ConfigModel? config =
+        Provider.of<SplashController>(Get.context!, listen: false).configModel;
 
-                case 'wallet_withdraw' : {
-                  Navigator.of(Get.context!).pushReplacement(MaterialPageRoute(builder: (context) => const WalletScreen(fromNotification: true)));
-                }
-                break;
+    if (_isTooOld(config)) return _open(const UpdateScreen());
+    if (_isClosedForWork(config)) {
+      return _open(const MaintenanceScreen(),
+          settings: const RouteSettings(name: 'MaintenanceScreen'));
+    }
+    await _enter();
+  }
 
-                case 'product_request_approved_message' : {
-                  Navigator.of(Get.context!).pushReplacement(MaterialPageRoute(builder: (context) => const ProductListMenuScreen(fromNotification: true)));
-                }
-                break;
+  /// The screen a notification opens is NotificationScreens' to say, and it is the same list the opener used while the app is running
+  /// asks (K-11). There were two lists here and they disagreed: this one switched on the type alone, so an order notice carrying an
+  /// order number and no type -- which is most of them -- opened the notification LIST when it started the app and the ORDER when the
+  /// app was already running, and an order notice with a type and no number crashed on `int.parse` of the word "null". A notification
+  /// that was tapped and names no screen this build knows still opens the list it is in: the seller tapped something and has to land
+  /// somewhere about it.
+  Future<void> _enter() async {
+    final AuthController auth =
+        Provider.of<AuthController>(context, listen: false);
+    final bool isSignedIn = auth.isLoggedIn();
+    final Widget? fromNotification = widget.body != null && isSignedIn
+        ? (NotificationScreens.of(widget.body, signedIn: true) ??
+            const NotificationScreen())
+        : null;
 
-                case 'refund' : {
-                  Navigator.of(Get.context!).pushReplacement(MaterialPageRoute(builder: (context) =>  RefundDetailsScreen(fromNotification: true, refundModel: RefundModel(id: widget.body!.refundId), orderDetailsId: widget.body!.orderDetailsId)));
-                }
-                break;
+    if (fromNotification != null &&
+        await MyNotification.marketIsReady(widget.body)) {
+      _open(fromNotification);
+    } else if (isSignedIn) {
+      if (!mounted) return;
+      unawaited(auth.updateToken(context));
+      _open(const DashboardScreen());
+    } else {
+      // A deep link or a push lands here too when there is no session: every one of those screens fetches on open, so following it
+      // signed out meant a 401 and a bounce, rather than a login screen.
+      _open(const AuthScreen());
+    }
 
-                default: {
-                  Navigator.of(Get.context!).pushReplacement(MaterialPageRoute(builder: (context) => const NotificationScreen()));
-                } break;
-              }
-
-            } else {
-              // A deep link from a push lands here too when there is no session:
-              // every one of those screens fetches on open, so following it
-              // signed out meant a 401 and a bounce, rather than a login screen.
-              if(Provider.of<AuthController>(context, listen: false).isLoggedIn()) {
-                await Provider.of<AuthController>(context, listen: false).updateToken(context);
-                Navigator.of(Get.context!).pushReplacement(MaterialPageRoute(builder: (BuildContext context) => const DashboardScreen()));
-              } else {
-                Navigator.of(Get.context!).pushReplacement(MaterialPageRoute(builder: (BuildContext context) => const AuthScreen()));
-              }
-            }
-          }
-        });
-      }
-    });
+    // A push of the platform that started the app asks for the platform's own session, whoever the shop is or is not.
+    MyNotification.openWhatThePlatformSent();
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-        backgroundColor: Provider.of<ThemeController>(context).darkTheme ? Colors.black : Colors.white,
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Hero(
-                tag: 'logo',
-                child: Image.asset(
-                  width: 0.8 * MediaQuery.of(context).size.width,
-                  Images.logoWithAppName,
-                  fit: BoxFit.cover,
-                ),
-              ),
-              if (_configFailed) Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Dimensions.paddingSizeExtraLarge,
-                  vertical: Dimensions.paddingSizeLarge,
-                ),
-                child: Column(children: [
-                  Icon(Icons.wifi_off_rounded, size: 44, color: Theme.of(context).hintColor),
-                  const SizedBox(height: Dimensions.paddingSize),
-                  Text(
-                    getTranslated('connection_failed_title', context) ?? '',
-                    textAlign: TextAlign.center,
-                    style: titilliumSemiBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                  Text(
-                    getTranslated('connection_failed_message', context) ?? '',
-                    textAlign: TextAlign.center,
-                    style: robotoRegular.copyWith(
-                      color: Theme.of(context).hintColor,
-                      fontSize: Dimensions.fontSizeSmall,
-                    ),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
-                  ElevatedButton.icon(
-                    onPressed: _retrying ? null : initCall,
-                    icon: const Icon(Icons.refresh_rounded, size: Dimensions.iconSizeDefault),
-                    label: Text(getTranslated('retry', context) ?? ''),
-                  ),
-                ]),
-              ) else if (_retrying) Padding(
-                padding: const EdgeInsets.only(top: Dimensions.paddingSizeLarge),
-                child: SizedBox(
-                  height: 22, width: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Theme.of(context).primaryColor,
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Theme(
+          data: auraTheme(Brightness.dark,
+              languageCode: AuraType.languageCode),
+          child: Scaffold(
+            body: Stack(fit: StackFit.expand, children: <Widget>[
+              const _NightOfTheHouse(),
+              SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          const Hero(
+                              tag: 'logo',
+                              child: AuraLogoWidget(
+                                  height: 76, onDark: true)),
+                          const SizedBox(height: 34),
+                          _rings(context),
+                        ]),
                   ),
                 ),
               ),
-            ],
+            ]),
           ),
-        )
-    );
+        ),
+      );
+
+  Widget _rings(BuildContext context) => switch (_answer) {
+        _Answer.awaited => AuraRingsWidget(
+            width: 92, label: getTranslated('loading', context)),
+        _Answer.given => const SizedBox(
+            height: 92,
+            child: AuraStripWidget(AuraStrip.ringsLink, height: 92)),
+        _Answer.missing => _NobodyAnswers(onRetry: initCall),
+      };
+}
+
+class _NightOfTheHouse extends StatelessWidget {
+  const _NightOfTheHouse();
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: AuraLight.day.stage),
+        ),
+        child: Stack(fit: StackFit.expand, children: <Widget>[
+          const PositionedDirectional(
+            end: -120,
+            bottom: -60,
+            child: AuraMonogramWidget(width: 420),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(radius: .8, colors: <Color>[
+                AuraPalette.dark.accent.withValues(alpha: .2),
+                AuraPalette.dark.accent.withValues(alpha: 0),
+              ]),
+            ),
+          ),
+        ]),
+      );
+}
+
+/// Without this the app sat on the logo for ever whenever the shop could not be reached, with no way out but to close it by force.
+class _NobodyAnswers extends StatelessWidget {
+  const _NobodyAnswers({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+      const AuraSceneWidget(AuraScene.ringsApart, size: 132),
+      const SizedBox(height: 14),
+      Text(getTranslated('connection_failed_title', context)!,
+          textAlign: TextAlign.center,
+          style: AuraType.words(21, FontWeight.w800, palette.text)),
+      const SizedBox(height: 6),
+      Text(getTranslated('connection_failed_message', context)!,
+          textAlign: TextAlign.center,
+          style: AuraType.note.copyWith(
+              fontSize: 15, height: 1.6, color: palette.secondText)),
+      const SizedBox(height: 26),
+      FilledButton.icon(
+        style: FilledButton.styleFrom(
+            minimumSize: const Size(190, AuraShape.touch + 4)),
+        onPressed: onRetry,
+        icon: const Icon(Icons.refresh_rounded, size: 20),
+        label: Text(getTranslated('retry', context)!),
+      ),
+    ]);
   }
-
-  int compareVersions(String version1, String version2) {
-    List<String> v1Components = version1.split('.');
-    List<String> v2Components = version2.split('.');
-
-    int maxLength = v1Components.length > v2Components.length
-        ? v1Components.length
-        : v2Components.length;
-
-    for (int i = 0; i < maxLength; i++) {
-      int v1Part = i < v1Components.length ? int.tryParse(v1Components[i]) ?? 0 : 0;
-      int v2Part = i < v2Components.length ? int.tryParse(v2Components[i]) ?? 0 : 0;
-
-      if (v1Part > v2Part) return 1;
-      if (v1Part < v2Part) return -1;
-    }
-
-    return 0;
-  }
-
-
 }

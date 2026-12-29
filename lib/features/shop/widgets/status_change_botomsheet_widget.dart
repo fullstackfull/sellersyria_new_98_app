@@ -1,101 +1,60 @@
 import 'package:flutter/material.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_asset_image_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_widget.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-class StatusChangeBottomSheetWidget extends StatefulWidget {
+/// Asks before the shop, or a way of being paid, is turned on or off: what it will look like then, what
+/// comes of it, and a button named after the act.
+class StatusChangeBottomSheetWidget extends StatelessWidget {
+  const StatusChangeBottomSheetWidget({
+    super.key,
+    required this.title,
+    required this.onYesPressed,
+    this.subtitle,
+    this.yes,
+    this.above,
+    this.isLoading = false,
+  });
+
   final String title;
   final String? subtitle;
-  final Function onYesPressed;
-  final Function onNoPressed;
-  final bool? isLoading;
-  const StatusChangeBottomSheetWidget({super.key, required this.title, this.subtitle, required this.onYesPressed, required this.onNoPressed, this.isLoading = false});
 
-  @override
-  State<StatusChangeBottomSheetWidget> createState() => _StatusChangeBottomSheetWidgetState();
-}
+  /// What the button does, in words; "yes" where nothing is said.
+  final String? yes;
 
-class _StatusChangeBottomSheetWidgetState extends State<StatusChangeBottomSheetWidget> {
+  /// The thing itself as it will be afterwards.
+  final Widget? above;
+  final VoidCallback onYesPressed;
+  final bool isLoading;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.4,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: const BorderRadius.only(
-          topRight: Radius.circular(Dimensions.radiusExtraLarge),
-          topLeft: Radius.circular(Dimensions.radiusExtraLarge),
-        ),
-      ),
+    return AuraSheetWidget(
+      title: title,
+      actions: <Widget>[
+        OutlinedButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(getTranslated('no', context)!)),
+        AuraBusyButtonWidget(
+            text: yes ?? getTranslated('yes', context)!,
+            isBusy: isLoading,
+            onPressed: onYesPressed),
+      ],
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Align(
-            alignment: AlignmentDirectional.topEnd,
-            child: Padding(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              child: InkWell(
-                onTap: () {
-                  Navigator.pop(context);
-                },
-                child: const CustomAssetImageWidget(Images.closeIcon, width: 20, height: 20),
-              ),
-            ),
-          ),
-
-          
-          Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-            child: Column(
-              children: [
-                const CustomAssetImageWidget(Images.powerIcons, width: 50, height: 50),
-            
-                Text(widget.title, style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeLarge)),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-            
-                Text(
-                  widget.subtitle ?? '',
-                  style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeSmall),
-                  textAlign: TextAlign.center
-                ),
-                const SizedBox(height: Dimensions.paddingSizeLarge),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: CustomButtonWidget(
-                        backgroundColor: Theme.of(context).hintColor,
-                        btnTxt: getTranslated('no', context),
-                        onTap: () {
-                          Navigator.pop(context);
-                        }
-                      ),
-                    ),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                    Expanded(
-                      child: (widget.isLoading ?? false) ?
-                      const Center(child: CircularProgressIndicator())
-                        : CustomButtonWidget(
-                        btnTxt: getTranslated('yes', context),
-                        onTap: widget.onYesPressed,
-                      ),
-                    )
-                  ],
-                ),
-                
-              ],
-            ),
-          ),
-
-
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (above != null)
+            Padding(
+                padding: const EdgeInsets.only(bottom: 22),
+                child: Center(child: above)),
+          if (subtitle != null)
+            Text(subtitle!,
+                style: AuraType.words(15, FontWeight.w400,
+                        AuraPalette.of(context).secondText)
+                    .copyWith(height: 1.6)),
         ],
       ),
-
     );
   }
 }

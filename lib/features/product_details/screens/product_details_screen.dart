@@ -1,181 +1,134 @@
 import 'package:flutter/material.dart';
-import 'package:syriacosmeticsmanger/features/inventory/widgets/inventory_view.dart';
-import 'package:syriacosmeticsmanger/localization/controllers/localization_controller.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_segments_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
+import 'package:syriacosmeticsmanger/features/inventory/widgets/inventory_view.dart';
 import 'package:syriacosmeticsmanger/features/product/controllers/category_controller.dart';
 import 'package:syriacosmeticsmanger/features/product/domain/models/product_model.dart';
+import 'package:syriacosmeticsmanger/features/product/widgets/product_actions_widget.dart';
 import 'package:syriacosmeticsmanger/features/product_details/controllers/product_details_controller.dart';
-import 'package:syriacosmeticsmanger/features/review/controllers/product_review_controller.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
 import 'package:syriacosmeticsmanger/features/product_details/widgets/product_details_review_widget.dart';
 import 'package:syriacosmeticsmanger/features/product_details/widgets/product_details_widget.dart';
+import 'package:syriacosmeticsmanger/features/review/controllers/product_review_controller.dart';
+import 'package:syriacosmeticsmanger/localization/controllers/localization_controller.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_motion.dart';
 
+/// One product in the eyes of its shop: what buyers see of it, what they say about it and how much of it is left.
+class ProductDetailsScreen extends StatefulWidget {
+  const ProductDetailsScreen({super.key, this.productModel, this.travels});
 
-class ProductDetailsScreen extends StatefulWidget{
+  /// As the page it was opened from knows it. It is read again here, and is then drawn as the server has it now.
   final Product? productModel;
-  const ProductDetailsScreen({super.key, this.productModel});
+
+  /// What names its picture on the page it was opened from, from where it flies here.
+  final Object? travels;
 
   @override
   State<ProductDetailsScreen> createState() => _ProductDetailsScreenState();
 }
 
-class _ProductDetailsScreenState extends State<ProductDetailsScreen> with TickerProviderStateMixin {
-  TabController? _tabController;
-  int selectedIndex = 0;
+enum _Part {
+  product('the_product'),
+  reviews('reviews'),
+  stock('stock');
 
-  void load(BuildContext context) {
-    Provider.of<ProductReviewController>(context, listen: false).getProductWiseReviewList(context, 1, widget.productModel!.id);
-    Provider.of<ProductDetailsController>(context, listen: false).getProductDetails(widget.productModel!.id);
-    Provider.of<CategoryController>(context,listen: false).getCategoryList(context,null, LocalizationController.apiLanguageCode(context));
-  }
+  const _Part(this.name);
+
+  final String name;
+}
+
+class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
+  late final ProductDetailsController _details =
+      context.read<ProductDetailsController>();
+  _Part _shown = _Part.product;
+
+  int? get _id => widget.productModel?.id;
 
   @override
   void initState() {
     super.initState();
-    load(context);
-    _tabController = TabController(length: 3, initialIndex: 0, vsync: this);
-    _tabController?.addListener((){
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
+  Future<void> _load() => Future.wait<void>(<Future<void>>[
+        _details.getProductDetails(_id),
+        context
+            .read<ProductReviewController>()
+            .getProductWiseReviewList(context, 1, _id),
+        context.read<CategoryController>().getCategoryList(
+            context, null, LocalizationController.apiLanguageCode(context)),
+      ]);
 
   @override
   Widget build(BuildContext context) {
+    final Product? product = context.select<ProductDetailsController, Product?>(
+        (ProductDetailsController details) =>
+            details.productDetails?.id == _id && _id != null
+                ? details.productDetails
+                : widget.productModel);
+    final bool isKnown = product?.name != null;
+
     return Scaffold(
-      appBar: CustomAppBarWidget(
-        title: getTranslated('product_details', context),
-        titleTextStyle: titilliumSemiBold.copyWith(
-          fontSize: Dimensions.fontSizeLarge,
-          color: Theme.of(context).textTheme.bodyLarge!.color,
-        ),
-        isBackButtonExist: true,
-        isSwitch: widget.productModel!.requestStatus == 1 ? true: false,
-        isAction: true,
-      productSwitch: true,
-      switchAction: (value) {
-       if(value) {
-         Provider.of<ProductDetailsController>(context, listen: false).productStatusOnOff(context, widget.productModel!.id, 1);
-       } else{
-         Provider.of<ProductDetailsController>(context, listen: false).productStatusOnOff(context, widget.productModel!.id, 0);
-       }}),
-      body: RefreshIndicator(
-        onRefresh: () async{
-          load(context);
-        },
-        child: Consumer<AuthController>(
-          builder: (authContext,authProvider, _) {
-            return Column(mainAxisSize: MainAxisSize.min, children: [
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-              Row(
-                children: [
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: IntrinsicWidth(
-                      child: TabBar(
-                        controller: _tabController,
-                        isScrollable: false,
-                        padding: EdgeInsets.zero,
-                        indicator: const BoxDecoration(), // remove default indicator
-                        labelPadding: EdgeInsets.zero,
-
-                        onTap: (index) {
-                          setState(() {}); // refresh to update selected/unselected colors
-                        },
-                        dividerColor: Colors.transparent,
-                        tabs: [
-                          Tab(
-                            child: Container(
-                              height: 36,
-                              alignment: Alignment.center,
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              //margin: const EdgeInsetsDirectional.only(end: 10),
-                              decoration: BoxDecoration(
-                                color: _tabController?.index == 0 ? Theme.of(context).primaryColor : Colors.grey[300],
-                                borderRadius: BorderRadius.circular(50),
-                              ),
-                              child: Text(
-                                getTranslated("product_details", context)!,
-                                style: TextStyle(
-                                  fontWeight: _tabController?.index == 0 ? FontWeight.bold : FontWeight.w400,
-                                  color: _tabController?.index == 0 ? Colors.white : Colors.black,
-                                ),
-                              ),
-                            ),
-                          ),
-
-                          Tab(
-                            child: Container(
-                              height: 36,
-                              width: 85,
-                              alignment: Alignment.center,
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              decoration: BoxDecoration(
-                                color: _tabController?.index == 1 ? Theme.of(context).primaryColor : Colors.grey[300],
-                                borderRadius: BorderRadius.circular(50),
-                              ),
-                              child: Text(
-                                getTranslated("reviews", context)!,
-                                style: TextStyle(
-                                  fontWeight: _tabController?.index == 1 ? FontWeight.bold : FontWeight.w400,
-                                  color: _tabController?.index == 1 ? Colors.white : Colors.black,
-                                ),
-                              ),
-                            ),
-                          ),
-                          // The stock ledger for this product: what changed, by
-                          // how much, why, and who did it. The number on the
-                          // details tab is the current balance; this is how it
-                          // got there.
-                          Tab(
-                            child: Container(
-                              height: 36,
-                              alignment: Alignment.center,
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              decoration: BoxDecoration(
-                                color: _tabController?.index == 2 ? Theme.of(context).primaryColor : Colors.grey[300],
-                                borderRadius: BorderRadius.circular(50),
-                              ),
-                              child: Text(
-                                getTranslated("stock", context)!,
-                                style: TextStyle(
-                                  fontWeight: _tabController?.index == 2 ? FontWeight.bold : FontWeight.w400,
-                                  color: _tabController?.index == 2 ? Colors.white : Colors.black,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-
-                      ),
-                    ),
-                  ),
-                ],
+      appBar: CustomAppBarWidget(title: getTranslated('product_details', context)),
+      body: !isKnown
+          ? AuraUnreadWidget(
+              why: context.select<ProductDetailsController, String?>(
+                  (ProductDetailsController details) => details.whyNotRead()),
+              again: _load,
+              waiting: const AuraBonesWidget(
+                  height: 420, count: 2, of: AuraBones.stage),
+            )
+          : Column(children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: AuraSegmentsWidget<_Part>(
+                  segments: <_Part, String>{
+                    for (final _Part part in _Part.values)
+                      part: getTranslated(part.name, context)!,
+                  },
+                  chosen: _shown,
+                  onChosen: (_Part part) => setState(() => _shown = part),
+                ),
               ),
-
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-              Expanded(child: TabBarView(
-                physics: const NeverScrollableScrollPhysics(),
-                controller: _tabController,
-                children: [
-                  ProductDetailsWidget(productModel: widget.productModel),
-                  ProductReviewWidget(productModel: widget.productModel),
-                  InventoryView(
-                    productId: widget.productModel?.id,
-                    productName: widget.productModel?.name,
-                    currentStock: widget.productModel?.currentStock ?? 0,
-                  ),
-                ],
-              )),
-            ]);
-          }
-        ),
-      )
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: AuraMotion.of(context).duration,
+                  child: KeyedSubtree(
+                      key: ValueKey<_Part>(_shown), child: _part(product!)),
+                ),
+              ),
+            ]),
+      bottomNavigationBar: isKnown && _shown == _Part.product
+          ? AuraBottomBarWidget(children: <Widget>[
+              FilledButton.icon(
+                onPressed: () => ProductActionsWidget.edit(product!),
+                icon: const Icon(Icons.edit_outlined, size: 20),
+                label: Text(getTranslated('edit_product', context)!),
+              ),
+            ])
+          : null,
     );
   }
+
+  Widget _part(Product product) => switch (_shown) {
+        _Part.product => RefreshIndicator(
+            onRefresh: _load,
+            child: ProductDetailsWidget(
+              product: product,
+              known: widget.productModel!,
+              travels: widget.travels,
+            ),
+          ),
+        _Part.reviews => ProductReviewWidget(productModel: product),
+        _Part.stock => InventoryView(
+            productId: product.id,
+            productName: product.name,
+            currentStock: product.currentStock ?? 0,
+            onCorrected: () => _details.getProductDetails(_id),
+          ),
+      };
 }

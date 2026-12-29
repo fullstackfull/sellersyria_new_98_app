@@ -1,154 +1,107 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_asset_image_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
-import 'package:syriacosmeticsmanger/features/addProduct/controllers/add_product_controller.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_niche_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_press_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
+import 'package:syriacosmeticsmanger/features/addProduct/controllers/product_draft.dart';
 import 'package:syriacosmeticsmanger/features/ai/widgets/generate_title_bottom_sheet.dart';
-import 'package:syriacosmeticsmanger/features/splash/domain/models/config_model.dart';
+import 'package:syriacosmeticsmanger/features/ai/widgets/image_analyze_bottom_sheet.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-import 'image_analyze_bottom_sheet.dart';
-
-
+/// The two ways in which the helper gets an idea of the product: it looks at a picture, or it hears a few words.
 class AiGeneratorBottomSheet extends StatelessWidget {
-  final List<Language>? languageList;
-  final TabController? tabController;
-  final List<TextEditingController>? nameControllerList;
-  final List<TextEditingController>? descriptionControllerList;
-  const AiGeneratorBottomSheet({super.key, this.languageList, this.tabController, this.nameControllerList, this.descriptionControllerList});
+  const AiGeneratorBottomSheet(
+      {super.key, required this.draft, required this.language});
+
+  final ProductDraft draft;
+
+  /// The place of the language the helper writes in, among those of the shop.
+  final int language;
+
+  Future<void> _begin(BuildContext context, Widget way) async {
+    final bool? isBegun = await showAuraSheet<bool>(context, (_) => way);
+    if ((isBegun ?? false) && context.mounted) Navigator.pop(context);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: MediaQuery.of(context).size.width,
-      padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(Dimensions.radiusExtraLarge), topRight: Radius.circular(Dimensions.radiusExtraLarge),
-        ),
+    final AuraPalette palette = AuraPalette.of(context);
+    String words(String key) => getTranslated(key, context)!;
+
+    return AuraSheetWidget(
+      title: words('i_am_here_to_help_you'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text('${words('hi_there')} ${words('ai_assistance_description')}',
+              style: AuraType.note
+                  .copyWith(height: 1.6, color: palette.secondText)),
+          const SizedBox(height: 20),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 16,
+            children: <Widget>[
+              Expanded(
+                child: _way(
+                  context,
+                  icon: Icons.photo_camera_outlined,
+                  title: words('from_a_picture'),
+                  note: words('ai_from_a_picture_note'),
+                  onTap: () => _begin(context,
+                      ImageAnalyzeBottomSheet(draft: draft, language: language)),
+                ),
+              ),
+              Expanded(
+                child: _way(
+                  context,
+                  icon: Icons.edit_outlined,
+                  title: words('generate_product_name'),
+                  note: words('enter_some_keywords_you_want_in_the_name'),
+                  onTap: () => _begin(context,
+                      GenerateTitleBottomSheet(draft: draft, language: language)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          Text(words('ai_may_make_mistakes'),
+              style: AuraType.note
+                  .copyWith(height: 1.5, color: palette.mutedText)),
+        ],
       ),
-      child: Consumer<AddProductController>(
-          builder: (context, resProvider, child){
-          return Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              height: 5, width: 50,
-              decoration: BoxDecoration(
-                color: Theme.of(context).hintColor.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-              ),
-            ),
-            const SizedBox(height: 20),
+    );
+  }
 
-            const CustomAssetImageWidget(Images.aiAssistance, height: 70, width: 70),
-            const SizedBox(height: 10),
+  Widget _way(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String note,
+    required VoidCallback onTap,
+  }) {
+    final AuraPalette palette = AuraPalette.of(context);
 
-            Text( getTranslated('hi_there', context) ?? '', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.headlineLarge?.color), textAlign: TextAlign.center),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-
-            Text(getTranslated('i_am_here_to_help_you', context) ?? '', style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge), textAlign: TextAlign.center),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-              child: Text(getTranslated('ai_assistance_description', context) ?? '', style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color), textAlign: TextAlign.center),
-            ),
-            const SizedBox(height: 40),
-
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-              child: CustomButtonWidget(
-                btnTxt: getTranslated('upload_image', context) ?? '',
-                borderColor: Colors.blue,
-               // iconColor: Colors.blue,
-                textSize: Dimensions.fontSizeDefault,
-                backgroundColor: Colors.transparent,
-                textStyle: robotoBold.copyWith(
-                  fontSize: Dimensions.fontSizeDefault,
-                  color: Theme.of(context).textTheme.bodyLarge?.color ?? Colors.white,
-                  fontWeight: FontWeight.w400
-                ),
-                onTap: () {
-                  showModalBottomSheet(
-                    backgroundColor: Theme.of(context).cardColor,
-                    useSafeArea: true,
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(20),
-                      ),
-                    ),
-                    isScrollControlled: true,
-                    context: context,
-                    builder: (BuildContext context) {
-                      return Padding(
-                        padding: EdgeInsets.only(
-                          bottom: MediaQuery.of(context).viewInsets.bottom,
-                        ),
-                        child: ImageAnalyzeBottomSheet(
-                          languageList: languageList,
-                          tabController: tabController,
-                          nameControllerList: nameControllerList,
-                          descriptionControllerList: descriptionControllerList,
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-              child: CustomButtonWidget(
-                borderColor: Colors.blue,
-                btnTxt: getTranslated('generate_product_name', context) ?? '',
-                textStyle:  robotoBold.copyWith(
-                  fontSize: Dimensions.fontSizeDefault,
-                  color: Theme.of(context).cardColor,
-                  fontWeight: FontWeight.w400
-                ),
-                onTap: () {
-                  showModalBottomSheet(
-                    backgroundColor: Theme.of(context).cardColor,
-                    useSafeArea: true,
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(20),
-                      ),
-                    ),
-                    isScrollControlled: true,
-                    context: context,
-                    builder: (BuildContext context) {
-                      return Padding(
-                        padding: EdgeInsets.only(
-                          bottom: MediaQuery.of(context).viewInsets.bottom,
-                        ),
-                        child: GenerateTitleBottomSheet(
-                          languageList: languageList,
-                          tabController: tabController,
-                          nameControllerList: nameControllerList,
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-              child: Text(getTranslated('ai_may_make_mistakes', context) ?? '', style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color), textAlign: TextAlign.center),
-            ),
-
-
-          ]);
-        }
-      )
+    return AuraPressWidget(
+      onTap: onTap,
+      child: Column(children: <Widget>[
+        AuraNicheWidget(
+          height: 132,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 34),
+            child: Icon(icon, size: 38, color: palette.accent),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(title,
+            textAlign: TextAlign.center,
+            style: AuraType.words(15.5, FontWeight.w800, palette.text)),
+        const SizedBox(height: 4),
+        Text(note,
+            textAlign: TextAlign.center,
+            style: AuraType.note
+                .copyWith(height: 1.45, color: palette.mutedText)),
+      ]),
     );
   }
 }

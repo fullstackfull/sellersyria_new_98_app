@@ -13,6 +13,7 @@ import 'package:http/http.dart' as http;
 import 'dart:async';
 import 'package:path/path.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/data/datasource/remote/upload.dart';
 
 class ChatRepository implements ChatRepositoryInterface{
   final DioClient? dioClient;
@@ -54,7 +55,7 @@ class ChatRepository implements ChatRepositoryInterface{
 
 
 
-    request.headers.addAll(<String,String>{'Authorization': 'Bearer ${Provider.of<AuthController>(Get.context!, listen: false).getUserToken()}'});
+    request.headers.addAll(dioClient!.multipartHeaders(token: Provider.of<AuthController>(Get.context!, listen: false).getUserToken()));
     for(int i=0; i<files.length;i++){
       Uint8List list = await files[i]!.readAsBytes();
       var part = http.MultipartFile('media[]', files[i]!.readAsBytes().asStream(), list.length, filename: basename(files[i]!.path));
@@ -72,7 +73,7 @@ class ChatRepository implements ChatRepositoryInterface{
     Map<String, String> fields = {};
     request.fields.addAll(<String, String>{'id': messageBody.userId.toString(), 'message': messageBody.message ?? ''});
     request.fields.addAll(fields);
-    http.StreamedResponse response = await request.send();
+    http.StreamedResponse response = await Upload.send(request);
 
     return response;
   }

@@ -1,56 +1,114 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_image_widget.dart';
-import 'package:syriacosmeticsmanger/features/splash/domain/models/business_pages_model.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
+import 'package:intl/intl.dart' show Bidi;
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_paper_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_photo_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura_logo_widget.dart';
+import 'package:syriacosmeticsmanger/features/splash/domain/models/business_pages_model.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
+import 'package:syriacosmeticsmanger/helper/open_outside.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// A text of the platform to be read in peace: a letter under the mark of the house, with the day it was last changed at its end.
 class HtmlViewScreen extends StatelessWidget {
   final BusinessPageModel? page;
   const HtmlViewScreen({super.key, required this.page});
+
   @override
   Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+    final String banner = page?.bannerFullUrl?.path ?? '';
+    final DateTime? changed = DateTime.tryParse(page?.updatedAt ?? '');
+
     return Scaffold(
-      body: Column(
-        children: [
-          CustomAppBarWidget(title: page?.title ?? ''),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                child: Column(
-                  children: [
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                      child: SizedBox(
-                        height: 70,
-                        width: double.infinity,
-                        child: CustomImageWidget(
-                          fit: BoxFit.cover,
-                          image: page?.bannerFullUrl?.path ?? "",
-                        ),
-                      ),
+      appBar: CustomAppBarWidget(title: page?.title ?? ''),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+        child: AuraPaperWidget(
+          padding: const EdgeInsets.fromLTRB(22, 26, 22, 26),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const Center(child: AuraLogoWidget(height: 28)),
+                const SizedBox(height: 20),
+                if (banner.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 20),
+                    child: AspectRatio(
+                      aspectRatio: 3,
+                      child: AuraPhotoWidget(
+                          url: banner,
+                          corners: BorderRadius.circular(AuraShape.inner)),
                     ),
-                    // const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                    Html(
-                      style: {
-                        "body": Style(
-                          color: Theme.of(context).textTheme.bodyLarge?.color,
-                          fontSize: FontSize.medium,
-                        ),
-                      },
-                      data: page?.description ?? '',
-                    ),
-
-                  ],
-                )
-              ),
-            ),
-          ),
-        ],
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 20),
+                    child: Divider(height: 1, color: palette.accent),
+                  ),
+                Directionality(
+                  textDirection: _wayItIsRead(context),
+                  child: Html(
+                    data: page?.description ?? '',
+                    onLinkTap: (String? address, _, __) {
+                      if (address != null) openOutside(context, address);
+                    },
+                    style: _letters(palette),
+                  ),
+                ),
+                if (changed != null) ...<Widget>[
+                  const SizedBox(height: 22),
+                  Divider(height: 1, color: palette.border),
+                  const SizedBox(height: 12),
+                  Text(
+                      getTranslated('last_changed_on', context)!
+                          .replaceAll('{day}', DayNames.day(context, changed)),
+                      style: AuraType.note.copyWith(
+                          fontSize: 13, color: palette.mutedText)),
+                ],
+              ]),
+        ),
       ),
     );
   }
+
+  /// A text the platform wrote in one language only is read from its own side, whatever language the app speaks.
+  TextDirection _wayItIsRead(BuildContext context) {
+    final String text = page?.description ?? '';
+    if (Bidi.stripHtmlIfNeeded(text).trim().isEmpty) {
+      return Directionality.of(context);
+    }
+
+    return Bidi.detectRtlDirectionality(text, isHtml: true)
+        ? TextDirection.rtl
+        : TextDirection.ltr;
+  }
+
+  /// The letters of the house for what the platform wrote in its editor.
+  Map<String, Style> _letters(AuraPalette palette) => <String, Style>{
+        'body': Style(
+            margin: Margins.zero,
+            padding: HtmlPaddings.zero,
+            fontFamily: AuraType.note.fontFamily,
+            color: palette.text,
+            fontSize: FontSize(16),
+            lineHeight: const LineHeight(1.8)),
+        for (final (String heading, double size) in const <(String, double)>[
+          ('h1', 24),
+          ('h2', 21),
+          ('h3', 18),
+          ('h4', 17),
+        ])
+          heading: Style(
+              fontSize: FontSize(size),
+              fontWeight: FontWeight.w800,
+              margin: Margins.only(top: 22, bottom: 8),
+              lineHeight: const LineHeight(1.35)),
+        'p': Style(margin: Margins.only(bottom: 14)),
+        'li': Style(margin: Margins.only(bottom: 6)),
+        'a': Style(
+            color: palette.primary, textDecoration: TextDecoration.underline),
+      };
 }

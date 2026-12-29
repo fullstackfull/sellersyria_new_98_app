@@ -1,88 +1,196 @@
 import 'package:flutter/material.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/amounts_in_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_group_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_fair_line_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_name_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_niche_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_paper_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
 import 'package:syriacosmeticsmanger/features/returns/domain/models/return_models.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
+import 'package:syriacosmeticsmanger/features/returns/enums/return_stand_enum.dart';
+import 'package:syriacosmeticsmanger/features/returns/screens/return_details_screen.dart';
+import 'package:syriacosmeticsmanger/features/returns/widgets/return_way_widget.dart';
+import 'package:syriacosmeticsmanger/helper/counted.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
+import 'package:syriacosmeticsmanger/helper/listed.dart';
+import 'package:syriacosmeticsmanger/helper/price_converter.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-/// Where a return has got to, in one word and one colour.
-///
-/// Restocked and received are deliberately different: both mean the goods
-/// arrived, but only one means they can be sold again, and that is the
-/// difference a seller is actually looking for.
-class ReturnStatusChip extends StatelessWidget {
-  final String status;
-  const ReturnStatusChip({super.key, required this.status});
+extension ReturnFacts on ReturnShipmentModel {
+  ReturnStand get stand => ReturnStand.of(status);
 
-  @override
-  Widget build(BuildContext context) {
-    final Color color = colorFor(context, status);
+  /// What comes back. A product the shop no longer has kept no name.
+  String goodsName(BuildContext context) =>
+      productName ?? getTranslated('a_product_of_your_shop', context)!;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(
-          horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeExtraSmall),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(Dimensions.radiusPill),
-      ),
-      child: Text(getTranslated('return_status_$status', context) ?? status,
-          style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: color)),
-    );
-  }
-
-  static Color colorFor(BuildContext context, String status) => switch (status) {
-        'restocked' => Colors.green.shade600,
-        'received' => Colors.blueGrey.shade600,
-        'rejected' => Theme.of(context).colorScheme.error,
-        'in_transit' => Colors.orange.shade700,
-        _ => Theme.of(context).primaryColor,
-      };
+  /// How many pieces, and by which number a product without a name is found.
+  String goodsCount(BuildContext context) => listed(context, <String?>[
+        Counted.pieces.inWords(context, qty),
+        if (productName == null)
+          productId == null
+              ? '${getTranslated('return_number', context)} \u2066${reference ?? id}\u2069'
+              : '${getTranslated('product_number', context)} \u2066$productId\u2069',
+      ]);
 }
 
+/// Goods on their way back, in the list: the parcel as it stands now in a niche, what is in it, why it
+/// comes back, and the way it has before it.
 class ReturnCardWidget extends StatelessWidget {
+  const ReturnCardWidget({super.key, required this.shipment});
+
   final ReturnShipmentModel shipment;
-  final VoidCallback? onTap;
-  const ReturnCardWidget({super.key, required this.shipment, this.onTap});
+
+  void _open(BuildContext context) => Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+          builder: (_) => ReturnDetailsScreen(returnId: shipment.id)));
+
+  @override
+  Widget build(BuildContext context) => shipment.isOpen
+      ? _Coming(shipment: shipment, onTap: () => _open(context))
+      : _Closed(shipment: shipment, onTap: () => _open(context));
+}
+
+class _Coming extends StatelessWidget {
+  const _Coming({required this.shipment, required this.onTap});
+
+  final ReturnShipmentModel shipment;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Theme.of(context).cardColor,
-      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha: .08)),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(
-                child: Text(shipment.productName ?? shipment.reference ?? '#${shipment.id}',
-                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault)),
-              ),
-              ReturnStatusChip(status: shipment.status),
-            ]),
-            const SizedBox(height: 2),
-            Text(
-              [
-                '${getTranslated('quantity', context) ?? ''} ${shipment.qty}',
-                if (shipment.reference != null) shipment.reference!,
-                if (shipment.reason != null && shipment.reason!.isNotEmpty) shipment.reason!,
-              ].join(' · '),
-              maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: robotoRegular.copyWith(
-                  fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor),
+    final AuraPalette palette = AuraPalette.of(context);
+    final TextStyle quiet = AuraType.small
+        .copyWith(fontWeight: FontWeight.w500, color: palette.mutedText);
+    final String reason = shipment.reason?.trim() ?? '';
+
+    return AuraPaperWidget(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(children: <Widget>[
+            AuraNicheWidget(
+              width: 78,
+              height: 88,
+              foot: 12,
+              child: AuraSceneWidget(shipment.stand.scene, size: 60),
             ),
-            if (shipment.createdAt != null)
-              Text(DateConverter.isoStringToLocalDateOnly(shipment.createdAt!),
-                  style: robotoRegular.copyWith(
-                      fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  AuraNameText(shipment.goodsName(context),
+                      maxLines: 2,
+                      style: AuraType.label.copyWith(
+                          fontSize: 15.5, height: 1.4, color: palette.text)),
+                  const SizedBox(height: 2),
+                  Text(shipment.goodsCount(context),
+                      style: quiet.copyWith(color: palette.secondText)),
+                  if (reason.isNotEmpty)
+                    AuraNameText(reason,
+                        maxLines: 2,
+                        style: quiet.copyWith(height: 1.5)),
+                ],
+              ),
+            ),
           ]),
+          const SizedBox(height: 14),
+          ReturnWayWidget(stand: shipment.stand),
+          const SizedBox(height: 8),
+          AuraFairLineWidget(
+            words: _Stand(shipment: shipment),
+            figure:
+                Text(DayNames.ago(context, shipment.createdAt), style: quiet),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Closed extends StatelessWidget {
+  const _Closed({required this.shipment, required this.onTap});
+
+  final ReturnShipmentModel shipment;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+    final TextStyle quiet = AuraType.small
+        .copyWith(fontWeight: FontWeight.w500, color: palette.mutedText);
+
+    return AuraPaperWidget(
+      corner: 20,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 11, 14, 11),
+      onTap: onTap,
+      child: Row(children: <Widget>[
+        Icon(shipment.stand.icon,
+            size: 22, color: shipment.stand.colorOf(context)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              AuraNameText(shipment.goodsName(context),
+                  maxLines: 1,
+                  style: AuraType.label
+                      .copyWith(fontSize: 14.5, color: palette.text)),
+              const SizedBox(height: 2),
+              AuraFairLineWidget(
+                words: Text(
+                    '${shipment.goodsCount(context)}   '
+                    '${DayNames.day(context, shipment.createdAt)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: quiet),
+                figure: _Stand(shipment: shipment),
+              ),
+            ],
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Stand extends StatelessWidget {
+  const _Stand({required this.shipment});
+
+  final ReturnShipmentModel shipment;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(ReturnStand.inWords(context, shipment.status),
+          style: AuraType.small
+              .copyWith(color: shipment.stand.colorOf(context)));
+}
+
+/// What a refund did to the balance, in the currency the line names.
+class ReturnLedgerLineWidget extends StatelessWidget {
+  final ReturnLedgerEntryModel entry;
+  const ReturnLedgerLineWidget({super.key, required this.entry});
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+    final String name = 'ledger_${entry.entryType}';
+
+    return AmountsInWidget(
+      currencyCode: entry.currencyCode,
+      child: Builder(
+        builder: (BuildContext context) => AuraFactWidget(
+          name: getTranslated(name, context) ?? name,
+          value: entry.isCredit
+              ? '+ ${PriceConverter.convertPrice(context, entry.credit)}'
+              : '- ${PriceConverter.convertPrice(context, entry.debit)}',
+          color: entry.isCredit ? palette.success : palette.error,
         ),
       ),
     );

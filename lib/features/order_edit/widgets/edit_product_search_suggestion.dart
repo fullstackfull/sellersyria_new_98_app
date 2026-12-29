@@ -1,344 +1,216 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:syriacosmeticsmanger/localization/controllers/localization_controller.dart';
-import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_image_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_loader_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/custom_search_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_empty_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_price_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_product_row_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_round_button_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_head_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stepper_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/lazy_paginated_list_view.dart';
 import 'package:syriacosmeticsmanger/features/order_edit/controllers/order_edit_controller.dart';
 import 'package:syriacosmeticsmanger/features/order_edit/widgets/edit%20_product_bottomsheet.dart';
+import 'package:syriacosmeticsmanger/features/product/domain/models/product_choice.dart';
 import 'package:syriacosmeticsmanger/features/product/domain/models/product_model.dart';
+import 'package:syriacosmeticsmanger/features/product/widgets/product_price.dart';
 import 'package:syriacosmeticsmanger/features/profile/controllers/profile_controller.dart';
-import 'package:syriacosmeticsmanger/helper/price_converter.dart';
+import 'package:syriacosmeticsmanger/localization/controllers/localization_controller.dart';
+import 'package:syriacosmeticsmanger/helper/product_helper.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-import 'package:syriacosmeticsmanger/core/app_context.dart';
-
+/// The goods of the shop, to be put into an order: found by their name, added with one touch, and where they come in shades
+/// or sizes these are asked for first.
 class EditProductSearchSuggestion extends StatefulWidget {
-  final int? id;
-  const EditProductSearchSuggestion({super.key,  this.id});
+  const EditProductSearchSuggestion({super.key, required this.orderId});
+
+  final int orderId;
+
   @override
-  State<EditProductSearchSuggestion> createState() => _EditProductSearchSuggestionState();
+  State<EditProductSearchSuggestion> createState() =>
+      _EditProductSearchSuggestionState();
 }
 
-class _EditProductSearchSuggestionState extends State<EditProductSearchSuggestion> with WidgetsBindingObserver {
-  TextEditingController searchController = TextEditingController();
-  FocusNode searchFocusNode = FocusNode();
-  bool _isKeyboardVisible = false;
+class _EditProductSearchSuggestionState
+    extends State<EditProductSearchSuggestion> {
+  static const int _aPage = 20;
 
+  final TextEditingController searchController = TextEditingController();
+  late final OrderEditController _order = context.read<OrderEditController>();
+  Timer? _typing;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _find());
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
+    _typing?.cancel();
+    _order.emptySearchListAddList();
+    searchController.dispose();
     super.dispose();
   }
 
-  @override
-  void didChangeMetrics() {
-    super.didChangeMetrics();
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    final isKeyboardVisible = bottomInset > 0;
+  Future<void> _find([int page = 1]) => _order.getSearchProductList(
+      '${context.read<ProfileController>().userId}',
+      '${widget.orderId}',
+      page,
+      LocalizationController.apiLanguageCode(context),
+      searchController.text.trim());
 
-    if (_isKeyboardVisible != isKeyboardVisible) {
-      setState(() {
-        _isKeyboardVisible = isKeyboardVisible;
-      });
-
-      if (isKeyboardVisible) {
-      } else {
-        searchFocusNode.unfocus();
-      }
-    }
+  void _findSoon() {
+    _typing?.cancel();
+    _typing = Timer(const Duration(milliseconds: 350), _find);
   }
 
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: MediaQuery.sizeOf(context).height * .84,
+        child: Column(children: <Widget>[
+          AuraSheetHeadWidget(title: getTranslated('add_product', context)!),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: CustomSearchFieldWidget(
+              controller: searchController,
+              hint: getTranslated('search_products', context),
+              prefix: '',
+              iconPressed: _find,
+              onChanged: (_) => _findSoon(),
+              onSubmit: (_) => _find(),
+              onClear: searchController.text.isEmpty
+                  ? null
+                  : () {
+                      searchController.clear();
+                      _find();
+                    },
+            ),
+          ),
+          Expanded(child: _found(context.watch<OrderEditController>())),
+        ]),
+      );
+
+  Widget _found(OrderEditController order) {
+    final ProductModel? found = order.sellerProductModel;
+    final List<Product> products = <Product>[
+      for (final Product product in found?.products ?? const <Product>[])
+        if (product.requestStatus == 1) product,
+    ];
+
+    if (found == null) {
+      return AuraUnreadWidget(
+        why: order.whyNotRead(),
+        again: _find,
+        waiting: const AuraBonesWidget(
+            of: AuraBones.row,
+            count: 6,
+            padding: EdgeInsets.symmetric(horizontal: 16)),
+      );
+    }
+    if (products.isEmpty) {
+      return SingleChildScrollView(
+        child: AuraEmptyWidget(
+          scene: AuraScene.searchNone,
+          title: getTranslated('no_product_found', context)!,
+        ),
+      );
+    }
+    return LazyPaginatedListView(
+      totalSize: found.totalSize,
+      offset: found.offset,
+      pageSize: _aPage,
+      padding: EdgeInsets.only(
+          bottom: 16 + MediaQuery.paddingOf(context).bottom,
+          left: 4,
+          right: 4),
+      itemCount: products.length,
+      onPaginate: _find,
+      itemBuilder: (_, int index) =>
+          _FoundProduct(product: products[index], order: order),
+    );
+  }
+}
+
+class _FoundProduct extends StatelessWidget {
+  const _FoundProduct({required this.product, required this.order});
+
+  final Product product;
+  final OrderEditController order;
+
+  bool get _isDigital => product.productType == 'digital';
+  bool get _hasChoices => product.variation?.isNotEmpty ?? false;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-      child: Consumer<OrderEditController>(
-        builder: (context, clearanceController, _) {
-          return SizedBox(height: 56,
-            child: Padding(padding: const EdgeInsets.only(bottom: 8.0),
-              child: Autocomplete<Product>(
-                fieldViewBuilder: (context, controller, focusNode, onEditingComplete) {
-                  searchController = controller;
-                  searchFocusNode = focusNode;
-                  return Material(child: TextFormField (
-                    controller: searchController,
-                    focusNode: searchFocusNode,
-                    textInputAction: TextInputAction.search,
-                    onChanged: (val) {
-                      if(val.isNotEmpty) {
-                      } else {
-                        clearanceController.emptySearchListAddList();
-                      }
-                    },
-                    onFieldSubmitted: (value) {
-                      if(controller.text.trim().isNotEmpty) {
+    final ({double? start, double? end}) range =
+        ProductHelper.getProductPriceRange(product);
+    final bool isDearer = (range.end ?? 0) > (range.start ?? 0);
+    final ProductPrice price = ProductPrice.of(context, product,
+        unitPrice: isDearer ? range.start : null);
+    final ProductChoice only = ProductChoice.of(product).first;
+    final int first = product.minimumOrderQty ?? 1;
+    final bool isGone = !_isDigital && !_hasChoices && only.stock < first;
 
-                      }else {
-                        showCustomSnackBarWidget(getTranslated('enter_somethings', context), context);
-                      }
-                    },
-
-                    style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeLarge),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                        borderSide: BorderSide(color: Colors.grey[300]!)),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                        borderSide: BorderSide(color: Colors.grey[300]!)),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                        borderSide: BorderSide(color: Colors.grey[300]!)),
-                      hintText: getTranslated('search_products', context),
-                      hintStyle: robotoRegular.copyWith(color: Theme.of(context).hintColor),
-                      suffixIcon: SizedBox(width: controller.text.isNotEmpty? 70 : 50,
-                        child: Row(children: [
-                          if(controller.text.isNotEmpty)
-                            InkWell(onTap: (){
-                              setState(() {
-                                controller.clear();
-                              });
-                            }, child: const Icon(Icons.clear, size: 20,)),
-
-
-                          InkWell(onTap: () {
-                            if(controller.text.trim().isNotEmpty) {
-                              focusNode.unfocus();
-                            } else{
-                              showCustomSnackBarWidget(getTranslated('enter_somethings', context), context);
-                            }
-                          },
-                            child: Padding(padding: const EdgeInsets.all(5),
-                              child: Container(width: 40, height: 50,decoration: BoxDecoration(color: Theme.of(context).primaryColor,
-                                borderRadius: const BorderRadius.all( Radius.circular(Dimensions.paddingSizeSmall))),
-                                child: SizedBox(width : 18,height: 18, child: Padding(
-                                  padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                                  child: Image.asset(Images.search, color: Colors.white),
-                                ))),
-                            ),
-                          ),
-                        ],
-                        ),
-                      )
-                    ),
-
-                  ));
-                },
-
-                optionsBuilder: (TextEditingValue textEditingValue) async {
-                  // _debounce.run(() async {
-                  // });
-
-                  await clearanceController.getSearchProductList(
-                    Provider.of<ProfileController>(context, listen: false).userId.toString(), widget.id.toString(),
-                    1,  LocalizationController.apiLanguageCode(context), textEditingValue.text, reload: false
-                  );
-
-                  if (textEditingValue.text.isEmpty || clearanceController.sellerProductModel?.products == null) {
-                    return const Iterable<Product>.empty();
-                  } else {
-                    Iterable<Product> matchingProducts = clearanceController.sellerProductModel!.products!.where(
-                      (product) => (product.name!.toLowerCase().contains(textEditingValue.text.toLowerCase()) &&
-                        (!(clearanceController.cartList.any((item) => item.product!.id! == product.id  && !(product.variation != null && product.variation!.isNotEmpty)))) &&
-                        (product.requestStatus == 1)
-                    ));
-
-                    return matchingProducts;
-                  }
-                },
-                optionsViewOpenDirection: OptionsViewOpenDirection.down,
-
-                optionsViewBuilder: (context, Function(Product) onSelected, options) {
-                  return Align(
-                    alignment: AlignmentDirectional.topStart,
-                    child: Material(elevation: 0,
-                      child: Container(
-                        width: MediaQuery.of(context).size.width,
-                        constraints: BoxConstraints(
-                          maxHeight: MediaQuery.of(context).size.height *0.7,
-                        ),
-                        child: ListView.separated(
-                          padding: EdgeInsets.zero,
-
-                          itemBuilder: (context, index) {
-                            final product = options.elementAt(index);
-                            return InkWell(
-                              onTap: () async {
-                                searchFocusNode.unfocus();
-                                searchController.clear();
-                                if(product.productType == 'digital') {
-                                  showCustomSnackBarWidget(getTranslated('digital_product_not_allowed', context), context, sanckBarType: SnackBarType.warning);
-                                } else if (product.productType == 'physical' && product.variation != null && product.variation!.isNotEmpty) {
-                                  showModalBottomSheet(context: context, isScrollControlled: true,
-                                    backgroundColor: Theme.of(context).primaryColor.withValues(alpha:0),
-                                    builder: (con) => EditProductCartBottomSheetWidget(
-                                      product: product,
-                                      orderId: widget.id,
-                                    )
-                                  );
-                                } else {
-                                  clearanceController.addToCart(product);
-
-                                  showDialog(context: context, builder: (ctx)  => const CustomLoaderWidget(), barrierDismissible: false);
-                                  await Provider.of<OrderEditController>(context, listen: false).editOrderValidation(widget.id ?? 0);
-                                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                                    Navigator.of(Get.context!).pop();
-                                  });
-                                }
-                              },
-                              child: Padding(
-                                padding: const EdgeInsetsDirectional.only(end: Dimensions.paddingSizeDefault),
-                                child: Opacity(
-                                  opacity: product.productType == 'digital' ? 0.5 : 1.0,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                                    decoration: BoxDecoration(
-                                     color: Theme.of(context).canvasColor,
-                                      borderRadius: BorderRadius.only(
-                                        topRight: index == 0 ? const Radius.circular(Dimensions.radiusDefault) : Radius.zero,
-                                        topLeft: index == 0 ? const Radius.circular(Dimensions.radiusDefault) : Radius.zero,
-                                        bottomLeft: options.length -1 == index ? const Radius.circular(Dimensions.radiusDefault) : Radius.zero,
-                                        bottomRight: options.length -1 == index ? const Radius.circular(Dimensions.radiusDefault) : Radius.zero,
-                                      ),
-                                      border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.15), width: .75)
-                                    ),
-
-                                    child: Row(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Container(
-                                          height: 50, width: 50,
-                                          decoration: BoxDecoration(
-                                            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                            border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.05), width: .75)
-                                          ),
-                                          child: ClipRRect(
-                                            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                            child: CustomImageWidget(
-                                            image: product.thumbnailFullUrl?.path ?? '')
-                                          ),
-                                        ),
-                                        const SizedBox(width: Dimensions.paddingSizeSmall),
-
-
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(product.name ?? '',
-                                                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color), maxLines: 2,
-                                              ),
-                                              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                                              Row(
-                                                children: [
-                                                  Text(PriceConverter.convertPrice(context,
-                                                    product.unitPrice,
-                                                    discount: product.discount,
-                                                    discountType: product.discountType
-                                                  ),
-                                                  style: robotoBold.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeLarge)),
-                                                  const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                                                  product.discount! > 0 ?
-                                                  Text(PriceConverter.convertPrice(context, product.unitPrice),
-                                                    maxLines: 1,overflow: TextOverflow.ellipsis,
-                                                    style: robotoRegular.copyWith(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
-                                                      decoration: TextDecoration.lineThrough,
-                                                      fontSize: Dimensions.fontSizeSmall,
-                                                      decorationColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
-                                                  )) : const SizedBox.shrink(),
-                                                ],
-                                              ),
-                                              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                                              Wrap(
-                                                children: [
-                                                  Text('${getTranslated('category', context)!} : ',
-                                                    style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor), maxLines: 2,
-                                                  ),
-
-                                                  Text(product.category?.name ?? '',
-                                                    style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color), maxLines: 2,
-                                                  ),
-
-
-                                                  if(product.productType == 'physical')
-                                                    ...[
-                                                      Text(' | ',
-                                                        style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor), maxLines: 2,
-                                                      ),
-
-                                                      Text('${getTranslated('brand', context)!} : ',
-                                                        style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor), maxLines: 2,
-                                                      ),
-
-                                                      Text(product.brand?.name ?? '',
-                                                        style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color), maxLines: 2,
-                                                      ),
-
-                                                      Text(' | ',
-                                                        style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor), maxLines: 2,
-                                                      ),
-
-                                                      Text('${getTranslated('stock', context)!} : ',
-                                                        style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor), maxLines: 2,
-                                                      ),
-
-                                                      Text(product.currentStock.toString(),
-                                                        style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color), maxLines: 2,
-                                                      ),
-                                                    ],
-
-                                                ],
-                                              ),
-                                              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                                            ],
-                                          ),
-                                        ),
-
-                                      ],
-                                    )
-
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-
-                          separatorBuilder: (context, index) => const SizedBox(),
-                          itemCount: options.length
-                        ),
-                      )
-                    ),
-                  );
-                },
-
-
-                onSelected: (selectedString) {
-                  if (kDebugMode) {
-                    print(selectedString);
-                  }
-                },
-
-              ),
-            ),
-          );
-        }
+    return Opacity(
+      opacity: _isDigital || isGone ? .55 : 1,
+      child: AuraProductRowWidget(
+        url: product.thumbnailFullUrl?.path ?? '',
+        name: product.name ?? '',
+        brand: product.brand?.name,
+        note: _isDigital
+            ? getTranslated('digital_product_not_allowed', context)
+            : isGone
+                ? getTranslated('out_of_stock', context)
+                : '${getTranslated('current_stock', context)}: ${product.currentStock ?? 0}',
+        figure: price.now,
+        isFigureUnderTheWords: true,
+        underFigure: isDearer
+            ? Text(getTranslated('and_up', context)!,
+                style: AuraType.small
+                    .copyWith(color: AuraPalette.of(context).mutedText))
+            : price.before == null
+                ? null
+                : AuraPriceBeforeText(price.before!),
+        trailing: _isDigital || isGone
+            ? null
+            : _hasChoices
+                ? AuraRoundButtonWidget(
+                    icon: Icons.tune_rounded,
+                    label: getTranslated('variation', context)!,
+                    onTap: () => _choose(context),
+                  )
+                : _take(context, only, first),
+        onTap: _hasChoices && !_isDigital ? () => _choose(context) : null,
       ),
     );
   }
+
+  Widget _take(BuildContext context, ProductChoice only, int first) {
+    final int taken = order.quantityOf(product, only);
+
+    return taken == 0
+        ? AuraRoundButtonWidget(
+            icon: Icons.add_rounded,
+            label: getTranslated('add_to_order', context)!,
+            onTap: () => order.addToCart(product, only, first),
+          )
+        : AuraStepperWidget(
+            quantity: taken,
+            least: 0,
+            most: only.stock,
+            size: 44,
+            onChanged: (int quantity) => order.addToCart(
+                product, only, quantity < first ? 0 : quantity),
+          );
+  }
+
+  void _choose(BuildContext context) => showAuraSheet<void>(
+      context, (_) => EditProductCartBottomSheetWidget(product: product));
 }

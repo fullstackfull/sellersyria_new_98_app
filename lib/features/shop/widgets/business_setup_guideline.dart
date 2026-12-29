@@ -1,16 +1,15 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_asset_image_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_grow_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_widget.dart';
 import 'package:syriacosmeticsmanger/features/shop/controllers/shop_controller.dart';
 import 'package:syriacosmeticsmanger/features/shop/domain/models/guideline_model.dart';
-import 'package:syriacosmeticsmanger/features/shop/widgets/custom_expansion_tile.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
+import 'package:syriacosmeticsmanger/theme/aura_motion.dart';
 import 'package:syriacosmeticsmanger/utill/app_constants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
 
+/// What the parts of the open page are for, told one at a time as one would show it to somebody.
 class BusinessSetupGuideline extends StatefulWidget {
   const BusinessSetupGuideline({super.key});
 
@@ -19,248 +18,116 @@ class BusinessSetupGuideline extends StatefulWidget {
 }
 
 class _BusinessSetupGuidelineState extends State<BusinessSetupGuideline> {
+  late final List<GuidelineModel> _told =
+      switch (context.read<ShopController>().myShopPageIndex) {
+    0 => AppConstants.inHouseShopGuidelineList,
+    1 => AppConstants.paymentInfoGuidelineList,
+    _ => AppConstants.otherSetupGuidelineList,
+  };
 
-  // final CarouselSliderController _controller = CarouselSliderController();
-  // int _current = 0;
+  int _at = 0;
 
-  List<GuidelineModel> guidelineList = [];
+  bool get _isLast => _at == _told.length - 1;
 
-  @override
-  void initState() {
-    super.initState();
-
-    final ShopController shopController = Provider.of<ShopController>(context, listen: false);
-
-
-    guidelineList = shopController.myShopPageIndex == 0
-        ? AppConstants.inHouseShopGuidelineList
-        : shopController.myShopPageIndex == 1
-        ? AppConstants.paymentInfoGuidelineList
-        : AppConstants.otherSetupGuidelineList;
-
-  }
+  void _turnTo(int at) => setState(() => _at = at);
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.8,
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        borderRadius: BorderRadius.only(
-          topRight: Radius.circular(Dimensions.radiusExtraLarge),
-          topLeft: Radius.circular(Dimensions.radiusExtraLarge),
-        ),
-      ),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          decoration: BoxDecoration(
-            color: Theme.of(context).hintColor.withValues(alpha: 0.15),
-            borderRadius: const BorderRadius.only(
-              topRight: Radius.circular(Dimensions.radiusExtraLarge),
-              topLeft: Radius.circular(Dimensions.radiusExtraLarge),
+    return AuraSheetWidget(
+      title: getTranslated('business_setup_guideline', context)!,
+      actions: <Widget>[
+        if (_at > 0)
+          OutlinedButton(
+              onPressed: () => _turnTo(_at - 1),
+              child: Text(getTranslated('back', context)!)),
+        FilledButton(
+            onPressed: () =>
+                _isLast ? Navigator.pop(context) : _turnTo(_at + 1),
+            child: Text(getTranslated(_isLast ? 'done' : 'next', context)!)),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          AuraGrowWidget(
+            child: AnimatedSwitcher(
+              duration: AuraMotion.of(context).duration,
+              child: _Step(
+                  key: ValueKey<int>(_at), at: _at + 1, told: _told[_at]),
             ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
-          child: Row(
-            children: [
-              Text(getTranslated('business_setup_guideline', context) ?? '',
-                  style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeLarge)
-              ),
-              const Spacer(),
-      
-              InkWell(
-                  onTap: () {
-                    Navigator.pop(context);
-                  },
-                  child: const CustomAssetImageWidget(Images.closeIcon, width: 20, height: 20)
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: Dimensions.paddingSizeSmall),
-      
-      
-        Expanded(
-          child: ListView.separated(
-            shrinkWrap: true,
-            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
-            itemCount: guidelineList.length,
-            itemBuilder: (context, index){
-              return Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).hintColor.withValues(alpha: 0.15),
-                  borderRadius: const BorderRadius.all(Radius.circular(Dimensions.radiusDefault)),
-                ),
-                child: CustomExpansionTile(
-                  expandedAlignment: Alignment.topLeft,
-                  title:  Row(children: [
-                
-                    Text(getTranslated(guidelineList[index].title, context)!,
-                        style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color,
-                            fontSize: Dimensions.fontSizeLarge)
-                    ),
-                
-                    const Expanded(child: SizedBox()),
-                  ]),
-                  childrenPadding: const EdgeInsets.only(
-                    left: Dimensions.paddingSizeDefault,
-                    right: Dimensions.paddingSizeDefault,
-                    bottom: Dimensions.paddingSizeDefault,
-                
-                  ),
-                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                  children: Container(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).cardColor,
-                        borderRadius: const BorderRadius.all(Radius.circular(Dimensions.radiusSmall)),
-                      ),
-                      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                      child: Text(getTranslated(guidelineList[index].description, context)!, style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeSmall))),
-                ),
-              );
-            },
-            separatorBuilder: (context, index) => const SizedBox(height: Dimensions.paddingSizeSmall),
-          ),
-        ),
-      
-      
-      ],
+          if (_told.length > 1) _Dots(at: _at, of: _told.length),
+        ],
       ),
     );
   }
 }
 
+class _Step extends StatelessWidget {
+  const _Step({super.key, required this.at, required this.told});
 
+  final int at;
+  final GuidelineModel told;
 
-// class SetupGuideLineWidget extends StatefulWidget {
-//   final List<GuidelineModel> guidelineList;
-//   const SetupGuideLineWidget({super.key, required this.guidelineList,});
-//
-//   @override
-//   State<SetupGuideLineWidget> createState() => _SetupGuideLineWidgetState();
-// }
-//
-// class _SetupGuideLineWidgetState extends State<SetupGuideLineWidget> {
-//
-//   final CarouselSliderController _controller = CarouselSliderController();
-//   int _current = 0;
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     return Container(
-//       decoration: BoxDecoration(
-//         color: Theme.of(context).hintColor.withValues(alpha: 0.15),
-//         borderRadius: const BorderRadius.all(Radius.circular(Dimensions.radiusDefault)),
-//       ),
-//       child: Column(children: [
-//
-//         Container(
-//           decoration: BoxDecoration(
-//             color: Theme.of(context).cardColor,
-//             border: Border.all(color: Theme.of(context).hintColor),
-//             borderRadius: const BorderRadius.all(Radius.circular(Dimensions.radiusSmall)),
-//           ),
-//           padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-//           child: CarouselSlider.builder(
-//             carouselController: _controller,
-//             itemCount: widget.guidelineList.length,
-//             itemBuilder: (context, index, realIdx) {
-//               return SingleChildScrollView(
-//                 child: Column(mainAxisSize: MainAxisSize.min,crossAxisAlignment: CrossAxisAlignment.start,children: [
-//                   Text(getTranslated(widget.guidelineList[index].title, context)!,
-//                     style: robotoMedium.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color,
-//                         fontSize: Dimensions.fontSizeLarge),
-//                   ),
-//
-//                   ReadMoreText(
-//                     getTranslated(widget.guidelineList[index].description, context)!,
-//                     trimMode: TrimMode.Line,
-//                     trimLines: 4,
-//                     textAlign: TextAlign.justify,
-//                     style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeSmall),
-//                     colorClickableText: Theme.of(context).textTheme.bodyLarge?.color,
-//                     preDataTextStyle: TextStyle(fontWeight: FontWeight.w500, color: Theme.of(context).textTheme.bodyLarge?.color),
-//                     moreStyle: TextStyle(color : Theme.of(context).colorScheme.surfaceTint),
-//                     lessStyle: TextStyle(color : Theme.of(context).colorScheme.surfaceTint),
-//                     trimCollapsedText: getTranslated('view_more', context)!,
-//                     trimExpandedText: getTranslated('view_less', context)!,
-//                   ),
-//                 ]),
-//               );
-//             },
-//             options: CarouselOptions(
-//               aspectRatio: 2/1,
-//               viewportFraction: 0.9,
-//               autoPlay: false,
-//               pauseAutoPlayOnTouch: true,
-//               pauseAutoPlayOnManualNavigate: true,
-//               pauseAutoPlayInFiniteScroll: true,
-//               enlargeFactor: .5,
-//               enlargeCenterPage: true,
-//               disableCenter: true,
-//               enableInfiniteScroll: false,
-//               onPageChanged: (index, reason) {
-//                 setState(() {
-//                   _current = index;
-//                 });
-//               },
-//             ),
-//           ),
-//         ),
-//         const SizedBox(height: Dimensions.paddingSizeLarge),
-//
-//         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-//
-//           InkWell(
-//             onTap: ()=> _controller.previousPage(),
-//             child: Container(
-//               padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-//               alignment: Alignment.center,
-//               decoration: BoxDecoration(
-//                 color: Theme.of(context).cardColor,
-//                 border: Border.all(color: Theme.of(context).hintColor, width: 1),
-//                 borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-//                 shape: BoxShape.rectangle,
-//               ),
-//               child: Icon(Icons.arrow_back_ios_new, size: Dimensions.paddingSizeMedium, color: Theme.of(context).primaryColor,),
-//             ),
-//           ),
-//
-//           Padding(
-//             padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-//             child: Text.rich(
-//               TextSpan(
-//                 children: [
-//                   TextSpan(text: '${_current+1}/', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: Dimensions.fontSizeDefault)),
-//
-//                   TextSpan(text: '${widget.guidelineList.length}', style: TextStyle(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor)),
-//                 ],
-//               ),
-//             ),
-//           ),
-//
-//           InkWell(
-//             onTap: ()=> _controller.nextPage(),
-//             child: Container(
-//               padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-//               alignment: Alignment.center,
-//               decoration: BoxDecoration(
-//                 color: Theme.of(context).cardColor,
-//                 border: Border.all(color: Theme.of(context).hintColor, width: 1),
-//                 borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-//                 shape: BoxShape.rectangle,
-//
-//               ),
-//               child: Icon(Icons.arrow_forward_ios, size: Dimensions.paddingSizeMedium, color: Theme.of(context).primaryColor),
-//             ),
-//           ),
-//         ]),
-//       ]),
-//     );
-//   }
-// }
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
 
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+      SizedBox(
+        width: 54,
+        child: Text('$at',
+            style: AuraType.figure(56, color: palette.accent)
+                .copyWith(height: 1)),
+      ),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: <Widget>[
+            Text(getTranslated(told.title, context)!,
+                style: AuraType.title.copyWith(color: palette.text)),
+            Text(getTranslated(told.description, context)!,
+                style: AuraType.words(
+                        15, FontWeight.w400, palette.secondText)
+                    .copyWith(height: 1.65)),
+          ],
+        ),
+      ),
+    ]);
+  }
+}
 
+/// How far the telling is.
+class _Dots extends StatelessWidget {
+  const _Dots({required this.at, required this.of});
 
+  final int at;
+  final int of;
 
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
 
+    return ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 22),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 7,
+          children: <Widget>[
+            for (int dot = 0; dot < of; dot++)
+              AnimatedContainer(
+                duration: AuraMotion.of(context).duration,
+                curve: AuraMotion.curve,
+                width: dot == at ? 22 : 7,
+                height: 7,
+                decoration: ShapeDecoration(
+                    shape: const StadiumBorder(),
+                    color: dot == at ? palette.accent : palette.strongFill),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

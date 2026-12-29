@@ -1,124 +1,152 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/top_delivery_man.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_choices_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_name_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_round_button_widget.dart';
 import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/top_delivery_man.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/helper/rider_words.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/screens/add_new_delivery_man_screen.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/screens/collect_cash_from_delivery_man_screen.dart';
-import 'package:syriacosmeticsmanger/features/delivery_man/widgets/delivery_man_earning_list_widget.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/screens/delivery_man_order_history_screen.dart';
-import 'package:syriacosmeticsmanger/features/delivery_man/widgets/delivery_man_review_list_widget.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/screens/delivery_man_overview_screen.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/widgets/delivery_man_earning_list_widget.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/widgets/delivery_man_review_list_widget.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/widgets/rider_face_widget.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/widgets/rider_state_widget.dart';
+import 'package:syriacosmeticsmanger/helper/open_outside.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-
+/// The page of one delivery man: who he is with the call beside him, and under it his money, his round,
+/// what he earned, how he was judged and the cash that was taken from him.
 class DeliveryManDetailsScreen extends StatefulWidget {
-  final DeliveryMan? deliveryMan;
   const DeliveryManDetailsScreen({super.key, this.deliveryMan});
+
+  final DeliveryMan? deliveryMan;
+
   @override
-  State<DeliveryManDetailsScreen> createState() => _DeliveryManDetailsScreenState();
+  State<DeliveryManDetailsScreen> createState() =>
+      _DeliveryManDetailsScreenState();
 }
 
-class _DeliveryManDetailsScreenState extends State<DeliveryManDetailsScreen> with TickerProviderStateMixin{
-  TabController? _tabController;
-  int selectedIndex = 0;
+class _DeliveryManDetailsScreenState extends State<DeliveryManDetailsScreen>
+    with TickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 5, vsync: this);
 
   @override
   void initState() {
     super.initState();
-    Provider.of<DeliveryManController>(context, listen: false).getDeliveryManDetails( widget.deliveryMan!.id);
-    Provider.of<DeliveryManController>(context, listen: false).getDeliveryManOrderList(context, 1, widget.deliveryMan!.id, reload: false);
-    Provider.of<DeliveryManController>(context, listen: false).getDeliveryManEarningList(context, 1, widget.deliveryMan!.id);
-    Provider.of<DeliveryManController>(context, listen: false).getDeliveryManReviewList(context, 1, widget.deliveryMan!.id);
-    Provider.of<DeliveryManController>(context, listen: false).getDeliveryCollectedCashList(context,  widget.deliveryMan!.id, 1);
-    _tabController = TabController(length: 5, initialIndex: 0, vsync: this);
-    _tabController?.addListener((){
-      switch (_tabController!.index){
-        case 0:
-          Provider.of<AuthController>(context, listen: false).setIndexForTabBar(0, isNotify: true);
-          break;
-        case 1:
-          Provider.of<AuthController>(context, listen: false).setIndexForTabBar(1, isNotify: true);
-          break;
-        case 2:
-          Provider.of<AuthController>(context, listen: false).setIndexForTabBar(2, isNotify: true);
-          break;
-        case 3:
-          Provider.of<AuthController>(context, listen: false).setIndexForTabBar(3, isNotify: true);
-          break;
-        case 4:
-          Provider.of<AuthController>(context, listen: false).setIndexForTabBar(4, isNotify: true);
-          break;
-      }
+    final DeliveryManController riders = context.read<DeliveryManController>();
+    final int? id = widget.deliveryMan!.id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      riders
+        ..getDeliveryManDetails(id)
+        ..getDeliveryManOrderList(context, 1, id)
+        ..getDeliveryManEarningList(context, 1, id)
+        ..getDeliveryManReviewList(context, 1, id)
+        ..getDeliveryCollectedCashList(context, id, 1);
     });
-
+    _tabs.addListener(() => context
+        .read<AuthController>()
+        .setIndexForTabBar(_tabs.index, isNotify: true));
   }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final DeliveryMan rider = widget.deliveryMan!;
+
     return Scaffold(
-
-      appBar: CustomAppBarWidget(title: getTranslated('delivery_man_details', context), isBackButtonExist: true, isAction: true,isSwitch: true,
-        switchAction: (value){
-          if(value){
-            Provider.of<DeliveryManController>(context, listen: false).deliveryManStatusOnOff(context, widget.deliveryMan!.id, 1);
-          }else{
-            Provider.of<DeliveryManController>(context, listen: false).deliveryManStatusOnOff(context, widget.deliveryMan!.id, 0);
-          }
-        },
-      ),
-
-      body: Consumer<AuthController>(
-          builder: (authContext,authProvider, _) {
-            return Column( children: [
-              Center(
-                child: Container(
-                  color: Theme.of(context).cardColor,
-                  child: TabBar(
-                    tabAlignment: TabAlignment.start,
-                    padding: EdgeInsets.zero,
-                    controller: _tabController,
-                    isScrollable: true,
-                    labelColor: Theme.of(context).primaryColor,
-                    unselectedLabelColor: Theme.of(context).hintColor,
-                    indicatorColor: Theme.of(context).primaryColor,
-                    indicatorWeight: 1,
-                    unselectedLabelStyle: robotoRegular.copyWith(
-                      fontSize: Dimensions.fontSizeDefault,
-                      fontWeight: FontWeight.w400,
-                    ),
-                    labelStyle: robotoRegular.copyWith(
-                      fontSize: Dimensions.fontSizeDefault,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    tabs: [
-                      Tab(text: getTranslated("overview", context)),
-                      Tab(text: getTranslated("order_history", context)),
-                      Tab(text: getTranslated("earnings", context)),
-                      Tab(text: getTranslated("reviews", context)),
-                      Tab(text: getTranslated("collected_cash", context)),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: Dimensions.paddingSizeSmall,),
-              Expanded(child: TabBarView(
-                controller: _tabController,
-                children: [
-                  DeliveryManOverViewScreen(deliveryMan: widget.deliveryMan),
-                   DeliveryManOrderListScreen(deliveryMan: widget.deliveryMan),
-                  DeliveryManEarningListWidget(deliveryMan: widget.deliveryMan),
-                  DeliveryManReviewListWidget(deliveryMan: widget.deliveryMan),
-                  CollectedCashFromDeliveryManScreen(deliveryMan: widget.deliveryMan),
-                ],
-              )),
-            ]);
-          }
-      ),
-
+      appBar: CustomAppBarWidget(
+          title: getTranslated('delivery_man_details', context)),
+      body: Column(children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 12, 14),
+          child: _Head(rider: rider),
+        ),
+        AnimatedBuilder(
+          animation: _tabs,
+          builder: (BuildContext context, _) => AuraChoicesWidget<int>(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            choices: <int, String>{
+              0: getTranslated('overview', context)!,
+              1: getTranslated('order_history', context)!,
+              2: getTranslated('earnings', context)!,
+              3: getTranslated('reviews', context)!,
+              4: getTranslated('collected_cash', context)!,
+            },
+            chosen: _tabs.index,
+            onChosen: _tabs.animateTo,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Expanded(
+          child: TabBarView(controller: _tabs, children: <Widget>[
+            DeliveryManOverViewScreen(deliveryMan: rider),
+            DeliveryManOrderListScreen(deliveryMan: rider),
+            DeliveryManEarningListWidget(deliveryMan: rider),
+            DeliveryManReviewListWidget(deliveryMan: rider),
+            CollectedCashFromDeliveryManScreen(deliveryMan: rider),
+          ]),
+        ),
+      ]),
     );
   }
+}
+
+class _Head extends StatelessWidget {
+  const _Head({required this.rider});
+
+  final DeliveryMan rider;
+
+  @override
+  Widget build(BuildContext context) => Row(children: <Widget>[
+        RiderFaceWidget(
+            name: rider.fullName,
+            address: rider.imageFullUrl?.path,
+            isWorking: rider.isWorkingNow,
+            size: 78),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 7,
+            children: <Widget>[
+              AuraNameText(rider.fullName,
+                  maxLines: 2,
+                  style: AuraType.pageTitle
+                      .copyWith(color: AuraPalette.of(context).text)),
+              RiderStateWidget(rider: rider),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Column(spacing: 8, children: <Widget>[
+          if (rider.fullPhone.isNotEmpty)
+            AuraRoundButtonWidget(
+              icon: Icons.call_rounded,
+              look: AuraRoundLook.lamp,
+              label: '${getTranslated('call', context)} ${rider.fullName}',
+              onTap: () => openOutside(context, 'tel:${rider.fullPhone}'),
+            ),
+          AuraRoundButtonWidget(
+            icon: Icons.edit_outlined,
+            label: getTranslated('edit_profile', context)!,
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                    builder: (_) =>
+                        AddNewDeliveryManScreen(deliveryMan: rider))),
+          ),
+        ]),
+      ]);
 }

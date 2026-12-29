@@ -1,3 +1,5 @@
+import 'package:syriacosmeticsmanger/data/model/currency_figures.dart';
+
 /// One operational issue, as the control tower describes it.
 ///
 /// `affectedCount` is the number a seller acts on. "37 products require action"
@@ -18,6 +20,9 @@ class IssueModel {
   final String? entityId;
   final int affectedCount;
   final double? impact;
+
+  /// The currency [impact] is in, where the server names it.
+  final String? impactCurrency;
   final int impactScore;
   final String? dueAt;
   final bool isOverdue;
@@ -45,6 +50,7 @@ class IssueModel {
     this.entityId,
     this.affectedCount = 1,
     this.impact,
+    this.impactCurrency,
     this.impactScore = 0,
     this.dueAt,
     this.isOverdue = false,
@@ -69,6 +75,7 @@ class IssueModel {
         entityId: json['entity_id']?.toString(),
         affectedCount: _int(json['affected_count']) ?? 1,
         impact: _double(json['impact']),
+        impactCurrency: json['impact_currency']?.toString(),
         impactScore: _int(json['impact_score']) ?? 0,
         dueAt: json['due_at']?.toString(),
         isOverdue: json['is_overdue'] == true,
@@ -191,12 +198,16 @@ class ControlTowerModel {
 class DailyBriefingModel {
   final String? date;
   final int orders;
-  final double revenue;
+
+  /// Null where the day sold in more than one currency: the amounts are then in [revenueByCurrency], each in its own.
+  final double? revenue;
+  final List<CurrencyFiguresModel> revenueByCurrency;
   final int cancelled;
   final int returned;
 
   final int previousOrders;
-  final double previousRevenue;
+  final double? previousRevenue;
+  final List<CurrencyFiguresModel> previousRevenueByCurrency;
 
   /// Null where the previous day had nothing to compare against. Reporting a
   /// percentage there would be inventing one.
@@ -212,17 +223,30 @@ class DailyBriefingModel {
   final int dueToday;
 
   final String? currency;
-  final double pending;
-  final double withdrawable;
+
+  /// **Nullable, and null is not zero.** Where the ledger holds two currencies the server refuses the single figure and
+  /// answers each currency's own beside a reason (`DailyBriefingService`). Read as `value ?? 0` the briefing printed
+  /// "withdrawable 0.00" to a seller who had money in two currencies.
+  final double? pending;
+  final double? withdrawable;
+
+  /// Why there is no one figure, as a language key, or null when there is one.
+  final String? totalsRefusedBecause;
+
+  /// The balance in each currency it holds; empty while there is one. Note the singular key the briefing answers it under
+  /// (`balance_by_currency`), which is not the `balances_by_currency` of the payouts and overview answers.
+  final List<CurrencyFiguresModel> balanceByCurrency;
 
   const DailyBriefingModel({
     this.date,
     this.orders = 0,
-    this.revenue = 0,
+    this.revenue,
+    this.revenueByCurrency = const <CurrencyFiguresModel>[],
     this.cancelled = 0,
     this.returned = 0,
     this.previousOrders = 0,
-    this.previousRevenue = 0,
+    this.previousRevenue,
+    this.previousRevenueByCurrency = const <CurrencyFiguresModel>[],
     this.ordersChange,
     this.revenueChange,
     this.awaitingShipment = 0,
@@ -232,9 +256,13 @@ class DailyBriefingModel {
     this.criticalIssues = 0,
     this.dueToday = 0,
     this.currency,
-    this.pending = 0,
-    this.withdrawable = 0,
+    this.pending,
+    this.withdrawable,
+    this.totalsRefusedBecause,
+    this.balanceByCurrency = const <CurrencyFiguresModel>[],
   });
+
+  bool get totalsRefused => totalsRefusedBecause != null;
 
   factory DailyBriefingModel.fromJson(Map<String, dynamic> json) {
     Map<String, dynamic> section(String key) =>
@@ -250,11 +278,13 @@ class DailyBriefingModel {
     return DailyBriefingModel(
       date: json['date']?.toString(),
       orders: IssueModel._int(today['orders']) ?? 0,
-      revenue: IssueModel._double(today['revenue']) ?? 0,
+      revenue: IssueModel._double(today['revenue']),
+      revenueByCurrency: CurrencyFiguresModel.listFrom(today['revenue_by_currency']),
       cancelled: IssueModel._int(today['cancelled']) ?? 0,
       returned: IssueModel._int(today['returned']) ?? 0,
       previousOrders: IssueModel._int(previous['orders']) ?? 0,
-      previousRevenue: IssueModel._double(previous['revenue']) ?? 0,
+      previousRevenue: IssueModel._double(previous['revenue']),
+      previousRevenueByCurrency: CurrencyFiguresModel.listFrom(previous['revenue_by_currency']),
       ordersChange: IssueModel._double(change['orders']),
       revenueChange: IssueModel._double(change['revenue']),
       awaitingShipment: IssueModel._int(waiting['awaiting_shipment']) ?? 0,
@@ -264,8 +294,10 @@ class DailyBriefingModel {
       criticalIssues: IssueModel._int(issues['critical']) ?? 0,
       dueToday: IssueModel._int(issues['due_today']) ?? 0,
       currency: balance['currency']?.toString(),
-      pending: IssueModel._double(balance['pending']) ?? 0,
-      withdrawable: IssueModel._double(balance['withdrawable']) ?? 0,
+      pending: IssueModel._double(balance['pending']),
+      withdrawable: IssueModel._double(balance['withdrawable']),
+      totalsRefusedBecause: balance['totals_refused_because']?.toString(),
+      balanceByCurrency: CurrencyFiguresModel.listFrom(balance['balance_by_currency']),
     );
   }
 }

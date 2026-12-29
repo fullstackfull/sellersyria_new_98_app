@@ -1,355 +1,188 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:flutter_switch/flutter_switch.dart';
-import 'package:just_the_tooltip/just_the_tooltip.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_image_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_more_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_switch_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_swipe_row_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
 import 'package:syriacosmeticsmanger/features/clearance_sale/controllers/clearance_sale_controller.dart';
 import 'package:syriacosmeticsmanger/features/clearance_sale/domain/models/clearnace_sale_product_model.dart';
 import 'package:syriacosmeticsmanger/features/clearance_sale/widgets/clearance_product_update_widget.dart';
 import 'package:syriacosmeticsmanger/features/clearance_sale/widgets/delete_confiramation_dialog_widget.dart';
+import 'package:syriacosmeticsmanger/features/clearance_sale/widgets/sale_product_widget.dart';
+import 'package:syriacosmeticsmanger/features/clearance_sale/widgets/sale_tag_widget.dart';
+import 'package:syriacosmeticsmanger/features/product/domain/models/product_model.dart';
+import 'package:syriacosmeticsmanger/helper/plain_number.dart';
 import 'package:syriacosmeticsmanger/helper/price_converter.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/core/app_context.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-class ClearanceProductWidget extends StatefulWidget {
+/// A product in the sale: what it costs now, a paper tag with what comes off, and whether buyers see it
+/// there.
+class ClearanceProductWidget extends StatelessWidget {
+  const ClearanceProductWidget(
+      {super.key, required this.products, required this.index});
+
   final Products products;
-  final int? index;
-  const ClearanceProductWidget({required this.products, this.index, super.key});
+  final int index;
 
-  @override
-  State<ClearanceProductWidget> createState() => _ClearanceProductWidgetState();
-}
+  /// Whether more comes off than its cheapest kind costs. Such a product is not shown in the sale.
+  bool _isTooMuch(BuildContext context) {
+    final Product product = products.product!;
+    final String? type = product.clearanceSale?.discountType;
+    if (type != 'flat' && type != 'amount') return false;
 
-class _ClearanceProductWidgetState extends State<ClearanceProductWidget> {
+    final ClearanceSaleController sale =
+        Provider.of<ClearanceSaleController>(context, listen: false);
+    double cheapest = 0;
+    if (product.variation?.isNotEmpty ?? false) {
+      cheapest =
+          sale.getVariationMinimumPrice(physicalVariation: product.variation);
+    } else if (product.digitalVariation?.isNotEmpty ?? false) {
+      cheapest = sale.getVariationMinimumPrice(
+          digitalVariation: product.digitalVariation);
+    }
+    if (cheapest == 0) cheapest = product.unitPrice!;
 
+    final bool isOnSale = (product.clearanceSale?.discountAmount ?? 0) > 0;
+    final double left = double.parse(PriceConverter.convertPriceWithoutSymbol(
+        context, product.unitPrice,
+        discountType: isOnSale ? type : 'flat',
+        discount: isOnSale ? product.clearanceSale?.discountAmount : 0,
+        money: products.money));
 
-  final tooltipController = JustTheController();
+    return left < cheapest && left < 0;
+  }
+
+  void _askToRemove(BuildContext context) => showAuraSheet<void>(context,
+      (_) => DeleteConfirmationDialogWidget(products.productId, index));
+
+  void _editDiscount(BuildContext context) => showAuraSheet<void>(
+      context, (_) => ClearanceProductUpdateWidget(products));
 
   @override
   Widget build(BuildContext context) {
-    bool showAmountAlert = false;
+    final Product? product = products.product;
+    final ClearanceSale? sale = product?.clearanceSale;
+    final bool isTooMuch = product != null && _isTooMuch(context);
+    final bool isOnSale = (sale?.discountAmount ?? 0) > 0;
+    final bool isCheaper = (product?.discount ?? 0) > 0 || isOnSale;
 
-    if(widget.products.product?.clearanceSale?.discountType == 'flat' || widget.products.product?.clearanceSale?.discountType == 'amount') {
-      double minVariationPrice = (widget.products.product?.variation != null && widget.products.product!.variation!.isNotEmpty)
-          ? Provider.of<ClearanceSaleController>(Get.context!, listen: false).getVariationMinimumPrice(
-          digitalVariation: null, physicalVariation: widget.products.product!.variation)
-          : (widget.products.product?.digitalVariation != null && widget.products.product!.digitalVariation!.isNotEmpty)
-          ? Provider.of<ClearanceSaleController>(Get.context!, listen: false).getVariationMinimumPrice(
-          digitalVariation: widget.products.product!.digitalVariation, physicalVariation: null) : 0;
-
-      if(minVariationPrice == 0) {
-        minVariationPrice = widget.products.product!.unitPrice!;
-      }
-
-      String discountedPrice =  PriceConverter.convertPriceWithoutSymbol(context, widget.products.product!.unitPrice,
-        discountType: (widget.products.product?.clearanceSale?.discountAmount ?? 0)  > 0
-          ? widget.products.product!.clearanceSale?.discountType : 'flat',
-        discount: (widget.products.product?.clearanceSale?.discountAmount ?? 0)  > 0
-          ? widget.products.product!.clearanceSale?.discountAmount
-          : 0);
-
-
-
-      if(double.parse(discountedPrice) < minVariationPrice && (0 > double.parse(discountedPrice)) ) {
-        showAmountAlert = true;
-      }
-    }
-
-
-    return Padding(
-      padding: const EdgeInsets.only(left: Dimensions.paddingSizeDefault, right: Dimensions.paddingSizeDefault, bottom: Dimensions.paddingSizeSmall),
-      child: Slidable(
-        key: const ValueKey(0),
-        endActionPane: ActionPane(extentRatio: .25,
-            motion: const ScrollMotion(),
-            children: [
-              SlidableAction(
-                onPressed: (value) {
-                  showDialog(context: context, builder: (_)=> DeleteConfirmationDialogWidget(widget.products.productId, widget.index));
-                },
-                backgroundColor: Theme.of(context).primaryColor.withValues(alpha:0.30),
-                foregroundColor: Theme.of(context).colorScheme.error,
-                icon: CupertinoIcons.delete_solid,  // l
-                borderRadius: const BorderRadius.only(
-                  topRight: Radius.circular(Dimensions.radiusDefault),
-                  bottomRight: Radius.circular(Dimensions.radiusDefault),
-                ),// abel: getTranslated('delete', context)
-              )
-            ]
-        ),
-
-        child: Container(
-          decoration: BoxDecoration(color: Theme.of(context).highlightColor,
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.15), width: .75)),
-          child: Column(
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor.withValues(alpha:0.15),
-                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                  border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.15), width: .75)
-                ),
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      height: 50, width: 50,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                        border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.05), width: .75)
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                        child: CustomImageWidget(
-                            image: widget.products.product?.thumbnailFullUrl?.path ?? '')),
-                    ),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                    Expanded(
-                      child: Text(widget.products.product?.name ?? '',
-                        style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color), maxLines: 2,
-                      ),
-                    ),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-
-
-
-                    Consumer<ClearanceSaleController>(
-                      builder: (context, clearanceController, child) {
-                        return PopupMenuButton<int>(
-                          icon:  Container(
-                            height: 35, width: 35,
-                            decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(50),
-                                color: Theme.of(context).cardColor,
-                                border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.15), width: .75)
-                            ),
-                            child: Icon(Icons.more_vert, color: Theme.of(context).primaryColor),
-                          ),
-                          offset: const Offset(0, 40),
-                          onSelected: (value) {
-
-                            if(value == 2) {
-                              showDialog(context: context, builder: (_)=> ClearanceProductUpdateWidget(widget.products));
-                            } else if (value == 3) {
-                              showDialog(context: context, builder: (_)=> DeleteConfirmationDialogWidget(widget.products.productId, widget.index));
-                            }
-                          },
-                          itemBuilder: (context) => [
-                            PopupMenuItem(
-                              value: 1,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(getTranslated('statuss', context)!,
-                                    style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color), maxLines: 2,
-                                  ),
-
-                                  const SizedBox(width: 25),
-
-                                  Consumer<ClearanceSaleController>(
-                                    builder: (context, clearanceController, child) {
-                                      return FlutterSwitch(width: 40.0, height: 20.0, toggleSize: 18.0,
-                                        value: widget.products.isActive == 1,
-                                        borderRadius: 20.0,
-                                        activeColor: Theme.of(context).primaryColor,
-                                        padding: 1.0,
-                                        onToggle:(bool isActive) {
-                                          if(showAmountAlert) {
-                                            showCustomSnackBarWidget(getTranslated("your_products_unit", context), context, isError: false, sanckBarType: SnackBarType.warning);
-                                          } else {
-                                            clearanceController.updateClearanceSaleProductStatus(widget.products.productId!, isActive ? 1 : 0, widget.index!);
-                                          }
-
-                                        },
-                                      );
-                                    }
-                                  ),
-                                ],
-                              ),
-                            ),
-
-
-                            if (clearanceController.clearanceConfigModel?.discountType != 'flat' )...[
-                              PopupMenuItem(
-                                value: 2,
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(getTranslated('edit_discount', context)!,
-                                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color), maxLines: 2,
-                                    ),
-                                    const SizedBox(width: 10),
-
-                                    Icon(Icons.edit, color: Theme.of(context).primaryColor),
-                                  ],
-                                ),
-                              )
-                            ],
-
-                            PopupMenuItem(
-                              value: 3,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(getTranslated('delete_product', context)!,
-                                    style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color), maxLines: 2,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Icon(Icons.delete, color: Theme.of(context).colorScheme.error),
-                                ],
-                              ),
-                            ),
-                          ],
-                        );
-                      }
-                    ),
-
-                  ],
+    return AuraSwipeRowWidget(
+      key: ValueKey<int?>(products.id),
+      corner: 0,
+      towardsStart: AuraSwipeAct(
+        icon: Icons.delete_outline_rounded,
+        label: getTranslated('delete', context)!,
+        isForward: false,
+        onDone: () => _askToRemove(context),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 8, 10),
+        child: SaleProductWidget(
+          product: product,
+          price: PriceConverter.convertPrice(context, product?.unitPrice,
+              discountType:
+                  isOnSale ? sale?.discountType : product?.discountType,
+              discount: isOnSale
+                  ? (isTooMuch ? 0 : sale?.discountAmount)
+                  : product?.discount,
+              money: products.money),
+          oldPrice: isCheaper && !isTooMuch
+              ? PriceConverter.convertPrice(context, product?.unitPrice,
+                  money: products.money)
+              : null,
+          beside: _Menu(
+              onDiscount: () => _editDiscount(context),
+              onRemove: () => _askToRemove(context)),
+          under: <Widget>[
+            Row(children: <Widget>[
+              Semantics(
+                label: getTranslated('discount', context),
+                child: SaleTagWidget(
+                  isQuiet: isTooMuch || products.isActive != 1,
+                  words: products.discountType == 'percentage'
+                      ? '${plainNumber(products.discountAmount)}%'
+                      : PriceConverter.convertPrice(
+                          context, products.discountAmount,
+                          money: products.money),
                 ),
               ),
-
-
-
+              const Spacer(),
+              _Shown(products: products, index: index, isTooMuch: isTooMuch),
+            ]),
+            if (isTooMuch)
               Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-
-                            Row(children: [
-
-                                Text(PriceConverter.convertPrice(context, widget.products.product?.unitPrice,
-                                   discountType: (widget.products.product?.clearanceSale?.discountAmount ?? 0)  > 0
-                                     ? widget.products.product?.clearanceSale?.discountType
-                                     : widget.products.product?.discountType,
-                                   discount: (widget.products.product?.clearanceSale?.discountAmount ?? 0)  > 0
-                                     ? showAmountAlert ? 0 :  widget.products.product?.clearanceSale?.discountAmount
-                                     : widget.products.product?.discount
-                                ), style: robotoBold.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeLarge)),
-
-
-                                widget.products.product!.discount! > 0  || ((widget.products.product!.clearanceSale?.discountAmount ?? 0) > 0) ? showAmountAlert
-                                ? const SizedBox() :
-                                Padding( padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                                  child: Text(PriceConverter.convertPrice(context, widget.products.product!.unitPrice),
-                                    maxLines: 1,overflow: TextOverflow.ellipsis,
-                                    style: robotoRegular.copyWith(color: Theme.of(context).primaryColor.withValues(alpha:0.50),
-                                      decoration: TextDecoration.lineThrough,
-                                      decorationColor: Theme.of(context).primaryColor.withValues(alpha:0.50),
-                                      fontSize: Dimensions.fontSizeDefault,
-                                    )),
-                                ) : const SizedBox.shrink(),
-
-
-                                showAmountAlert ?
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                                  child: JustTheTooltip(
-                                    backgroundColor: Colors.black87,
-                                    controller: tooltipController,
-                                    preferredDirection: AxisDirection.up,
-                                    tailLength: 10,
-                                    tailBaseWidth: 20,
-                                    content: Container(width: 250,
-                                      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                                      child: Text(getTranslated('your_products_unit', context)!,
-                                      style: robotoRegular.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeDefault))
-                                    ),
-                                    child: InkWell(
-                                      onTap: ()=>  tooltipController.showTooltip(),
-                                      child: Image.asset(Images.discountAlertIcon, height: 15, width: 15,))),
-                                ) : const SizedBox(),
-                              ]),
-
-                            Wrap(
-                              children: [
-                                Text('${getTranslated('category', context)!} : ',
-                                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault,
-                                    color: Theme.of(context).hintColor
-                                  ), maxLines: 2,
-                                ),
-
-                                Text(widget.products.product!.category?.name ?? '',
-                                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color), maxLines: 2,
-                                ),
-
-
-                                if(widget.products.product?.productType == 'physical')
-                                  ...[
-                                    Text(' | ',
-                                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor), maxLines: 2,
-                                    ),
-
-                                    Text('${getTranslated('brand', context)!} : ',
-                                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor), maxLines: 2,
-                                    ),
-
-                                    Text(widget.products.product?.brand?.name ?? '',
-                                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color), maxLines: 2,
-                                    ),
-                                  ],
-
-
-                                if(widget.products.product?.productType == 'physical')
-                                  ...[
-                                    Text(' | ',
-                                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor), maxLines: 2,
-                                    ),
-
-                                    Text('${getTranslated('stock', context)!} : ',
-                                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor), maxLines: 2,
-                                    ),
-
-                                    Text(widget.products.product?.currentStock.toString() ?? '0',
-                                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color), maxLines: 2,
-                                    ),
-                                  ],
-                              ],
-                            ),
-                          ],
-                        )
-                    ),
-
-                    Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                        color: Theme.of(context).primaryColor.withValues(alpha:0.05),
-                        border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.15), width: 1)
-                      ),
-                      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Text(widget.products.discountType == 'percentage' ?  '${widget.products.discountAmount}%' : PriceConverter.convertPrice(context, widget.products.discountAmount),
-                          style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraLarge), maxLines: 2,
-                        ),
-
-                        Text(getTranslated('discount', context)!,
-                          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).disabledColor), maxLines: 2,
-                        ),
-                      ]),
-                    ),
-                  ],
-                ),
+                padding: const EdgeInsetsDirectional.only(top: 2, end: 8),
+                child: Text(getTranslated('your_products_unit', context)!,
+                    style: AuraType.note.copyWith(
+                        height: 1.5,
+                        color: AuraPalette.of(context).warning)),
               ),
-
-
-
-            ],
-          )
+          ],
         ),
       ),
     );
+  }
+}
+
+/// Whether buyers see it in the sale, with the switch for it.
+class _Shown extends StatelessWidget {
+  const _Shown(
+      {required this.products, required this.index, required this.isTooMuch});
+
+  final Products products;
+  final int index;
+  final bool isTooMuch;
+
+  void _turn(BuildContext context, bool isActive) {
+    if (isTooMuch) {
+      showCustomSnackBarWidget(
+          getTranslated('your_products_unit', context), context,
+          isError: false, sanckBarType: SnackBarType.warning);
+      return;
+    }
+    Provider.of<ClearanceSaleController>(context, listen: false)
+        .updateClearanceSaleProductStatus(
+            products.productId!, isActive ? 1 : 0, index);
+  }
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+        child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+          Text(getTranslated('shown_in_the_sale', context)!,
+              style: AuraType.note.copyWith(
+                  fontSize: 13, color: AuraPalette.of(context).secondText)),
+          const SizedBox(width: 6),
+          AuraSwitchWidget(
+              isOn: products.isActive == 1,
+              onTurn: (bool isActive) => _turn(context, isActive)),
+        ]),
+      );
+}
+
+class _Menu extends StatelessWidget {
+  const _Menu({required this.onDiscount, required this.onRemove});
+
+  final VoidCallback onDiscount;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isOneForAll = context.select((ClearanceSaleController sale) =>
+        sale.clearanceConfigModel?.discountType == 'flat');
+
+    return AuraMoreWidget(actions: <AuraAction>[
+      if (!isOneForAll)
+        AuraAction(
+            icon: Icons.edit_outlined,
+            name: getTranslated('edit_discount', context)!,
+            onTap: onDiscount),
+      AuraAction(
+          icon: Icons.delete_outline_rounded,
+          name: getTranslated('delete_product', context)!,
+          isDanger: true,
+          onTap: onRemove),
+    ]);
   }
 }

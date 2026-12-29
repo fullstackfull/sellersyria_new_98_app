@@ -1,143 +1,151 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_pane_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stage_widget.dart';
 import 'package:syriacosmeticsmanger/features/shipping/controllers/shipping_controller.dart';
+import 'package:syriacosmeticsmanger/features/shipping/domain/way_of_charging.dart';
+import 'package:syriacosmeticsmanger/features/shipping/widgets/way_of_charging_picture.dart';
 import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
-import 'package:syriacosmeticsmanger/core/app_context.dart';
-import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// How the shop charges for delivery: the three ways, each drawn and in a sentence, one of them lit.
 class ChooseShippingDialogWidget extends StatefulWidget {
+  const ChooseShippingDialogWidget({super.key, this.first});
 
-  const ChooseShippingDialogWidget({super.key});
+  /// The way that is lit when it opens, instead of the one in use.
+  final WayOfCharging? first;
 
   @override
-  State<ChooseShippingDialogWidget> createState() => _ChooseShippingDialogWidgetState();
+  State<ChooseShippingDialogWidget> createState() =>
+      _ChooseShippingDialogWidgetState();
 }
 
-class _ChooseShippingDialogWidgetState extends State<ChooseShippingDialogWidget> {
-
+class _ChooseShippingDialogWidgetState
+    extends State<ChooseShippingDialogWidget> {
+  late WayOfCharging? _chosen = widget.first;
+  String? _refusal;
 
   @override
   void initState() {
-    Provider.of<ShippingController>(context,listen: false).getSelectedShippingMethodType(context);
     super.initState();
+    context.read<ShippingController>().getSelectedShippingMethodType(context);
+  }
+
+  Future<void> _save(WayOfCharging way) async {
+    setState(() => _refusal = null);
+    final SplashController splash = context.read<SplashController>();
+    final String? refusal =
+        await context.read<ShippingController>().setShippingMethodType(way);
+    if (!mounted) return;
+    if (refusal != null) return setState(() => _refusal = refusal);
+
+    splash.initConfig();
+    Navigator.pop(context);
+    showCustomSnackBarWidget(
+        getTranslated('shipping_method_updated_successfully', context), context,
+        isError: false);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Dialog( surfaceTintColor: Theme.of(context).cardColor,
-      insetPadding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-      backgroundColor: Theme.of(context).highlightColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      child: Consumer<ShippingController>(
-        builder: (cont, shippingProvider, _) {
-          return Column(mainAxisSize: MainAxisSize.min, children: [
+    final AuraPalette palette = AuraPalette.of(context);
+    final ShippingController shipping = context.watch<ShippingController>();
+    final WayOfCharging? inUse = shipping.wayInUse;
+    final WayOfCharging? chosen = _chosen ?? inUse;
 
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault, Dimensions.paddingSizeExtraLarge, Dimensions.paddingSizeDefault, Dimensions.paddingSizeSmall),
-              child: Text(getTranslated('choose_shipping', context)!, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color)),
+    return AuraSheetWidget(
+      title: getTranslated('choose_shipping', context)!,
+      above: _refusal == null
+          ? null
+          : Text(_refusal!,
+              style: AuraType.note.copyWith(color: palette.error)),
+      actions: <Widget>[
+        OutlinedButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(getTranslated('cancel', context)!)),
+        AuraBusyButtonWidget(
+          text: getTranslated('charge_this_way', context)!,
+          isBusy: shipping.isLoading,
+          onPressed: chosen == null || chosen == inUse
+              ? null
+              : () => _save(chosen),
+        ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(getTranslated('select_shipping_method', context)!,
+              style: AuraType.note
+                  .copyWith(height: 1.5, color: palette.secondText)),
+          const SizedBox(height: 16),
+          for (final WayOfCharging way in WayOfCharging.values)
+            _Way(
+              way: way,
+              isChosen: way == chosen,
+              isInUse: way == inUse,
+              onTap: () => setState(() => _chosen = way),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal : Dimensions.paddingSizeDefault),
-              child: Text(getTranslated('select_shipping_method', context)!,textAlign: TextAlign.center,
-                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)),
-            ),
-
-            Consumer<SplashController>(
-              builder: (context, splash, child) {
-                List<String?> valueList = [];
-                for (var shipping in splash.shippingTypeList) {
-                  valueList.add(getTranslated(shipping, context));
-                }
-
-                return Padding(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                  child: GridView.builder(
-                    itemCount: valueList.length,
-                      shrinkWrap: true,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        childAspectRatio: MediaQuery.of(context).size.width < 380? 1/.7 : 1/.5,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 10
-
-                      ),
-                      itemBuilder: (context, i){
-                    return GestureDetector(
-                      onTap: (){
-                        shippingProvider.setShippingType(i);
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                        color:  shippingProvider.shippingIndex ==i? Theme.of(context).primaryColor: Theme.of(context).cardColor,
-                        borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                        boxShadow: [BoxShadow(color: Provider.of<ThemeController>(context, listen: false).darkTheme?Theme.of(context).primaryColor.withValues(alpha:0):
-                        Theme.of(context).hintColor.withValues(alpha:.25), blurRadius: 5, spreadRadius: 1, offset: const Offset(1,2))]
-                      ),
-                        child: Stack(children: [
-                          Center(child: Text('${valueList[i]}\n ${getTranslated('shipping', context)}',textAlign: TextAlign.center,
-                              style: robotoRegular.copyWith(color: shippingProvider.shippingIndex ==i?
-                              Colors.white : Theme.of(context).hintColor))),
-
-                          shippingProvider.shippingIndex ==i?
-                          Align(
-                            alignment : AlignmentDirectional.topEnd,
-                              child: Padding(
-                                padding: const EdgeInsets.all(3.0),
-                                child: Icon(Icons.check_circle, color: Theme.of(context).cardColor),
-                              )):const SizedBox()
-
-                      ],),),
-                    );
-                  }),
-                );
-              },
-            ),
-
-
-            Padding(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-              child: Row(children: [
-                Expanded(
-                  child: CustomButtonWidget(fontColor: Theme.of(context).textTheme.bodyLarge?.color,
-                      btnTxt: getTranslated('cancel', context),
-                  backgroundColor: Theme.of(context).hintColor.withValues(alpha:.5),
-                  onTap: () => Navigator.pop(context)),
-                ),
-                const SizedBox(width: Dimensions.paddingSizeDefault,),
-                Expanded(
-                  child: CustomButtonWidget(
-                    fontColor: Colors.white,
-                      btnTxt: getTranslated('update', context),
-                      onTap: (){
-                      String? type;
-                      if(shippingProvider.shippingIndex == 0){
-                        type =  'order_wise';
-                      }else if(shippingProvider.shippingIndex == 1){
-                        type =  'product_wise';
-                      }else if(shippingProvider.shippingIndex ==2){
-                        type =  'category_wise';
-                      }
-                      shippingProvider.setShippingMethodType(context,  type).then((value){
-                        if(value.response?.statusCode == 200){
-                          Provider.of<SplashController>(Get.context!, listen: false).initConfig();
-                          Navigator.pop(Get.context!);
-                        }
-                      });
-
-
-                  }),
-                ),
-
-              ]),
-            ),
-
-          ]);
-        }
+        ],
       ),
     );
+  }
+}
+
+class _Way extends StatelessWidget {
+  const _Way(
+      {required this.way,
+      required this.isChosen,
+      required this.isInUse,
+      required this.onTap});
+
+  final WayOfCharging way;
+  final bool isChosen;
+  final bool isInUse;
+  final VoidCallback onTap;
+
+  static const EdgeInsets _margin = EdgeInsets.only(bottom: 12);
+  static const EdgeInsets _padding = EdgeInsets.fromLTRB(16, 14, 16, 14);
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget said = Builder(builder: _said);
+
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: isChosen,
+      child: isChosen
+          ? AuraStageWidget(
+              margin: _margin, padding: _padding, onTap: onTap, child: said)
+          : AuraPaneWidget(
+              margin: _margin, padding: _padding, onTap: onTap, child: said),
+    );
+  }
+
+  Widget _said(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return Row(spacing: 16, children: <Widget>[
+      WayOfChargingPicture(way: way, width: 104, isLit: isChosen),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: <Widget>[
+            Text(getTranslated(way.wire, context)!,
+                style: AuraType.title.copyWith(color: palette.text)),
+            Text(getTranslated(way.means, context)!,
+                style: AuraType.note
+                    .copyWith(height: 1.5, color: palette.secondText)),
+            if (isInUse)
+              Text(getTranslated('this_is_how_it_is_now', context)!,
+                  style: AuraType.small.copyWith(color: palette.warning)),
+          ],
+        ),
+      ),
+    ]);
   }
 }

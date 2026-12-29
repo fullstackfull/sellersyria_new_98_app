@@ -1,109 +1,191 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_deed_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_empty_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_more_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_paper_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_switch_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
+import 'package:syriacosmeticsmanger/core/animations/app_animations.dart';
 import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.dart';
 import 'package:syriacosmeticsmanger/features/settings/controllers/business_controller.dart';
-import 'package:syriacosmeticsmanger/localization/controllers/localization_controller.dart';
-import 'package:syriacosmeticsmanger/features/shipping/controllers/shipping_controller.dart';
-import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_dialog_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/no_data_screen.dart';
 import 'package:syriacosmeticsmanger/features/settings/screens/order_wise_shipping_add_screen.dart';
-import 'package:syriacosmeticsmanger/features/settings/widgets/order_wise_shipping_card_widget.dart';
-import 'package:syriacosmeticsmanger/features/shipping/widgets/drop_down_for_shipping_type_widget.dart';
-import 'package:syriacosmeticsmanger/features/shop/widgets/animated_floating_button_widget.dart';
+import 'package:syriacosmeticsmanger/features/settings/widgets/way_of_delivery_widget.dart';
+import 'package:syriacosmeticsmanger/features/shipping/controllers/shipping_controller.dart';
+import 'package:syriacosmeticsmanger/features/shipping/domain/models/shipping_model.dart';
+import 'package:syriacosmeticsmanger/features/shipping/domain/way_of_charging.dart';
+import 'package:syriacosmeticsmanger/features/shipping/widgets/way_of_charging_stage_widget.dart';
+import 'package:syriacosmeticsmanger/helper/price_converter.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// One price for a whole order: the ways a customer may choose from, each as the road it goes.
 class OrderWiseShippingScreen extends StatefulWidget {
   const OrderWiseShippingScreen({super.key});
 
   @override
-  State<OrderWiseShippingScreen> createState() => OrderWiseShippingScreenState();
+  State<OrderWiseShippingScreen> createState() =>
+      _OrderWiseShippingScreenState();
 }
 
-class OrderWiseShippingScreenState extends State<OrderWiseShippingScreen> {
-
+class _OrderWiseShippingScreenState extends State<OrderWiseShippingScreen> {
   @override
   void initState() {
-    Provider.of<ShippingController>(context, listen: false).iniType('order_wise');
     super.initState();
+    context.read<BusinessController>().getBusinessList(context);
+    _load();
   }
+
+  Future<void> _load() => context
+      .read<ShippingController>()
+      .getShippingList(context.read<AuthController>().getUserToken());
+
   @override
   Widget build(BuildContext context) {
-    Provider.of<BusinessController>(context, listen: false).getBusinessList(context);
-    Provider.of<ShippingController>(context, listen: false).getShippingList(Provider.of<AuthController>(context,listen: false).getUserToken());
-    ScrollController scrollController = ScrollController();
-
     return Scaffold(
-      backgroundColor: Provider.of<ThemeController>(context).darkTheme
-        ? Theme.of(context).highlightColor.withValues(alpha: 0.8) : Theme.of(context).highlightColor,
-      appBar: CustomAppBarWidget(title: getTranslated('business_settings', context), isBackButtonExist: true),
-      body: Stack(children: [ Column( children: [
-              const DropDownForShippingTypeWidget(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault, Dimensions.paddingSizeSmall, Dimensions.paddingSizeDefault,Dimensions.paddingSizeExtraSmall),
-                child: Container(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeMedium),
-                  decoration: BoxDecoration(
-                      color: Theme.of(context).hintColor.withValues(alpha:.125),
-                      borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall)
-                  ),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    Text('${getTranslated('sl', context)}    ${getTranslated('details', context)}', style: robotoMedium,),
-                    Text(getTranslated('action', context)!, style: robotoMedium,)
-                  ],),
-                ),
-              ),
-
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: scrollController,
-                  child: Consumer<ShippingController>(
-                      builder: (context, shipProv, child) {
-                        return  shipProv.shippingList !=null ? shipProv.shippingList!.isNotEmpty ?
-                        Padding(
-                          padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall, bottom: 70),
-                          child: ListView.builder(
-                            shrinkWrap: true,
-                            controller: scrollController,
-                              itemCount: shipProv.shippingList!.length,
-                              itemBuilder: (context, index){
-                                return OrderWiseShippingCardWidget(shipProv: shipProv,shippingModel: shipProv.shippingList![index], index: index,);
-                              }
-                          ),
-                        ) : const NoDataScreen()
-                            : Center(child: CircularProgressIndicator(color: Theme.of(context).primaryColor));
-                      }
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          Positioned(
-            child: Align(
-              alignment: Provider.of<LocalizationController>(context, listen: false).isLtr? Alignment.bottomRight: Alignment.bottomLeft,
-              child: Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeMedium),
-                child: ScrollingFabAnimated(
-                  width: 150,
-                  color: Theme.of(context).cardColor,
-                  icon: SizedBox(width: Dimensions.iconSizeExtraLarge,child: Image.asset(Images.addIcon)),
-                  text: Text(getTranslated('add_new', context)!, style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color),),
-                  onPress: () => showAnimatedDialogWidget(context, const OrderWiseShippingAddScreen()),
-                  animateIcon: true,
-                  inverted: false,
-                  scrollController: scrollController,
-                  radius: 100.0,
-                ),
-              ),
-            ),
-          )
-        ],
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+          children: <Widget>[
+            const WayOfChargingStageWidget(way: WayOfCharging.order),
+            ..._ways(context.watch<ShippingController>()),
+          ],
+        ),
       ),
+      bottomNavigationBar: AuraBottomBarWidget(children: <Widget>[
+        FilledButton.icon(
+          onPressed: () => OrderWiseShippingAddScreen.show(context),
+          icon: const Icon(Icons.add_rounded, size: 20),
+          label: Text(getTranslated('add_shipping_way', context)!),
+        ),
+      ]),
     );
   }
+
+  List<Widget> _ways(ShippingController shipping) {
+    final List<ShippingModel>? ways = shipping.shippingList;
+    final String? why = shipping.whyNotRead(ShippingController.ways);
+
+    if (ways == null) {
+      return <Widget>[
+        if (why != null)
+          AuraUnreadWidget(why: why, again: _load)
+        else
+          const AuraBonesWidget(height: 148, count: 3),
+      ];
+    }
+    if (ways.isEmpty) {
+      return <Widget>[
+        AuraEmptyWidget(
+          scene: AuraScene.van,
+          sceneSize: 120,
+          title: getTranslated('no_shipping_way_yet', context)!,
+          note: getTranslated('no_shipping_way_yet_note', context),
+        ),
+      ];
+    }
+
+    return <Widget>[
+      for (final (int at, ShippingModel way) in ways.indexed)
+        _Way(way: way).animateListEntrance(at),
+    ];
+  }
+}
+
+/// A way with whether customers find it, and what can be done about it.
+class _Way extends StatelessWidget {
+  const _Way({required this.way});
+
+  final ShippingModel way;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isOffered = way.status == 1;
+
+    return AuraPaperWidget(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsetsDirectional.fromSTEB(18, 10, 18, 8),
+      child: Column(children: <Widget>[
+        WayOfDeliveryWidget(
+          name: way.title ?? '',
+          takes: way.duration ?? '',
+          price: PriceConverter.convertPrice(context, way.cost),
+          isOffered: isOffered,
+          trailing: Transform.translate(
+            offset: Offset(
+                Directionality.of(context) == TextDirection.rtl ? -12 : 12, 0),
+            child: AuraMoreWidget(actions: <AuraAction>[
+              AuraAction(
+                icon: Icons.edit_outlined,
+                name: getTranslated('edit', context)!,
+                onTap: () =>
+                    OrderWiseShippingAddScreen.show(context, shipping: way),
+              ),
+              AuraAction(
+                icon: Icons.delete_outline_rounded,
+                name: getTranslated('delete', context)!,
+                isDanger: true,
+                onTap: () => _delete(context),
+              ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 6),
+        AuraSwitchFieldWidget(
+          title: getTranslated(
+              isOffered ? 'offered_at_checkout' : 'not_offered_at_checkout',
+              context)!,
+          value: isOffered,
+          onChanged: context.select((ShippingController it) => it.isLoading)
+              ? null
+              : (bool isOn) => _offer(context, isOn),
+        ),
+      ]),
+    );
+  }
+
+  Future<void> _offer(BuildContext context, bool isOffered) async {
+    final String? refusal = await context
+        .read<ShippingController>()
+        .shippingOnOff(way, isOffered: isOffered);
+    if (refusal != null && context.mounted) {
+      showCustomSnackBarWidget(refusal, context,
+          sanckBarType: SnackBarType.error);
+    }
+  }
+
+  void _delete(BuildContext context) => showAuraSheet<bool>(
+        context,
+        (BuildContext context) => AuraDeedSheetWidget(
+          title: getTranslated(
+              'are_you_sure_want_to_delete_this_shipping_method', context)!,
+          action: getTranslated('delete', context)!,
+          icon: Icons.delete_outline_rounded,
+          isGrave: true,
+          done: getTranslated('shipping_method_deleted_successfully', context)!,
+          refused: getTranslated('shipping_way_was_not_deleted', context)!,
+          about: (BuildContext context, bool isDone) => Padding(
+            padding: const EdgeInsets.only(bottom: 18),
+            child: WayOfDeliveryWidget(
+              name: way.title ?? '',
+              takes: way.duration ?? '',
+              price: PriceConverter.convertPrice(context, way.cost),
+              isOffered: false,
+            ),
+          ),
+          onDeed: () =>
+              context.read<ShippingController>().deleteShipping(way.id!),
+          child: Text(
+              getTranslated('customers_no_longer_find_this_way', context)!,
+              style: AuraType.note.copyWith(
+                  height: 1.6, color: AuraPalette.of(context).secondText)),
+        ),
+      );
 }

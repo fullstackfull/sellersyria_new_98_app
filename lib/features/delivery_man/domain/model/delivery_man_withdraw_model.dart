@@ -1,3 +1,5 @@
+import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/top_delivery_man.dart';
+
 class DeliveryManWithdrawModel {
   int? totalSize;
   String? limit;
@@ -39,21 +41,27 @@ class Withdraws {
   String? createdAt;
   String? updatedAt;
 
+  /// The currency asked for, or null for the platform's own.
+  String? currencyCode;
+
+  /// Who asks.
+  DeliveryMan? rider;
 
   Withdraws(
       {this.id,
-        this.amount,
-        this.transactionNote,
-        this.approved,
-        this.createdAt,
-        this.updatedAt});
+      this.amount,
+      this.transactionNote,
+      this.approved,
+      this.createdAt,
+      this.updatedAt,
+      this.currencyCode});
 
   Withdraws.fromJson(Map<String, dynamic> json) {
     id = json['id'];
-    if(json['amount'] != null){
-      try{
+    if (json['amount'] != null) {
+      try {
         amount = json['amount'].toDouble();
-      }catch(e){
+      } catch (e) {
         amount = double.parse(json['amount'].toString());
       }
     }
@@ -62,7 +70,10 @@ class Withdraws {
     approved = json['approved'];
     createdAt = json['created_at'];
     updatedAt = json['updated_at'];
-
+    currencyCode = json['currency_code'];
+    rider = json['delivery_man'] is Map<String, dynamic>
+        ? DeliveryMan.fromJson(json['delivery_man'] as Map<String, dynamic>)
+        : null;
   }
 
   Map<String, dynamic> toJson() {
@@ -77,5 +88,3 @@ class Withdraws {
     return data;
   }
 }
-
-

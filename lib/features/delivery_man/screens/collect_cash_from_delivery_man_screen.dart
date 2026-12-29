@@ -1,66 +1,83 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/top_delivery_man.dart';
-import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/no_data_screen.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/order_shimmer_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_empty_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/paginated_list_view_widget.dart';
+import 'package:syriacosmeticsmanger/core/animations/app_animations.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/collected_cash_model.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/top_delivery_man.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/widgets/delivery_man_collected_cash_card_widget.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
 
-
-
+/// Every time cash was taken from a delivery man, the last one first.
 class CollectedCashFromDeliveryManScreen extends StatefulWidget {
-  final DeliveryMan? deliveryMan;
   const CollectedCashFromDeliveryManScreen({super.key, this.deliveryMan});
 
+  final DeliveryMan? deliveryMan;
+
   @override
-  State<CollectedCashFromDeliveryManScreen> createState() => _CollectedCashFromDeliveryManScreenState();
+  State<CollectedCashFromDeliveryManScreen> createState() =>
+      _CollectedCashFromDeliveryManScreenState();
 }
 
-class _CollectedCashFromDeliveryManScreenState extends State<CollectedCashFromDeliveryManScreen> {
-  ScrollController scrollController = ScrollController();
+class _CollectedCashFromDeliveryManScreenState
+    extends State<CollectedCashFromDeliveryManScreen> {
+  final ScrollController scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _read(int page) => context
+      .read<DeliveryManController>()
+      .getDeliveryCollectedCashList(context, widget.deliveryMan!.id, page);
+
   @override
   Widget build(BuildContext context) {
-    return Consumer<DeliveryManController>(
-        builder: (context, collectedCashController, child) {
+    final DeliveryManController riders = context.watch<DeliveryManController>();
+    final CollectedCashModel? taken = riders.collectedCashModel;
 
-          return collectedCashController.collectedCashModel != null ?
-          ( collectedCashController.collectedCashModel!.collectedCash != null && collectedCashController.collectedCashModel!.collectedCash!.isNotEmpty) ?
-          RefreshIndicator(
-            backgroundColor: Theme.of(context).primaryColor,
-            onRefresh: () async {
-              await collectedCashController.getDeliveryCollectedCashList(context, widget.deliveryMan!.id, 1);
-            },
-            child: SingleChildScrollView(
-              controller: scrollController,
-              child: PaginatedListViewWidget(
-                reverse: false,
-                scrollController: scrollController,
-                totalSize: collectedCashController.collectedCashModel?.totalSize,
-                offset: collectedCashController.collectedCashModel != null ? int.parse(collectedCashController.collectedCashModel!.offset.toString()) : null,
-                onPaginate: (int? offset) async {
-                  if (kDebugMode) {
-                    print('==========offset========>$offset');
-                  }
-                  await collectedCashController.getDeliveryCollectedCashList(context, widget.deliveryMan!.id, offset!);
-                },
-
-                itemView: ListView.builder(
-                  itemCount: collectedCashController.collectedCashModel!.collectedCash?.length,
-                  padding: const EdgeInsets.all(0),
-                  physics: const NeverScrollableScrollPhysics(),
-                  shrinkWrap: true,
-                  itemBuilder: (BuildContext context, int index) {
-                    return DeliveryManCollectedCashCardWidget(collectedCash: collectedCashController.collectedCashModel!.collectedCash![index], index: index);
-                  },
-                ),
-              ),
-            ),
-
-          ) : const NoDataScreen(title: 'no_order_found', padding: EdgeInsets.only(top: 100)) : const OrderShimmerWidget(isEnabled: true);
-        }
+    return RefreshIndicator(
+      onRefresh: () => _read(1),
+      child: SingleChildScrollView(
+        controller: scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        child: taken == null
+            ? AuraUnreadWidget(
+                why: riders.whyNotRead('cash'),
+                again: () => _read(1),
+                waiting: const AuraBonesWidget(
+                    height: 104, count: 5, padding: EdgeInsets.zero),
+              )
+            : (taken.collectedCash?.isEmpty ?? true)
+                ? AuraEmptyWidget(
+                    scene: AuraScene.card,
+                    title: getTranslated('no_cash_collected_yet', context)!,
+                    note: getTranslated('no_cash_collected_yet_note', context),
+                  )
+                : PaginatedListViewWidget(
+                    scrollController: scrollController,
+                    totalSize: taken.totalSize,
+                    offset: int.tryParse('${taken.offset}'),
+                    onPaginate: (int? page) => _read(page!),
+                    itemView: _slips(context, taken.collectedCash!),
+                  ),
+      ),
     );
   }
-}
 
+  Widget _slips(BuildContext context, List<CollectedCash> rows) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (final (int at, CollectedCash row) in rows.indexed)
+            DeliveryManCollectedCashCardWidget(collectedCash: row)
+                .animateListEntrance(at),
+        ],
+      );
+}

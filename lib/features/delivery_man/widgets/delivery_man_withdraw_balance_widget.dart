@@ -1,110 +1,80 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_figure_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stage_name_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stage_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/delivery_man_detail_model.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/rider_balance_model.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/rider_money.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/screens/withdraw/delivery_man_collect_cash_widget.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
 import 'package:syriacosmeticsmanger/helper/price_converter.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
-import 'package:syriacosmeticsmanger/features/profile/controllers/profile_controller.dart';
-import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/features/delivery_man/screens/withdraw/delivery_man_collect_cash_widget.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-
+/// The cash a delivery man carries for the shop, and the way to take it from him.
 class DeliveryManWithdrawBalanceWidget extends StatelessWidget {
-  final DeliveryManController? deliveryManProvider;
   const DeliveryManWithdrawBalanceWidget({super.key, this.deliveryManProvider});
+
+  final DeliveryManController? deliveryManProvider;
+
   @override
   Widget build(BuildContext context) {
-    bool darkMode = Provider.of<ThemeController>(context, listen: false).darkTheme;
-    return Container(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeExtraSmall),
+    final DeliveryManDetailsModel? details =
+        deliveryManProvider?.deliveryManDetails;
+    final List<RiderBalance> balances = details?.balances ?? <RiderBalance>[];
+    final double held =
+        double.tryParse('${details?.deliveryMan?.wallet?.cashInHand}') ?? 0;
 
-      color: Theme.of(context).cardColor,
-      alignment: Alignment.center,
-      child:Stack(
-        children: [
-          Container(
-            height: MediaQuery.of(context).size.width/2.5,
-            width: MediaQuery.of(context).size.width,
-            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-            margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-            decoration: BoxDecoration(
-              color: Theme.of(context).primaryColor,
-              borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-              boxShadow: [BoxShadow(color: Colors.grey[darkMode ? 900 : 200]!,
-                  spreadRadius: 0.5, blurRadius: 0.3)],
+    return AuraStageWidget(
+      margin: EdgeInsets.zero,
+      litBy: held,
+      child: Builder(
+        builder: (BuildContext context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            AuraStageNameWidget(getTranslated('cash_in_hand', context)!,
+                buttons: 0),
+            const SizedBox(height: 8),
+            for (final String amount in balances.isEmpty
+                ? <String>[PriceConverter.convertPrice(context, held)]
+                : <String>[
+                    for (final RiderBalance balance in balances)
+                      RiderMoney.ofBalance(
+                          context, balance, balance.cashInHand)
+                  ])
+              AuraFigureText(amount, size: balances.length > 1 ? 32 : 44),
+            const SizedBox(height: 6),
+            Text(_lastTaken(context),
+                style: AuraType.note
+                    .copyWith(color: AuraPalette.of(context).secondText)),
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: () => showAuraSheet<void>(
+                context,
+                (_) => CollectedCashFromDeliveryManDialog(
+                  deliveryManId: details?.deliveryMan?.id,
+                  balances: balances,
+                  totalCashInHand: held,
+                ),
+              ),
+              icon: const Icon(Icons.payments_outlined, size: 20),
+              label: Text(getTranslated('collect_cash', context)!),
             ),
-          ),
-          Align(alignment: AlignmentDirectional.centerStart,
-            child: Container(width: MediaQuery.of(context).size.width-70,height: MediaQuery.of(context).size.width/2.5,
-              decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor.withValues(alpha:.10),
-                  borderRadius: BorderRadius.only(bottomRight: Radius.circular(MediaQuery.of(context).size.width/2.5))
-              ),),
-          ),
-          Consumer<ProfileController>(
-              builder: (context, seller, child) {
-                return Container(
-                  height: MediaQuery.of(context).size.width/2.5,
-                  width: MediaQuery.of(context).size.width,
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                  margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center,crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-
-                          Row(mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              SizedBox (width: Dimensions.iconSizeLarge,
-                                  height: Dimensions.iconSizeLarge,
-                                  child: Image.asset(Images.cardWhite)),
-                              const SizedBox(width: Dimensions.paddingSizeDefault),
-
-                              Text(PriceConverter.convertPrice(context, deliveryManProvider!.deliveryManDetails?.deliveryMan?.wallet != null ?
-                              double.parse(deliveryManProvider!.deliveryManDetails!.deliveryMan!.wallet!.cashInHand!) : 0),
-                                  style: robotoBold.copyWith(color: Colors.white,
-                                      fontSize: Dimensions.fontSizeWithdrawableAmount)),
-                            ],
-                          ),
-
-                          const SizedBox(height: Dimensions.paddingSizeSmall,),
-                          Text(getTranslated('cash_in_hand', context)!,
-                              style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault,
-                                  color: Colors.white)),
-                        ],
-                      ),
-                      const SizedBox(height: Dimensions.paddingSizeLarge,),
-                      InkWell(
-                        child: Container(height: 40,
-                          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                          decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall)),
-                          child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center,children: [
-                            InkWell(onTap: () => showModalBottomSheet(
-                                backgroundColor: Colors.transparent,
-                                isScrollControlled: true,
-                                context: context, builder: (_) =>
-                                CollectedCashFromDeliveryManDialog(
-                                  deliveryManId: deliveryManProvider!.deliveryManDetails?.deliveryMan?.id,
-                                  totalCashInHand: deliveryManProvider!.deliveryManDetails?.deliveryMan?.wallet != null ?
-                                double.parse(deliveryManProvider!.deliveryManDetails!.deliveryMan!.wallet!.cashInHand!) : 0,)),
-
-                              child: Text(getTranslated('collect_cash', context)!,
-                                  style:robotoMedium.copyWith(color: Theme.of(context).primaryColor,
-                                      fontSize: Dimensions.fontSizeLarge)),
-                            ),
-                          ],),
-                        ),
-                      )
-                    ],
-                  ),
-                );
-              }
-          ),
-        ],
+          ],
+        ),
       ),
     );
+  }
+
+  String _lastTaken(BuildContext context) {
+    final DateTime? day = DayNames.dateOnly(deliveryManProvider
+        ?.collectedCashModel?.collectedCash?.firstOrNull?.createdAt);
+
+    return day == null
+        ? getTranslated('nothing_collected_yet', context)!
+        : getTranslated('taken_from_him_last', context)!
+            .replaceFirst('{day}', DayNames.near(context, day));
   }
 }

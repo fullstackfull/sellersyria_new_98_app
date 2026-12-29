@@ -1,244 +1,136 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_asset_image_widget.dart';
-import 'package:syriacosmeticsmanger/features/addProduct/screens/add_product_screen.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_group_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_fair_line_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_receipt_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stamp_widget.dart';
+import 'package:syriacosmeticsmanger/features/order_details/screens/order_details_screen.dart';
+import 'package:syriacosmeticsmanger/features/refund/domain/models/refund_details_model.dart';
 import 'package:syriacosmeticsmanger/features/refund/domain/models/refund_model.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
+import 'package:syriacosmeticsmanger/features/refund/enums/refund_stand_enum.dart';
 import 'package:syriacosmeticsmanger/helper/price_converter.dart';
+import 'package:syriacosmeticsmanger/localization/app_localization.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/refund/controllers/refund_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/features/refund/widgets/refund_details_widget.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// How the amount that goes back comes about, on a strip of the bill it was paid with, and at its foot the
+/// order it belongs to with the last word about the request.
 class RefundPricingWidget extends StatelessWidget {
-  final RefundModel? refundModel;
-  const RefundPricingWidget({super.key, this.refundModel});
+  const RefundPricingWidget(
+      {super.key, required this.refund, required this.details});
+
+  final RefundModel refund;
+  final RefundDetailsModel details;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-        boxShadow: [BoxShadow(
-          color: Colors.black.withValues(alpha: 0.1),
-          offset: const Offset(0, 1),
-          blurRadius: 7,
-        )]
+    final AuraPalette palette = AuraPalette.of(context);
+    Widget line(String name, String value) =>
+        AuraFactWidget(name: getTranslated(name, context)!, value: value);
+
+    /// An amount the server says nothing of has no line.
+    Widget asItIs(String name, double? amount) => amount == null
+        ? const SizedBox.shrink()
+        : line(name, PriceConverter.convertPrice(context, amount));
+    Widget takenOff(String name, double? amount) => (amount ?? 0) > 0
+        ? line(name, '- ${PriceConverter.convertPrice(context, amount)}')
+        : const SizedBox.shrink();
+
+    return AuraReceiptWidget(
+      margin: const EdgeInsets.only(top: 6),
+      head: Semantics(
+        header: true,
+        child: Text(getTranslated('billing_summery', context)!,
+            style: AuraType.title.copyWith(color: palette.text)),
       ),
-      child: Consumer<RefundController>(
-        builder: (context, refund,_) {
-            return Padding(padding: const EdgeInsets.symmetric(horizontal : Dimensions.paddingSizeDefault),
-              child: refund.refundDetailsModel != null ?
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                Container(
-                  color: Theme.of(context).cardColor,
-                  padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const CustomAssetImageWidget(Images.billingSummeryIcon, height: 20, width: 20),
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                      Text(getTranslated('billing_summery', context)!,
-                        style: titilliumBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)
-                      ),
-                    ]
-                  )
-                ),
-
-                SizedBox(height: 1, child:  Divider(color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.10), height: 1, thickness: 1)),
-                const SizedBox(height: Dimensions.paddingSizeSmall,),
-
-                ProductCalculationItem(title: 'product_price', qty: refund.refundDetailsModel?.quntity,
-                  price: (refund.refundDetailsModel!.productPrice! * (refund.refundDetailsModel?.quntity??1)), isQ: true, isPositive: true),
-
-                const SizedBox(height: Dimensions.paddingSizeSmall,),
-
-                ProductCalculationItem(title: 'product_discount',price: refund.refundDetailsModel!.productTotalDiscount, isNegative: true),
-
-                const SizedBox(height: Dimensions.paddingSizeSmall,),
-                ProductCalculationItem(title: 'coupon_discount',price: refund.refundDetailsModel!.couponDiscount, isNegative: true),
-
-                const SizedBox(height: Dimensions.paddingSizeSmall,),
-                ProductCalculationItem(title: 'product_tax',price: refund.refundDetailsModel!.productTotalTax, isPositive: true),
-
-                const SizedBox(height: Dimensions.paddingSizeSmall,),
-                ProductCalculationItem(title: 'subtotal',price: refund.refundDetailsModel!.subtotal),
-
-                if(refund.refundDetailsModel?.referralDiscount != null && refund.refundDetailsModel!.referralDiscount! > 0) ...[
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                  ProductCalculationItem(title: 'referral_discount',price: refund.refundDetailsModel?.referralDiscount, isNegative: true),
-                ],
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                Divider(color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.10), height: 1, thickness: 1),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                Row(children: [
-                  Text('${getTranslated('total_refund_amount', context)}',
-                    style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),
-                  const Spacer(),
-
-                  Text(PriceConverter.convertPrice(context, refund.refundDetailsModel!.refundAmount),
-                    style: robotoBold.copyWith(color: Theme.of(context).primaryColor,fontSize: Dimensions.fontSizeLarge, fontWeight: FontWeight.w700),
-                  ),
-                ]),
-              ]) : const SizedBox(),
-            );
-          }
+      lines: <Widget>[
+        asItIs('product_price', details.productPrice),
+        line('quantity', '${details.quntity ?? 1}'),
+        takenOff('product_discount', details.productTotalDiscount),
+        asItIs('product_tax', details.productTotalTax),
+        asItIs('subtotal', details.subtotal),
+        takenOff('coupon_discount', details.couponDiscount),
+        takenOff('referral_discount', details.referralDiscount),
+        takenOff('extra_discount', details.cashierDiscount),
+      ],
+      total: AuraFactWidget(
+        name: getTranslated('total_refund_amount', context)!,
+        value: PriceConverter.convertPrice(
+            context, details.refundAmount ?? refund.amount ?? 0),
+        isStrong: true,
       ),
+      foot: _Order(refund: refund, details: details),
     );
   }
 }
 
+class _Order extends StatelessWidget {
+  const _Order({required this.refund, required this.details});
 
-
-class RefundDataWidget extends StatelessWidget {
-  final RefundModel? refundModel;
-  const RefundDataWidget({super.key, this.refundModel});
+  final RefundModel refund;
+  final RefundDetailsModel details;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
+    final AuraPalette palette = AuraPalette.of(context);
+    final Order? order = refund.order;
+    final String method = order?.paymentMethod ?? '';
+    final RefundStand stand = RefundStand.of(
+        details.refundRequest?.firstOrNull?.status ?? refund.status);
 
-      decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-          boxShadow: [BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            offset: const Offset(0, 1),
-            blurRadius: 7,
-          )]
+    Widget fact(String name, String value) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(getTranslated(name, context)!,
+                  style: AuraType.note.copyWith(color: palette.mutedText)),
+              Text(value,
+                  style: AuraType.label
+                      .copyWith(fontSize: 15.5, color: palette.text)),
+            ],
+          ),
+        );
+
+    return AuraFairLineWidget(
+      words: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (method.isNotEmpty)
+            fact('payment_method', paymentMethodName(context, method)),
+          if (order?.paymentStatus case final String paid)
+            fact('payment_status_title', getTranslated(paid, context) ?? paid),
+          if (order?.orderType case final String type)
+            fact(
+                'order_type',
+                getTranslated(
+                    type == 'POS' ? 'pos_order_small' : 'regular', context)!),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                    builder: (_) =>
+                        OrderDetailsScreen(orderId: refund.orderId))),
+            icon: const Icon(Icons.receipt_long_outlined, size: 18),
+            label: Text('${getTranslated('order', context)} ${refund.orderId}'),
+          ),
+        ],
       ),
-      child: Consumer<RefundController>(
-          builder: (context, refund,_) {
-            return Padding(padding: const EdgeInsets.symmetric(horizontal : Dimensions.paddingSizeDefault),
-              child: refund.refundDetailsModel != null ?
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                        getTranslated('order_date_details', context) ?? '',
-                        style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color)
-                    ),
-
-                    Text(
-                        DateConverter.localDateToIsoStringAMPMOrder(DateTime.parse(refund.refundDetailsModel!.refundRequest!.first.createdAt!)),
-                        style: robotoMedium.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color, fontSize: Dimensions.fontSizeDefault)
-                    ),
-                  ],
-                ),
-                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                Container(
-                  color: Theme.of(context).cardColor,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                          getTranslated('refund_id', context) ?? '',
-                          style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color)
-                      ),
-
-                      Text(
-                          '#${refundModel!.id}',
-                          style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                Container(
-                  color: Theme.of(context).cardColor,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                          getTranslated('order_id_small', context) ?? '',
-                          style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color)
-                      ),
-
-                      Text(
-                          '#${refundModel!.orderId}' ,
-                          style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                        getTranslated('order_type', context) ?? '',
-                        style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color)
-                    ),
-
-                    Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                        color: Theme.of(context).primaryColor.withValues(alpha: 0.10),
-                      ),
-                      padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                      child: Text(
-                          refundModel?.order?.orderType == 'POS' ?
-                          getTranslated('pos_order_small', context) ?? '' :
-                          getTranslated('regular', context) ?? ' ',
-                          style: robotoMedium.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeSmall)
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                if(refundModel?.order?.paymentStatus != null)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                          getTranslated('payment_status_title', context) ?? '',
-                          style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color)
-                      ),
-
-                      Text((refundModel?.order?.paymentStatus != null && refundModel!.order!.paymentStatus!.isNotEmpty) ?
-                      getTranslated(refundModel?.order?.paymentStatus, context) ?? refundModel!.order!.paymentStatus!
-                          : 'Digital Payment',
-                          style: titilliumSemiBold.copyWith(
-                              fontSize: Dimensions.fontSizeDefault,
-                              color: refundModel?.order?.paymentStatus == 'paid' ?
-                              Theme.of(context).colorScheme.onTertiaryContainer : Theme.of(context).colorScheme.error
-                          )
-                      )
-                    ],
-                  ),
-                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                if(refundModel?.order?.paymentMethod != null)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                          getTranslated('payment_method', context) ?? '',
-                          style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color)
-                      ),
-
-                      Text(refundModel!.order!.paymentMethod!.replaceAll('_', ' ').capitalize(),
-                          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).primaryColor)
-                      )
-                    ],
-                  ),
-
-              ]) : const SizedBox(),
-            );
-          }),
+      figure: stand == RefundStand.waiting
+          ? const SizedBox.shrink()
+          : AuraStampWidget(
+              words: getTranslated(stand.word, context)!,
+              icon: stand.mark.icon == Icons.close_rounded
+                  ? Icons.close_rounded
+                  : Icons.check_rounded,
+              color: stand == RefundStand.rejected ? palette.errorMark : null,
+              size: 88),
     );
   }
+}
+
+/// The name of a way to pay in the words of the reader, or as the server wrote it when there are none.
+String paymentMethodName(BuildContext context, String method) {
+  final String? name = getTranslated(method, context);
+
+  return name == null || name == method ? method.toTitleCase() : name;
 }

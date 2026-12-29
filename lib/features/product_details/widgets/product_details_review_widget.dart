@@ -1,295 +1,208 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_count_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stage_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stars_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/lazy_paginated_list_view.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/no_data_screen.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/paginated_list_view_widget.dart';
 import 'package:syriacosmeticsmanger/features/product/domain/models/product_model.dart';
+import 'package:syriacosmeticsmanger/features/product/widgets/product_review_item_widget.dart';
 import 'package:syriacosmeticsmanger/features/review/controllers/product_review_controller.dart';
 import 'package:syriacosmeticsmanger/features/review/domain/models/product_review_model.dart';
+import 'package:syriacosmeticsmanger/helper/counted.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/rating_bar_widget.dart';
-import 'package:syriacosmeticsmanger/features/product/widgets/product_review_item_widget.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
+import 'package:syriacosmeticsmanger/theme/aura_motion.dart';
 
-class ProductReviewWidget extends StatefulWidget {
-  final Product? productModel;
+/// What buyers say about one product: how they judge it on the whole, then one voice after the other.
+class ProductReviewWidget extends StatelessWidget {
   const ProductReviewWidget({super.key, this.productModel});
+
+  final Product? productModel;
+
+  Future<void> _read(BuildContext context, int page) => context
+      .read<ProductReviewController>()
+      .getProductWiseReviewList(context, page, productModel?.id);
+
   @override
-  State<ProductReviewWidget> createState() => _ProductReviewWidgetState();
+  Widget build(BuildContext context) => RefreshIndicator(
+        onRefresh: () => _read(context, 1),
+        child: Consumer<ProductReviewController>(
+          builder: (BuildContext context, ProductReviewController reviews, _) {
+            final ProductReviewModel? read = reviews.productReviewModel;
+            if (read == null) {
+              return const AuraBonesWidget(height: 150, count: 4);
+            }
+            if ((read.totalSize ?? 0) == 0) {
+              return ListView(children: const <Widget>[
+                NoDataScreen(
+                    title: 'no_reviews_found', scene: AuraScene.star),
+              ]);
+            }
+
+            return LazyPaginatedListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              header: _Verdict(reviews: read),
+              totalSize: read.totalSize,
+              offset: int.tryParse('${read.offset}') ?? 1,
+              pageSize: int.tryParse('${read.limit}') ?? 10,
+              onPaginate: (int page) => _read(context, page),
+              itemCount: reviews.productReviewList.length,
+              itemBuilder: (_, int index) => ProductReviewItemWidget(
+                reviewModel: reviews.productReviewList[index],
+                index: index,
+                productId: productModel!.id!,
+              ),
+            );
+          },
+        ),
+      );
 }
 
-class _ProductReviewWidgetState extends State<ProductReviewWidget> {
-  ScrollController scrollController = ScrollController();
-  late ScrollController _controller;
-  String message = "";
-  bool activated = false;
-  bool endScroll = false;
+/// The average large in the light, and beside it five arches, filled as high as the part of the buyers who gave so many
+/// stars.
+class _Verdict extends StatelessWidget {
+  const _Verdict({required this.reviews});
 
-  void _onStartScroll(ScrollMetrics metrics) {
-    setState(() {
-      message = "start";
-    });
-  }
+  final ProductReviewModel reviews;
 
-  void _onUpdateScroll(ScrollMetrics metrics) {
-    setState(() {
-      message = "scrolling";
-    });
-  }
-
-  void _onEndScroll(ScrollMetrics metrics) {
-    setState(() {
-      message = "end";
-    });
-  }
-
-  void _scrollListener() {
-    if (_controller.offset >= _controller.position.maxScrollExtent && !_controller.position.outOfRange) {
-      setState(() {
-        endScroll = true;
-        message = "bottom";
-      });
-    }
-  }
-
-  @override
-  void initState() {
-    _controller = ScrollController();
-    _controller.addListener(_scrollListener);
-    super.initState();
-  }
-
-  @override
-  void dispose() {
-    _controller.removeListener(_scrollListener);
-    _controller.dispose();
-    super.dispose();
-  }
+  static const Map<int, String> _names = <int, String>{
+    1: 'poor',
+    2: 'below_average',
+    3: 'average',
+    4: 'good',
+    5: 'excellent',
+  };
 
   @override
   Widget build(BuildContext context) {
-    if(message == 'end' && !endScroll){
-      Future.delayed(const Duration(seconds: 10), () {
-        if (mounted) {
-          setState(() {
-            activated = true;
-          });
-        }
-      });
-    }else{
-      activated = false;
-    }
+    final double average = double.tryParse('${reviews.averageRating}') ?? 0;
+    final Map<int, double> shares =
+        GroupWiseRating.sharesOf(reviews.groupWiseRating);
+    final Map<int, int> counts = <int, int>{
+      for (final GroupWiseRating one
+          in reviews.groupWiseRating ?? const <GroupWiseRating>[])
+        one.rating ?? 0: one.total ?? 0,
+    };
 
-    return RefreshIndicator(
-      onRefresh: () async{
-        Provider.of<ProductReviewController>(context, listen: false).getProductWiseReviewList(context, 1, widget.productModel!.id);
-      },
-      child: Consumer<ProductReviewController>(
-          builder: (context, review,_) {
-            double fiveStar = 0.0, fourStar = 0.0, threeStar = 0.0, twoStar = 0.0, oneStar = 0.0;
+    return AuraStageWidget(
+      margin: const EdgeInsets.fromLTRB(16, 2, 16, 20),
+      padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
+      child: Builder(
+        builder: (BuildContext context) {
+          final AuraPalette palette = AuraPalette.of(context);
 
-            if(review.productReviewModel != null && review.productReviewModel!.groupWiseRating!.isNotEmpty){
-              List<GroupWiseRating> rating = review.productReviewModel!.groupWiseRating!;
-              for(int i =0 ; i< rating.length; i++){
-                if(rating[i].rating == 1){
-                  oneStar = (rating[i].rating! * rating[i].total!) / (rating.length * 5);
-                }
-                if(rating[i].rating == 2){
-                  twoStar = (rating[i].rating! * rating[i].total!) / (rating.length * 5);
-                }
-                if(rating[i].rating == 3){
-                  threeStar = (rating[i].rating! * rating[i].total!) / (rating.length * 5);
-                }
-                if(rating[i].rating == 4){
-                  fourStar = (rating[i].rating! * rating[i].total!) / (rating.length * 5);
-                }
-                if(rating[i].rating == 5){
-                  fiveStar = (rating[i].rating! * rating[i].total!) / (rating.length * 5);
-                }
-              }
-            }
-
-            return review.productReviewModel == null  ? const Center(child: CircularProgressIndicator()) : NotificationListener<ScrollNotification>(
-              onNotification: (scrollNotification) {
-                if (scrollNotification is ScrollStartNotification) {
-                  _onStartScroll(scrollNotification.metrics);
-                } else if (scrollNotification is ScrollUpdateNotification) {
-                  _onUpdateScroll(scrollNotification.metrics);
-                } else if (scrollNotification is ScrollEndNotification) {
-                  _onEndScroll(scrollNotification.metrics);
-                }
-                return false;
-              },
-              child: SingleChildScrollView(
-                controller: scrollController,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeSmall),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-
-                      Container(
-                        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).primaryColor.withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Theme.of(context).primaryColor.withValues(alpha: 0.02),
-                              spreadRadius: 1, blurRadius: 5, offset: const Offset(0, 2)
-                            )
-                          ]
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).cardColor,
-                                borderRadius: BorderRadius.circular(Dimensions.radiusDefault)
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical:  Dimensions.paddingSizeDefault, horizontal: Dimensions.paddingSizeSmall),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    (review.productReviewModel?.averageRating ?? review.productReviewModel?.averageRating.toString()) ?? '',
-                                    style: robotoBold.copyWith(
-                                      color: Theme.of(context).primaryColor,
-                                      fontSize: 25
-                                    )
-                                  ),
-
-                                  RatingBarIndicatorWidget(
-                                    rating: review.productReviewModel?.averageRating != null? double.parse(review.productReviewModel!.averageRating.toString()) : 0,
-                                    itemBuilder: (context, index) => Icon(
-                                      Icons.star_rate_rounded,
-                                      color: Theme.of(context).colorScheme.secondary
-                                    ),
-                                    itemCount: 5,
-                                    itemSize: 16,
-                                    unratedColor: Theme.of(context).hintColor.withValues(alpha: 0.3),
-                                    direction: Axis.horizontal,
-                                  ),
-                                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                                  Text(
-                                    "${review.productReviewModel?.totalSize} ${getTranslated('reviews', context)}",
-                                    style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-
-
-                            Expanded(
-                              flex: 7,
-                              child: Padding(
-                                padding: const EdgeInsetsDirectional.only(start: Dimensions.paddingSizeDefault),
-                                child: Column(
-                                  children: [
-                                    _progressBar(title: 'excellent', percent: fiveStar),
-                                    _progressBar(title: 'good', percent: fourStar),
-                                    _progressBar(title: 'average', percent: threeStar),
-                                    _progressBar(title: 'below_average', percent: twoStar),
-                                    _progressBar(title: 'poor', percent: oneStar),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                      if(review.productReviewModel != null && (review.productReviewModel?.totalSize ?? 0) > 0)...[
-                        Text(
-                          getTranslated('review_list', context)!,
-                          style: robotoBold.copyWith(
-                              fontSize: Dimensions.fontSizeLarge,
-                              color: Theme.of(context).textTheme.bodyLarge?.color
-                          ),
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                        PaginatedListViewWidget(
-                          reverse: false,
-                          scrollController: scrollController,
-                          totalSize: review.productReviewModel!.totalSize,
-                          offset: review.productReviewModel != null ? int.parse(review.productReviewModel!.offset!) : null,
-                          onPaginate: (int? offset) async {
-                            await review.getProductWiseReviewList(context, offset!, widget.productModel!.id);
-                          },
-                          itemView: ListView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: review.productReviewList.length,
-                            itemBuilder: (context, index){
-                              return ProductReviewItemWidget(
-                                reviewModel: review.productReviewList[index],
-                                index: index,
-                                productId: widget.productModel!.id!
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-
-                      if(review.productReviewModel == null || (review.productReviewModel?.totalSize ?? 0) == 0)
-                      NoDataScreen(
-                        title:  getTranslated('no_reviews_found', context),
-                      )
-                    ],
-                  ),
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    AuraCountWidget(average.toStringAsFixed(1), size: 58),
+                    const SizedBox(height: 6),
+                    AuraStarsWidget(rating: average, size: 16),
+                    const SizedBox(height: 8),
+                    Text(Counted.reviews.inWords(context, reviews.totalSize!),
+                        style: AuraType.note
+                            .copyWith(color: palette.secondText)),
+                  ],
                 ),
               ),
-            );
-          }
+              const SizedBox(width: 12),
+              for (int stars = 5; stars >= 1; stars--)
+                _Arch(
+                  stars: stars,
+                  name: getTranslated(_names[stars], context)!,
+                  count: counts[stars] ?? 0,
+                  share: shares[stars] ?? 0,
+                ),
+            ],
+          );
+        },
       ),
     );
   }
+}
 
-  Widget _progressBar({required String title, required double percent, Color? colr}) {
-    int percentageValue = (percent * 100).round();
+class _Arch extends StatelessWidget {
+  const _Arch({
+    required this.stars,
+    required this.name,
+    required this.count,
+    required this.share,
+  });
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 80,
-            child: Text(
-              getTranslated(title, context)!,
-              style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.headlineLarge?.color),
-            ),
-          ),
+  final int stars;
+  final String name;
+  final int count;
+  final double share;
 
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-              child: LinearProgressIndicator(
-                minHeight: 6,
-                value: percent,
-                valueColor: AlwaysStoppedAnimation<Color>(colr ?? Theme.of(context).primaryColor),
-                backgroundColor: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+  static const double _height = 84;
+  static const double _width = 28;
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return Semantics(
+      label: '$name: $count',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(start: 7),
+        child: Column(children: <Widget>[
+          Text('$count',
+              style: AuraType.figure(15,
+                  weight: 600,
+                  color: count == 0 ? palette.mutedText : palette.text)),
+          const SizedBox(height: 5),
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(_width / 2), bottom: Radius.circular(6)),
+            child: ColoredBox(
+              color: palette.strongFill,
+              child: SizedBox(
+                width: _width,
+                height: _height,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0, end: share),
+                  duration: AuraMotion.isReducedByDevice(context)
+                      ? Duration.zero
+                      : AuraMotion.grow,
+                  curve: AuraMotion.open,
+                  builder: (_, double filled, __) => Align(
+                    alignment: Alignment.bottomCenter,
+                    child: SizedBox(
+                      height: _height * filled,
+                      width: _width,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: <Color>[
+                              palette.accentBright,
+                              palette.accent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-
-          const SizedBox(width: Dimensions.paddingSizeSmall),
-
-          SizedBox(
-            width: 30,
-            child: Text(
-              '$percentageValue%',
-              style: robotoRegular.copyWith(
-                fontSize: Dimensions.fontSizeSmall,
-                color: Theme.of(context).textTheme.headlineLarge?.color
-              ),
-              textAlign: TextAlign.end,
-            ),
-          ),
-        ],
+          const SizedBox(height: 6),
+          Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+            Text('$stars',
+                style: AuraType.figure(13,
+                    weight: 600, color: palette.secondText)),
+            Icon(Icons.star_rounded, size: 13, color: palette.accent),
+          ]),
+        ]),
       ),
     );
   }

@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:syriacosmeticsmanger/features/order_details/controllers/order_details_controller.dart';
 import 'package:syriacosmeticsmanger/features/order_details/domain/models/order_breakdown_model.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
+import 'package:syriacosmeticsmanger/theme/aura_motion.dart';
 
-/// How long the seller has to get this order moving.
+/// How long the seller has to get this order moving, as sand that runs out along a line.
 ///
 /// The number comes from the marketplace's SLA policy, so it is the same clock
 /// the seller is judged by rather than a second, kinder one. It disappears once
@@ -19,51 +19,138 @@ class OrderSlaCountdownWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<OrderDetailsController>(
-      builder: (context, orderDetails, _) {
-        final OrderSlaModel? sla = orderDetails.breakdown?.sla;
-        if (sla == null || sla.hoursLeft == null) return const SizedBox();
+    final OrderSlaModel? sla =
+        context.watch<OrderDetailsController>().breakdown?.sla;
+    if (sla?.hoursLeft == null) return const SizedBox.shrink();
 
-        final bool isLate = sla.isLate;
-        final double hours = sla.hoursLeft!.abs();
-        final Color color = isLate
-            ? Theme.of(context).colorScheme.error
-            : (hours <= 6 ? Colors.deepOrange.shade600 : Theme.of(context).primaryColor);
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: _TimeLeft(sla: sla!),
+    );
+  }
+}
 
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: .08),
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            border: Border.all(color: color.withValues(alpha: .3)),
-          ),
-          child: Row(children: [
-            Icon(isLate ? Icons.warning_amber_rounded : Icons.schedule, size: 18, color: color),
-            const SizedBox(width: Dimensions.paddingSizeSmall),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(
-                  isLate
-                      ? '${getTranslated('order_is_late_by', context) ?? ''} ${_hours(hours)} ${getTranslated('hours', context) ?? ''}'
-                      : '${_hours(hours)} ${getTranslated('hours_left_to_process', context) ?? ''}',
-                  style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: color),
-                ),
-                if (sla.deadline != null)
-                  Text(
-                    '${getTranslated('due', context) ?? ''} ${DateConverter.isoStringToLocalDateAndTime(sla.deadline!)}',
-                    style: robotoRegular.copyWith(
-                        fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor),
-                  ),
+class _TimeLeft extends StatelessWidget {
+  const _TimeLeft({required this.sla});
+
+  final OrderSlaModel sla;
+
+  static const double _soon = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+    final double hours = sla.hoursLeft!.abs();
+    final Color color =
+        sla.isLate || hours <= _soon ? palette.warning : palette.text;
+    final String deadline = sla.deadline == null
+        ? ''
+        : DayNames.dayAndHour(context, sla.deadline);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(children: <Widget>[
+          Icon(sla.isLate ? Icons.warning_amber_rounded : Icons.hourglass_empty_rounded,
+              size: 20, color: color),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text.rich(
+              TextSpan(children: <InlineSpan>[
+                if (sla.isLate)
+                  TextSpan(
+                      text: '${getTranslated('order_is_late_by', context)} '),
+                TextSpan(
+                    text: _hours(hours),
+                    style: AuraType.figure(22, color: color)),
+                TextSpan(
+                    text: sla.isLate
+                        ? ' ${getTranslated('hours', context)}'
+                        : ' ${getTranslated('hours_left_to_process', context)}'),
               ]),
+              style: AuraType.label.copyWith(color: color),
             ),
-          ]),
-        );
-      },
+          ),
+        ]),
+        const SizedBox(height: 8),
+        _Sand(part: _partLeft, color: palette.accent),
+        if (deadline.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 7),
+            child: Text('${getTranslated('due', context)} $deadline',
+                style: AuraType.small.copyWith(
+                    fontWeight: FontWeight.w500, color: palette.secondText)),
+          ),
+      ],
     );
   }
 
+  /// Of the time the shop was given. All of it has run through once the order is late.
+  double get _partLeft => sla.isLate || (sla.windowHours ?? 0) == 0
+      ? 0
+      : (sla.hoursLeft! / sla.windowHours!).clamp(0, 1);
+
   /// One decimal under ten hours, none above: "1.5 hours" is useful, "19.4" is
   /// false precision on a window measured in days.
-  String _hours(double hours) => hours < 10 ? hours.toStringAsFixed(1) : hours.toStringAsFixed(0);
+  String _hours(double hours) =>
+      hours < 10 ? hours.toStringAsFixed(1) : hours.toStringAsFixed(0);
+}
+
+/// What is left of the time lies heaped at the beginning of the line; what has run through is a thread.
+class _Sand extends StatelessWidget {
+  const _Sand({required this.part, required this.color});
+
+  final double part;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 1, end: part),
+        duration: AuraMotion.of(context).duration * 2,
+        curve: AuraMotion.travel,
+        builder: (BuildContext context, double left, _) => CustomPaint(
+          size: const Size(double.infinity, 8),
+          painter: _SandPainter(
+            left: left,
+            color: color,
+            isRtl: Directionality.of(context) == TextDirection.rtl,
+          ),
+        ),
+      );
+}
+
+class _SandPainter extends CustomPainter {
+  const _SandPainter(
+      {required this.left, required this.color, required this.isRtl});
+
+  final double left;
+  final Color color;
+  final bool isRtl;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double y = size.height / 2;
+    final double end = size.width * left;
+    double x(double along) => isRtl ? size.width - along : along;
+
+    canvas.drawLine(
+        Offset(x(0), y),
+        Offset(x(size.width), y),
+        Paint()
+          ..strokeWidth = 1.5
+          ..strokeCap = StrokeCap.round
+          ..color = color.withValues(alpha: .35));
+    if (end < size.height) return;
+    canvas.drawLine(
+        Offset(x(size.height / 2), y),
+        Offset(x(end - size.height / 2), y),
+        Paint()
+          ..strokeWidth = size.height
+          ..strokeCap = StrokeCap.round
+          ..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_SandPainter old) =>
+      old.left != left || old.color != color || old.isRtl != isRtl;
 }

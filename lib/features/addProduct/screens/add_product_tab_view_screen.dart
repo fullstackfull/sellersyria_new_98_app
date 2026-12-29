@@ -1,174 +1,150 @@
 import 'package:flutter/material.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/ask_before_leaving_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
-import 'package:syriacosmeticsmanger/features/addProduct/domain/models/add_product_model.dart';
-import 'package:syriacosmeticsmanger/features/addProduct/domain/models/edt_product_model.dart';
-import 'package:syriacosmeticsmanger/features/addProduct/domain/models/product_general_info_data_model.dart';
-import 'package:syriacosmeticsmanger/features/addProduct/screens/add_product_next_screen.dart';
-import 'package:syriacosmeticsmanger/features/addProduct/screens/add_product_screen.dart';
-import 'package:syriacosmeticsmanger/features/addProduct/screens/add_product_seo_screen.dart';
-import 'package:syriacosmeticsmanger/features/addProduct/widgets/add_product_tabbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
+import 'package:syriacosmeticsmanger/features/addProduct/controllers/product_draft.dart';
+import 'package:syriacosmeticsmanger/features/addProduct/widgets/product_chapter_row_widget.dart';
+import 'package:syriacosmeticsmanger/features/addProduct/widgets/product_chapters.dart';
+import 'package:syriacosmeticsmanger/features/addProduct/widgets/product_so_far_widget.dart';
 import 'package:syriacosmeticsmanger/features/ai/widgets/genertate_count_widget.dart';
+import 'package:syriacosmeticsmanger/features/ai/widgets/helper_invitation_widget.dart';
 import 'package:syriacosmeticsmanger/features/product/domain/models/product_model.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// The bench a product is made on: over it the product as customers will see it, under it the five chapters of its form,
+/// each with what stands in it. A chapter can be left and come back to; the product is sent from here.
 class AddProductTabView extends StatefulWidget {
+  const AddProductTabView({super.key, this.product, this.fromHome = false});
+
+  /// The product that is edited, or nothing for a new one.
   final Product? product;
-  final AddProductModel? addProduct;
-  final EditProductModel? editProduct;
   final bool fromHome;
-  const AddProductTabView({super.key, this.product, this.addProduct, this.editProduct, required this.fromHome});
 
   @override
   State<AddProductTabView> createState() => _AddProductTabViewState();
 }
 
-class _AddProductTabViewState extends State<AddProductTabView>  with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-  final GlobalKey<AddProductScreenState> _firstTabKey = GlobalKey<AddProductScreenState>();
-  final GlobalKey<AddProductNextScreenState> _secondTabKey = GlobalKey<AddProductNextScreenState>();
-
-  ProductGeneralInfoData? productGeneralInfoData;
-  ProductCombinedData? productCombinedData;
-
-
-
+class _AddProductTabViewState extends State<AddProductTabView> {
+  late final ProductDraft _draft;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
-
-    _tabController.addListener(() {
-      if (!_tabController.indexIsChanging && _tabController.index > 0) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _fetchDataFromFirstTab();
-          _fetchDataFromSecondTab();
-        });
-      }
-    });
-  }
-
-
-  void _fetchDataFromFirstTab() {
-    ProductGeneralInfoData? latestData = _firstTabKey.currentState?.getCurrentFormData();
-    setState(() {
-      productGeneralInfoData = latestData;
-    });
-
-    debugPrint("---->>$productCombinedData");
-    debugPrint("---->>${productCombinedData?.title}");
-    debugPrint("---->>${productCombinedData?.description}");
-  }
-
-  void _fetchDataFromSecondTab() {
-    ProductCombinedData? data = _secondTabKey.currentState?.getCurrentFormData();
-    setState(() {
-      productCombinedData = data;
-    });
-  }
-
-  void _navigateToTab(int index) {
-    if(index ==1 ) {
-      _fetchDataFromFirstTab();
-    }
-
-    _tabController.animateTo(index);
+    _draft = ProductDraft.of(context, original: widget.product);
+    _draft.load(context);
   }
 
   @override
-  Widget build(BuildContext context) {
-    final locale = Localizations.localeOf(context);
+  void dispose() {
+    _draft.dispose();
+    super.dispose();
+  }
 
-    debugPrint("Current Locale: ${locale.languageCode}");
+  void _open(ProductChapter chapter) {
+    final Widget page = chapter.page(_draft);
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+  }
 
-    final List<Tab> productTabs = [
-      Tab(
-        text: getTranslated('general_info', context),
-      ),
-      Tab(
-        text: getTranslated('variations', context),
-      ),
-      Tab(
-        text: getTranslated('seo', context),
-      ),
-    ];
-    debugPrint("general_info => ${getTranslated('general_info', context)}");
-    debugPrint("variations => ${getTranslated('variations', context)}");
-    debugPrint("seo => ${getTranslated('seo', context)}");
-    return DefaultTabController(
-      length: productTabs.length,
-      child: Scaffold(
-        appBar: CustomAppBarWidget(
-          centerTitle: false,
-          title: widget.product != null ? getTranslated('update_product', context) : getTranslated('add_product', context),
-          widget: const GeneratesLeftCount(),
-          isFilter: true,
-          isAction: true,
-          onBackPressed: () {
-            Navigator.of(context).pop();
-          },
-        ),
-        body: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
-              height: 60,
-              child: AddProductTitleBar(
-                tabController: _tabController,
-                tabs: productTabs,
-              ),
+  /// To the first chapter that is not done; once all are, to the shop.
+  void _goOn() {
+    final ProductChapter? undone = _draft.firstUndone;
+    if (undone == null) {
+      _draft.send(context);
+    } else {
+      if (!_draft.isNew) _draft.tries(undone);
+      _open(undone);
+    }
+  }
+
+  String _wayOn(BuildContext context) {
+    if (!_draft.isNew) return getTranslated('save_changes', context)!;
+    final ProductChapter? undone = _draft.firstUndone;
+
+    return undone == null
+        ? getTranslated('save_the_product', context)!
+        : '${getTranslated('next', context)}: ${undone.titleIn(context, _draft)}';
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _draft,
+        builder: (BuildContext context, _) => AskBeforeLeavingWidget(
+          isChanged: _draft.isSending || _draft.isChanged,
+          child: Scaffold(
+            appBar: CustomAppBarWidget(
+              title: getTranslated(
+                  _draft.isNew ? 'add_product' : 'update_product', context),
+              centerTitle: false,
+              isAction: true,
+              isFilter: true,
+              widget: const GeneratesLeftCount(),
+              onBackPressed: () => Navigator.of(context).maybePop(),
             ),
+            body: _draft.isReading || _draft.whyNotRead != null
+                ? AuraUnreadWidget(
+                    why: _draft.whyNotRead,
+                    again: () => _draft.load(context),
+                    waiting: const SingleChildScrollView(
+                      child: Column(children: <Widget>[
+                        AuraBonesWidget(
+                            of: AuraBones.stage, height: 236, count: 1),
+                        AuraBonesWidget(of: AuraBones.row, count: 5),
+                      ]),
+                    ),
+                  )
+                : _bench(context),
+          ),
+        ),
+      );
 
-            Flexible(
-              child: TabBarView(
-                controller: _tabController,
-                children: <Widget>[
-                  AddProductScreen(product: widget.product, addProduct: widget.addProduct, fromHome: widget.fromHome, onTabChanged: _navigateToTab, key: _firstTabKey),
-
-                  AddProductNextScreen(
-                    key: _secondTabKey,
-                    categoryId: productGeneralInfoData?.categoryId,
-                    subCategoryId:  productGeneralInfoData?.subCategoryId,
-                    subSubCategoryId: productGeneralInfoData?.subSubCategoryId,
-                    brandId: productGeneralInfoData?.brandId,
-                    unit: productGeneralInfoData?.unit,
-                    product: widget.product,
-                    addProduct: productGeneralInfoData?.addProduct,
-                    title: productGeneralInfoData?.title,
-                    description: productGeneralInfoData?.description,
-                    onTabChanged: _navigateToTab,
-                  ),
-
-                  AddProductSeoScreen(
-                    unitPrice: productCombinedData?.unitPrice,
-                    tax: productCombinedData?.tax,
-                    unit: productCombinedData?.unit,
-                    categoryId: productCombinedData?.categoryId,
-                    subCategoryId: productCombinedData?.subCategoryId,
-                    subSubCategoryId: productCombinedData?.subSubCategoryId,
-                    brandyId: productCombinedData?.brandId,
-                    discount: productCombinedData?.discount,
-                    currentStock: productCombinedData?.currentStock,
-                    minimumOrderQuantity: productCombinedData?.minimumOrderQuantity,
-                    shippingCost: productCombinedData?.shippingCost,
-                    product: widget.product,
-                    addProduct: productCombinedData?.addProduct,
-                    title: productCombinedData?.title,
-                    description: productCombinedData?.description,
-                    onTabChanged: _navigateToTab,
-                  ),
-                ],
+  Widget _bench(BuildContext context) => Column(children: <Widget>[
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.only(top: 6, bottom: 24),
+            children: <Widget>[
+              ProductSoFarWidget(
+                  draft: _draft,
+                  onPictures: () => _open(ProductChapter.pictures)),
+              if (_draft.isNew)
+                HelperInvitationWidget(draft: _draft),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 26, 16, 0),
+                child: Column(children: <Widget>[
+                  for (final ProductChapter chapter in ProductChapter.values)
+                    ProductChapterRowWidget(
+                      draft: _draft,
+                      chapter: chapter,
+                      onOpen: () => _open(chapter),
+                    ),
+                ]),
               ),
-            )
-
+            ],
+          ),
+        ),
+        AuraBottomBarWidget(
+          above: _draft.isSending && _draft.toSend > 0
+              ? _onItsWay(context)
+              : null,
+          children: <Widget>[
+            AuraBusyButtonWidget(
+              text: _wayOn(context),
+              isBusy: _draft.isSending,
+              onPressed: _goOn,
+            ),
           ],
         ),
+      ]);
 
-
-
-
-      ),
-    );
-  }
+  Widget _onItsWay(BuildContext context) => Semantics(
+        liveRegion: true,
+        child: Text(
+          '${getTranslated('files_sent', context)}: ${_draft.sent} / ${_draft.toSend}',
+          textAlign: TextAlign.center,
+          style: AuraType.note
+              .copyWith(color: AuraPalette.of(context).secondText),
+        ),
+      );
 }

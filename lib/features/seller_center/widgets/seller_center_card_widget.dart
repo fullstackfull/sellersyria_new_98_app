@@ -1,170 +1,227 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_card_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_figure_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_press_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_section_widget.dart';
+import 'package:syriacosmeticsmanger/data/model/currency_figures.dart';
+import 'package:syriacosmeticsmanger/features/order/controllers/order_controller.dart';
+import 'package:syriacosmeticsmanger/features/restock/screens/restock_list_screen.dart';
 import 'package:syriacosmeticsmanger/features/seller_center/controllers/seller_center_controller.dart';
 import 'package:syriacosmeticsmanger/features/seller_center/domain/models/analytics_models.dart';
 import 'package:syriacosmeticsmanger/features/seller_center/domain/models/seller_center_models.dart';
 import 'package:syriacosmeticsmanger/features/seller_center/screens/scorecard_screen.dart';
 import 'package:syriacosmeticsmanger/features/seller_center/widgets/tier_badge_widget.dart';
+import 'package:syriacosmeticsmanger/features/shop/controllers/shop_controller.dart';
+import 'package:syriacosmeticsmanger/helper/counted.dart';
 import 'package:syriacosmeticsmanger/helper/price_converter.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-/// The seller-center summary on the home tab: health tier, verification
-/// standing, withdrawable ledger balance and open SLA breaches — one glance,
-/// tap for the full scorecard.
+/// Where the shop stands with the marketplace: what may be withdrawn, how it does, whether it is
+/// verified and which limits it has passed; one touch opens the full scorecard. The new orders and what
+/// customers wait for stand under it.
 class SellerCenterCardWidget extends StatelessWidget {
-  const SellerCenterCardWidget({super.key});
+  const SellerCenterCardWidget({super.key, this.onOpenOrders});
+
+  /// Goes to the orders once the new ones are asked for.
+  final VoidCallback? onOpenOrders;
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<SellerCenterController>(
-      builder: (context, sellerCenter, _) {
-        final SellerCenterOverviewModel? overview = sellerCenter.overview;
-        if (overview == null) {
-          return const SizedBox();
-        }
+    final SellerCenterController sellerCenter =
+        context.watch<SellerCenterController>();
+    final SellerCenterOverviewModel? overview = sellerCenter.overview;
+    if (overview == null) return const SizedBox();
 
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-          child: Material(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ScorecardScreen())),
-              child: Container(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                  border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha: .08)),
-                  boxShadow: [
-                    BoxShadow(color: Theme.of(context).primaryColor.withValues(alpha: .05),
-                        spreadRadius: -3, blurRadius: 12, offset: Offset.fromDirection(0, 6)),
-                  ],
-                ),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Text(getTranslated('seller_center', context)!,
-                      style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge,
-                          color: Theme.of(context).textTheme.bodyLarge?.color),
-                    ),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-                    TierBadgeWidget(tier: overview.performance?.tier ?? 'new'),
-                    const Spacer(),
-                    Icon(Icons.arrow_forward_ios_rounded, size: Dimensions.fontSizeDefault,
-                        color: Theme.of(context).hintColor),
-                  ]),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
+    final SellerActivitiesModel? activities = sellerCenter.activities;
+    final int newOrders = activities?.newOrderCount ?? 0;
+    final int awaited = activities?.restockProductCount ?? 0;
 
-                  Row(children: [
-                    _OverviewStatWidget(
-                      title: 'verification',
-                      value: getTranslated(overview.verificationStatus ?? 'unverified', context) ?? '',
-                      color: _verificationColor(context, overview.verificationStatus),
-                    ),
-                    _OverviewStatWidget(
-                      title: 'withdrawable_balance',
-                      value: PriceConverter.convertPrice(context, overview.finance?.withdrawable ?? 0),
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
-                    ),
-                    _OverviewStatWidget(
-                      title: 'open_sla_breaches',
-                      value: '${overview.openSlaBreachCount}',
-                      color: overview.openSlaBreachCount > 0
-                          ? Theme.of(context).colorScheme.error
-                          : Theme.of(context).colorScheme.onTertiaryContainer,
-                    ),
-                  ]),
-
-                  // Only surfaces when something is actually waiting, so the card
-                  // stays quiet on a day with nothing to do.
-                  if (sellerCenter.activities?.hasAny ?? false) ...[
-                    const SizedBox(height: Dimensions.paddingSizeDefault),
-                    _ActivitiesStripWidget(activities: sellerCenter.activities!),
-                  ],
-                ]),
-              ),
+    return Column(children: <Widget>[
+      AuraSectionTitleWidget(
+          title: getTranslated('seller_center', context)!,
+          trailing: TierBadgeWidget(tier: overview.performance?.tier ?? 'new')),
+      AuraCardWidget(
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        padding: EdgeInsets.zero,
+        child: Column(children: <Widget>[
+          _Standing(overview: overview),
+          if (newOrders > 0) ...<Widget>[
+            const Divider(height: 1, indent: 18, endIndent: 18),
+            _Waiting(
+              count: newOrders,
+              label: getTranslated('new_orders_waiting', context),
+              onTap: onOpenOrders == null
+                  ? null
+                  : () {
+                      context.read<OrderController>().setIndex(context, 1);
+                      onOpenOrders!();
+                    },
             ),
-          ),
-        );
-      },
-    );
-  }
-
-  Color? _verificationColor(BuildContext context, String? status) {
-    switch (status) {
-      case 'verified':
-      case 'not_required':
-        return Theme.of(context).colorScheme.onTertiaryContainer;
-      case 'pending':
-        return Theme.of(context).colorScheme.tertiary;
-      case 'rejected':
-        return Theme.of(context).colorScheme.error;
-      default:
-        return Theme.of(context).hintColor;
-    }
+          ],
+          if (awaited > 0) ...<Widget>[
+            const Divider(height: 1, indent: 18, endIndent: 18),
+            _Waiting(
+              count: awaited,
+              label: getTranslated('products_await_restock', context),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const RestockListScreen())),
+            ),
+          ],
+        ]),
+      ),
+    ]);
   }
 }
 
-class _ActivitiesStripWidget extends StatelessWidget {
-  final SellerActivitiesModel activities;
-  const _ActivitiesStripWidget({required this.activities});
+class _Standing extends StatelessWidget {
+  const _Standing({required this.overview});
+
+  final SellerCenterOverviewModel overview;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.tertiary.withValues(alpha: .08),
-        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-      ),
-      child: Row(children: [
-        Icon(Icons.notifications_active_outlined,
-            size: Dimensions.iconSizeSmall, color: Theme.of(context).colorScheme.tertiary),
-        const SizedBox(width: Dimensions.paddingSizeSmall),
-        Expanded(
-          child: Text(_summary(context),
-              maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: robotoRegular.copyWith(
-                  fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).colorScheme.tertiary)),
+    final AuraPalette palette = AuraPalette.of(context);
+    final String? shop = context.select<ShopController, String?>(
+        (ShopController shops) => shops.shopModel?.name);
+    final List<String> balances = _balances(context);
+
+    return AuraPressWidget(
+      onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const ScorecardScreen())),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(children: <Widget>[
+              Expanded(
+                child: Text(shop ?? getTranslated('seller_center', context)!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AuraType.label.copyWith(color: palette.text)),
+              ),
+              const SizedBox(width: 12),
+              Icon(Icons.chevron_right_rounded,
+                  size: 20, color: palette.mutedText),
+            ]),
+            if (balances.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 14),
+              for (final String balance in balances)
+                AuraFigureText(balance,
+                    size: 28, color: palette.text, markColor: palette.warning),
+              const SizedBox(height: 2),
+              Text(getTranslated('withdrawable_balance', context)!,
+                  style: AuraType.note.copyWith(color: palette.mutedText)),
+            ],
+            const SizedBox(height: 16),
+            Row(children: <Widget>[
+              _Fact(
+                title: 'verification',
+                value: getTranslated(
+                        overview.verificationStatus ?? 'unverified', context) ??
+                    '',
+                color: _verificationColor(palette, overview.verificationStatus),
+              ),
+              _Fact(
+                title: 'open_sla_breaches',
+                value: '${overview.openSlaBreachCount}',
+                color: overview.openSlaBreachCount > 0
+                    ? palette.warning
+                    : palette.success,
+              ),
+            ]),
+          ],
         ),
-      ]),
+      ),
     );
   }
 
-  String _summary(BuildContext context) {
-    final List<String> parts = [];
-    if (activities.newOrderCount > 0) {
-      parts.add('${activities.newOrderCount} ${getTranslated('new_orders_waiting', context)}');
+  /// The one figure, or each currency's own where the server refuses to add two (K-04.2). None is made
+  /// up: a refusal is never drawn as 0.00, which is a figure a seller acts on.
+  List<String> _balances(BuildContext context) {
+    final SellerFinanceModel? finance = overview.finance;
+    if (finance?.withdrawable != null) {
+      return <String>[
+        PriceConverter.convertPrice(context, finance!.withdrawable),
+      ];
     }
-    if (activities.restockProductCount > 0) {
-      parts.add('${activities.restockProductCount} ${getTranslated('products_await_restock', context)}');
-    }
-    return parts.join('  •  ');
+    return <String>[
+      for (final CurrencyFiguresModel held
+          in finance?.balancesByCurrency ?? const <CurrencyFiguresModel>[])
+        if (held['withdrawable'] != null)
+          PriceConverter.amountOfBalance(
+              context, held['withdrawable']!, <String>[held.currencyCode]),
+    ];
   }
+
+  Color _verificationColor(AuraPalette palette, String? status) =>
+      switch (status) {
+        'verified' || 'not_required' => palette.success,
+        'pending' => palette.warning,
+        'rejected' => palette.error,
+        _ => palette.text,
+      };
 }
 
-class _OverviewStatWidget extends StatelessWidget {
+class _Fact extends StatelessWidget {
+  const _Fact({required this.title, required this.value, required this.color});
+
   final String title;
   final String value;
-  final Color? color;
-  const _OverviewStatWidget({required this.title, required this.value, this.color});
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: MergeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              AuraFigureText(value, size: 17, weight: 500, color: color),
+              const SizedBox(height: 2),
+              Text(getTranslated(title, context)!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AuraType.note.copyWith(
+                      color: AuraPalette.of(context).mutedText)),
+            ],
+          ),
+        ),
+      );
+}
+
+/// New orders, or what customers wait for to come back in stock.
+class _Waiting extends StatelessWidget {
+  const _Waiting(
+      {required this.count, required this.label, required this.onTap});
+
+  final int count;
+  final String? label;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(getTranslated(title, context)!,
-          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor),
-          maxLines: 1, overflow: TextOverflow.ellipsis,
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return MergeSemantics(
+      child: AuraPressWidget(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          child: Row(children: <Widget>[
+            AuraFigureText(count.grouped, size: 22, color: palette.warning),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(label ?? '',
+                  style: AuraType.label.copyWith(color: palette.text)),
+            ),
+            if (onTap != null)
+              Icon(Icons.chevron_right_rounded,
+                  size: 20, color: palette.mutedText),
+          ]),
         ),
-        const SizedBox(height: 2),
-        Text(value,
-          style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: color),
-          maxLines: 1, overflow: TextOverflow.ellipsis,
-        ),
-      ]),
+      ),
     );
   }
 }

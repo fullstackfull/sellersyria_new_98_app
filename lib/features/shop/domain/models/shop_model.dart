@@ -3,6 +3,9 @@ import 'package:syriacosmeticsmanger/data/model/image_full_url.dart';
 class ShopModel {
   int? id;
   String? name;
+
+  /// The name the shop has in the address of its page on the website.
+  String? slug;
   String? address;
   String? contact;
   String? image;
@@ -31,6 +34,12 @@ class ShopModel {
   int? totalProducts;
   int? reorderLevel;
   Map<String, dynamic>? setupGuideApp;
+
+  /// The steps of setting the shop up, by the names the server gives them, that are still to be done.
+  List<String> get setupStepsLeft => [
+    for (final MapEntry<String, dynamic> step in (setupGuideApp ?? const {}).entries)
+      if (step.value != 1) step.key,
+  ];
 
   ShopModel(
       {this.id,
@@ -68,6 +77,7 @@ class ShopModel {
   ShopModel.fromJson(Map<String, dynamic> json) {
     id = json['id'];
     name = json['name'];
+    slug = json['slug'];
     address = json['address'];
     contact = json['contact'];
     image = json['image'];

@@ -1,294 +1,150 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_choices_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
 import 'package:syriacosmeticsmanger/features/security/controllers/security_controller.dart';
-import 'package:syriacosmeticsmanger/features/security/widgets/security_widgets.dart';
+import 'package:syriacosmeticsmanger/features/security/widgets/connections_of_the_shop_widget.dart';
+import 'package:syriacosmeticsmanger/features/security/widgets/fresh_credential_widget.dart';
+import 'package:syriacosmeticsmanger/features/security/widgets/key_sheet.dart';
+import 'package:syriacosmeticsmanger/features/security/widgets/log_of_the_shop_widget.dart';
+import 'package:syriacosmeticsmanger/features/security/widgets/people_of_the_shop_widget.dart';
+import 'package:syriacosmeticsmanger/features/security/widgets/person_sheet.dart';
+import 'package:syriacosmeticsmanger/features/security/widgets/role_sheet.dart';
+import 'package:syriacosmeticsmanger/features/security/widgets/roles_of_the_shop_widget.dart';
+import 'package:syriacosmeticsmanger/features/security/widgets/system_sheet.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
 
-/// Who can act as this shop, and what they have done with it.
-///
-/// Four tabs rather than four screens, because they are one question seen from
-/// four sides: the people, the authorities those people hold, the keys standing
-/// in for systems rather than people, and the record of what all of them did.
+/// Who can act as this shop, and what they have done with it: the people, the rings of rights they hold,
+/// the keys of other systems, and the record of what all of them did.
 class SecurityScreen extends StatefulWidget {
-  const SecurityScreen({super.key});
+  const SecurityScreen({super.key, this.part = 'people'});
+
+  /// The part it opens on: people, roles, keys or log.
+  final String part;
 
   @override
   State<SecurityScreen> createState() => _SecurityScreenState();
 }
 
-class _SecurityScreenState extends State<SecurityScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 4, vsync: this);
+class _SecurityScreenState extends State<SecurityScreen> {
+  late String _part = widget.part;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => Provider.of<SecurityController>(context, listen: false).load(),
-    );
-  }
-
-  @override
-  void dispose() {
-    _tabs.dispose();
-    super.dispose();
+        (_) => context.read<SecurityController>().load());
   }
 
   @override
   Widget build(BuildContext context) {
+    final SecurityController security = context.watch<SecurityController>();
+    final bool isWaiting = security.isLoading && security.access.isEmpty;
+    final String? refusal = security.refusalOf(_part);
+    // Shown the moment it is made and never again: nothing can read it a second time.
+    final String? credential = security.freshKey ?? security.freshSecret;
+
     return Scaffold(
-      appBar: CustomAppBarWidget(title: getTranslated('security_centre', context)),
-      body: Consumer<SecurityController>(
-        builder: (context, security, _) {
-          if (security.isLoading && security.access.isEmpty) {
-            return Center(
-              child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor)),
-            );
-          }
-
-          // Shown the moment a credential is created and never again, because
-          // there is no endpoint that returns it a second time.
-          final String? credential = security.freshKey ?? security.freshSecret;
-
-          return Column(children: [
-            if (credential != null)
-              FreshCredentialBanner(
-                credential: credential,
-                isKey: security.freshKey != null,
-                onCopy: () => Clipboard.setData(ClipboardData(text: credential)),
-                onDismiss: security.clearFreshCredentials,
-              ),
-            TabBar(
-              controller: _tabs,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              labelStyle: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall),
-              unselectedLabelStyle: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall),
-              tabs: [
-                Tab(text: getTranslated('people', context)),
-                Tab(text: getTranslated('roles', context)),
-                Tab(text: getTranslated('keys_and_webhooks', context)),
-                Tab(text: getTranslated('activity_log', context)),
-              ],
-            ),
-            Expanded(
-              child: TabBarView(controller: _tabs, children: [
-                _PeopleTab(security: security),
-                _RolesTab(security: security),
-                _IntegrationsTab(security: security),
-                _AuditTab(security: security),
-              ]),
-            ),
-          ]);
-        },
-      ),
-    );
-  }
-}
-
-class _PeopleTab extends StatelessWidget {
-  final SecurityController security;
-  const _PeopleTab({required this.security});
-
-  @override
-  Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: security.load,
-      color: Theme.of(context).cardColor,
-      backgroundColor: Theme.of(context).primaryColor,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-        children: [
-          SectionHeader(
-            title: getTranslated('who_can_act_as_this_shop', context),
-            subtitle: getTranslated('signed_in_means_a_live_session_right_now', context),
-            action: getTranslated('add_person', context),
-            onAction: () => showStaffSheet(context, security),
+      appBar:
+          CustomAppBarWidget(title: getTranslated('security_centre', context)),
+      bottomNavigationBar:
+          isWaiting || refusal != null ? null : _foot(context, security),
+      body: Column(children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: AuraChoicesWidget<String>(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            choices: <String, String>{
+              'people': getTranslated('people', context)!,
+              'roles': getTranslated('roles', context)!,
+              'keys': getTranslated('keys_and_webhooks', context)!,
+              'log': getTranslated('activity_log', context)!,
+            },
+            chosen: _part,
+            onChosen: (String part) => setState(() => _part = part),
           ),
-          ...security.access.map((holder) => AccessHolderTile(holder: holder)),
-          if (security.staff.isNotEmpty) ...[
-            const SizedBox(height: Dimensions.paddingSizeDefault),
-            SectionHeader(title: getTranslated('staff', context)),
-            ...security.staff.map((member) => StaffTile(
-                  member: member,
-                  onEdit: () => showStaffSheet(context, security, member: member),
-                  onSignOut: member.signedIn ? () => security.signOutStaff(member.id) : null,
-                  onDelete: () => confirmThen(
-                    context,
-                    getTranslated('remove_this_person_from_the_shop', context),
-                    () => security.deleteStaff(member.id),
-                  ),
-                )),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _RolesTab extends StatelessWidget {
-  final SecurityController security;
-  const _RolesTab({required this.security});
-
-  @override
-  Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: security.load,
-      color: Theme.of(context).cardColor,
-      backgroundColor: Theme.of(context).primaryColor,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-        children: [
-          SectionHeader(
-            title: getTranslated('roles', context),
-            subtitle: getTranslated('a_change_here_takes_effect_on_the_next_request', context),
-            action: getTranslated('add_role', context),
-            onAction: () => showRoleSheet(context, security),
-          ),
-          if (security.roles.isEmpty)
-            EmptyNote(text: getTranslated('no_roles_yet', context)),
-          ...security.roles.map((role) => RoleTile(
-                role: role,
-                onEdit: () => showRoleSheet(context, security, role: role),
-                onDelete: () => confirmThen(
-                  context,
-                  getTranslated('anybody_holding_this_role_keeps_their_account_and_loses_its_rights', context),
-                  () => security.deleteRole(role.id),
-                ),
-              )),
-        ],
-      ),
-    );
-  }
-}
-
-class _IntegrationsTab extends StatelessWidget {
-  final SecurityController security;
-  const _IntegrationsTab({required this.security});
-
-  @override
-  Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: security.load,
-      color: Theme.of(context).cardColor,
-      backgroundColor: Theme.of(context).primaryColor,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-        children: [
-          SectionHeader(
-            title: getTranslated('api_keys', context),
-            subtitle: getTranslated('a_key_is_shown_once_and_can_never_be_read_again', context),
-            action: getTranslated('issue_key', context),
-            onAction: () => showKeySheet(context, security),
-          ),
-          if (security.keys.isEmpty) EmptyNote(text: getTranslated('no_keys_yet', context)),
-          ...security.keys.map((key) => ApiKeyTile(
-                apiKey: key,
-                onRevoke: key.usable
-                    ? () => confirmThen(
-                          context,
-                          getTranslated('anything_using_this_key_stops_working_immediately', context),
-                          () => security.revokeKey(key.id),
-                        )
-                    : null,
-              )),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
-          SectionHeader(
-            title: getTranslated('webhooks', context),
-            subtitle: getTranslated('we_call_these_when_something_happens_in_your_shop', context),
-            action: getTranslated('add_endpoint', context),
-            onAction: () => showWebhookSheet(context, security),
-          ),
-          if (security.webhooks.isEmpty) EmptyNote(text: getTranslated('no_endpoints_yet', context)),
-          ...security.webhooks.map((webhook) => WebhookTile(
-                webhook: webhook,
-                onEdit: () => showWebhookSheet(context, security, webhook: webhook),
-                onTest: () => security.testWebhook(webhook.id, webhook.events.isEmpty ? '' : webhook.events.first),
-                onToggle: () => security.setWebhookStatus(webhook.id, webhook.isActive ? 'paused' : 'active'),
-                onDelete: () => confirmThen(
-                  context,
-                  getTranslated('the_record_of_what_was_sent_stays', context),
-                  () => security.deleteWebhook(webhook.id),
-                ),
-                onDeliveries: () => security.showDeliveriesFor(webhook.id),
-              )),
-          if (security.deliveries.isNotEmpty) ...[
-            const SizedBox(height: Dimensions.paddingSizeDefault),
-            SectionHeader(
-              title: getTranslated('recent_deliveries', context),
-              action: getTranslated('show_all', context),
-              onAction: () => security.showDeliveriesFor(null),
-            ),
-            ...security.deliveries.map((delivery) => DeliveryTile(delivery: delivery)),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _AuditTab extends StatelessWidget {
-  final SecurityController security;
-  const _AuditTab({required this.security});
-
-  /// The filters worth offering, which are the things a seller comes here
-  /// asking about: who changed the team, what the rules did, where the money
-  /// went.
-  static const Map<String, String> _filters = {
-    'all': '',
-    'team': 'seller.staff',
-    'rules': 'seller.automation',
-    'keys': 'seller.api_key',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(children: [
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-        child: Row(
-          children: _filters.entries.map((entry) {
-            final bool selected = (security.auditFilter ?? '') == entry.value;
-
-            return Padding(
-              padding: const EdgeInsets.only(right: Dimensions.paddingSizeExtraSmall),
-              child: ChoiceChip(
-                label: Text(getTranslated('audit_filter_${entry.key}', context) ?? entry.key),
-                selected: selected,
-                onSelected: (_) => security.filterAudit(entry.value.isEmpty ? null : entry.value),
-              ),
-            );
-          }).toList(),
         ),
-      ),
-      Expanded(
-        child: RefreshIndicator(
-          onRefresh: security.load,
-          color: Theme.of(context).cardColor,
-          backgroundColor: Theme.of(context).primaryColor,
-          child: security.audit.isEmpty
-              ? ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  children: [
-                    EmptyNote(text: getTranslated('nothing_recorded_yet', context)),
-                  ],
-                )
-              : ListView.builder(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                  itemCount: security.audit.length,
-                  itemBuilder: (context, index) => AuditTile(entry: security.audit[index]),
-                ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: security.load,
+            child: SingleChildScrollView(
+              key: ValueKey<String>(_part),
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (credential != null)
+                    FreshCredentialWidget(
+                      credential: credential,
+                      isKey: security.freshKey != null,
+                      onSaved: security.clearFreshCredentials,
+                    ),
+                  if (isWaiting)
+                    const _Waiting()
+                  else if (refusal != null)
+                    AuraUnreadWidget(why: refusal, again: security.load)
+                  else
+                    switch (_part) {
+                      'people' => PeopleOfTheShopWidget(security: security),
+                      'roles' => RolesOfTheShopWidget(security: security),
+                      'keys' => ConnectionsOfTheShopWidget(security: security),
+                      _ => LogOfTheShopWidget(security: security),
+                    },
+                ],
+              ),
+            ),
+          ),
         ),
-      ),
-    ]);
+      ]),
+    );
   }
+
+  Widget? _foot(BuildContext context, SecurityController security) =>
+      switch (_part) {
+        'people' => AuraBottomBarWidget(children: <Widget>[
+            AuraBusyButtonWidget(
+              text: getTranslated('add_person', context)!,
+              icon: Icons.person_add_alt_rounded,
+              onPressed: () => showStaffSheet(context, security),
+            ),
+          ]),
+        'roles' => AuraBottomBarWidget(children: <Widget>[
+            AuraBusyButtonWidget(
+              text: getTranslated('add_role', context)!,
+              icon: Icons.add_rounded,
+              onPressed: () => showRoleSheet(context, security),
+            ),
+          ]),
+        'keys' => AuraBottomBarWidget(isShareEven: true, children: <Widget>[
+            OutlinedButton(
+              onPressed: () => showWebhookSheet(context, security),
+              child: Text(getTranslated('add_endpoint', context)!,
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+            AuraBusyButtonWidget(
+              text: getTranslated('issue_key', context)!,
+              icon: Icons.key_rounded,
+              onPressed: () => showKeySheet(context, security),
+            ),
+          ]),
+        _ => null,
+      };
+}
+
+class _Waiting extends StatelessWidget {
+  const _Waiting();
+
+  @override
+  Widget build(BuildContext context) => const Column(
+        spacing: 18,
+        children: <Widget>[
+          AuraBonesWidget(
+              of: AuraBones.stage, height: 250, padding: EdgeInsets.zero),
+          AuraBonesWidget(height: 96, count: 3, padding: EdgeInsets.zero),
+        ],
+      );
 }

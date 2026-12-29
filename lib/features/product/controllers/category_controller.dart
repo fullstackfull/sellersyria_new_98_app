@@ -22,9 +22,6 @@ class CategoryController extends ChangeNotifier {
   int? _categoryIndex = 0;
   int? get categoryIndex => _categoryIndex;
 
-  List<bool?> _selectedCategory = [];
-  List<bool?> get selectedCategory => _selectedCategory;
-
   List<CategoryModel>? _categoryList;
   List<CategoryModel>? get categoryList => _categoryList;
 
@@ -63,10 +60,6 @@ class CategoryController extends ChangeNotifier {
     _subSubCategoryIds.add(0);
     _categoryIndex = 0;
 
-    _selectedCategory = [];
-    // if(_categoryList != null && _categoryList!.isNotEmpty){
-    //   notifyListeners();
-    // }
     ApiResponse response = await categoryServiceInterface.getCategoryList(language);
     if (response.response != null && response.response!.statusCode == 200) {
       _categoryList = [];
@@ -75,20 +68,19 @@ class CategoryController extends ChangeNotifier {
 
       for(int index = 0; index < _categoryList!.length; index++) {
         _categoryIds.add(_categoryList![index].id);
-        _selectedCategory.add(false);
       }
 
       if(product != null && product.categoryIds != null &&product.categoryIds!.isNotEmpty){
-        setCategoryIndex(_categoryIds.indexOf(int.parse(product.categoryIds![0].id!)), false);
-        getSubCategoryList(Get.context!,_categoryIds.indexOf(int.parse(product.categoryIds![0].id!)), false, product);
+        setCategoryIndex(_placeOf(product.categoryIds![0].id, _categoryIds), false);
+        getSubCategoryList(Get.context!,_placeOf(product.categoryIds![0].id, _categoryIds), false, product);
         if (_subCategoryList != null && _subCategoryList!.isNotEmpty) {
           for (int index = 0; index < _subCategoryList!.length; index++) {
             _subCategoryIds.add(_subCategoryList![index].id);
           }
 
           if(product.categoryIds!.length>1){
-            setSubCategoryIndex(_subCategoryIds.indexOf(int.parse(product.categoryIds![1].id!)), false);
-            getSubSubCategoryList(_subCategoryIds.indexOf(int.parse(product.categoryIds![1].id!)), false);
+            setSubCategoryIndex(_placeOf(product.categoryIds![1].id, _subCategoryIds), false);
+            getSubSubCategoryList(_placeOf(product.categoryIds![1].id, _subCategoryIds), false);
           }
         }
 
@@ -97,8 +89,8 @@ class CategoryController extends ChangeNotifier {
             _subSubCategoryIds.add(_subSubCategoryList![index].id);
           }
           if(product.categoryIds!.length>2){
-            setSubSubCategoryIndex(_subSubCategoryIds.indexOf(int.parse(product.categoryIds![2].id!)), false);
-            setSubSubCategoryIndex(_subSubCategoryIds.indexOf(int.parse(product.categoryIds![2].id!)), false);
+            setSubSubCategoryIndex(_placeOf(product.categoryIds![2].id, _subSubCategoryIds), false);
+            setSubSubCategoryIndex(_placeOf(product.categoryIds![2].id, _subSubCategoryIds), false);
           }
         }
       }
@@ -110,10 +102,8 @@ class CategoryController extends ChangeNotifier {
 
   Future<void> getSubCategoryList(BuildContext context, int? selectedIndex, bool notify, Product? product) async {
     _subCategoryIndex = 0;
-    if(categoryIndex != 0) {
-      _subCategoryList = [];
-      _subCategoryList!.addAll(_categoryList![categoryIndex!-1].subCategories!);
-    }
+    _subCategoryList = <SubCategory>[if((_categoryIndex ?? 0) > 0) ...?_categoryList?[_categoryIndex! - 1].subCategories];
+    _subSubCategoryList = <SubSubCategory>[];
     if(notify){
       _subCategoryIds = [];
       _subCategoryIds.add(0);
@@ -130,10 +120,7 @@ class CategoryController extends ChangeNotifier {
 
   Future<void> getSubSubCategoryList(int? selectedIndex, bool notify) async {
     _subSubCategoryIndex = 0;
-    if(_subCategoryIndex != 0) {
-      _subSubCategoryList = [];
-      _subSubCategoryList!.addAll(subCategoryList![_subCategoryIndex!-1].subSubCategories!);
-    }
+    _subSubCategoryList = <SubSubCategory>[if((_subCategoryIndex ?? 0) > 0) ...?_subCategoryList?[_subCategoryIndex! - 1].subSubCategories];
     if(notify){
       _subSubCategoryIds = [];
       _subSubCategoryIds.add(0);
@@ -147,6 +134,12 @@ class CategoryController extends ChangeNotifier {
     }
   }
 
+
+  /// Where [id] stands among [ids]; 0, for nothing chosen, when the category was taken away since.
+  int _placeOf(String? id, List<int?> ids) {
+    final int place = ids.indexOf(int.tryParse(id ?? ''));
+    return place < 0 ? 0 : place;
+  }
 
   void setCategoryIndex(int? index, bool notify) {
     _categoryIndex = index;
@@ -169,13 +162,7 @@ class CategoryController extends ChangeNotifier {
     }
   }
 
-  void setSelectedCategoryForFilter(int index, bool? selected){
-    _selectedCategory[index] = selected;
-    notifyListeners();
-  }
-
   void emptyCategoryList() {
-    _selectedCategory = [];
     _categoryList = [];
   }
 
@@ -190,57 +177,6 @@ class CategoryController extends ChangeNotifier {
     _subCategoryList = null;
     _subSubCategoryList = null;
   }
-
-  void toggleCategoryChecked(int index, {bool isUpdate = true}){
-    categoryList![index].toggleChecked();
-
-    if(categoryList![index].checked! && categoryList![index].subCategories !=null && categoryList![index].subCategories!.isNotEmpty) {
-      for (var sub in (categoryList![index].subCategories ?? [])) {
-        if (sub.checked == true) {
-          sub.toggleChecked();
-        }
-      }
-
-      for (var sub in (categoryList![index].subCategories ?? [])) {
-        for (var subSub in (sub.subSubCategories ?? [])) {
-          if (subSub.checked == true) {
-            subSub.toggleChecked();
-          }
-        }
-      }
-    }
-
-    if(isUpdate) {
-      notifyListeners();
-    }
-  }
-
-  void toggleSubCategoryChecked(int index, int subIndex, {bool isUpdate = true}) {
-    categoryList![index].subCategories![subIndex].toggleChecked();
-
-    if(categoryList![index].subCategories![subIndex].checked!) {
-      for (var subSub in (categoryList![index].subCategories![subIndex].subSubCategories ?? [])) {
-        if (subSub.checked == true) {
-          subSub.toggleChecked();
-        }
-      }
-    }
-
-
-    if(isUpdate) {
-      notifyListeners();
-    }
-  }
-
-
-  void toggleSubSubCategoryChecked(int index, int subIndex, int subSubIndex, {bool isUpdate = true}) {
-    categoryList![index].subCategories![subIndex].subSubCategories![subSubIndex].toggleChecked();
-
-    if(isUpdate) {
-      notifyListeners();
-    }
-  }
-
 
   void setAiCategoryIndex(int? categoryId, int? subCategoryId, int? subSubCategoryId) {
 

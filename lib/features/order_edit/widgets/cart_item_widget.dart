@@ -1,283 +1,186 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_image_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_loader_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_apart.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_figure_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_grow_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_icon_button_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_name_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_photo_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_price_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_product_name_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stepper_widget.dart';
 import 'package:syriacosmeticsmanger/features/order_edit/controllers/order_edit_controller.dart';
 import 'package:syriacosmeticsmanger/features/order_edit/domain/models/order_edit_cart_model.dart';
-import 'package:syriacosmeticsmanger/features/pos/controllers/cart_controller.dart';
-import 'package:syriacosmeticsmanger/helper/color_helper.dart';
-import 'package:syriacosmeticsmanger/helper/price_converter.dart';
+import 'package:syriacosmeticsmanger/features/product/domain/models/product_model.dart';
+import 'package:syriacosmeticsmanger/features/product/widgets/product_price.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/core/app_context.dart';
-import '../../product/domain/models/product_model.dart';
+import 'package:syriacosmeticsmanger/localization/served_words.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-class ItemCartWidget extends StatefulWidget {
-  final OrderEditCartModel? cartModel;
-  final int? index;
-  final int? orderId;
-  final void Function() onChanged;
-  const ItemCartWidget({super.key, this.cartModel, this.index, required this.onChanged, this.orderId});
+/// A line on the slip of an order that is being corrected. What it held before stays readable beside what it shall hold,
+/// and a line that was taken out stays in its place, crossed out, until the order is saved.
+class ItemCartWidget extends StatelessWidget {
+  const ItemCartWidget({super.key, required this.line, required this.isOnlyOne});
 
-  @override
-  State<ItemCartWidget> createState() => _ItemCartWidgetState();
-}
+  final OrderEditCartModel line;
 
-class _ItemCartWidgetState extends State<ItemCartWidget> {
-
-  DigitalVariation? digitalVariation;
-  Variation? variation;
+  /// The last thing the order holds: an order without goods is no order.
+  final bool isOnlyOne;
 
   @override
   Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
 
-    if(widget.cartModel?.variant != null && widget.cartModel!.variant!.isNotEmpty && widget.cartModel!.product!.productType == 'digital') {
-      for(DigitalVariation dv in widget.cartModel!.product!.digitalVariation ?? []) {
-        if(dv.variantKey == widget.cartModel?.variant){
-          digitalVariation = dv;
-        }
-      }
-    }
-
-    if (widget.cartModel!.product!.productType ==  'physical' && widget.cartModel!.product!.variation != null && widget.cartModel!.product!.variation!.isNotEmpty) {
-      for(Variation v in widget.cartModel?.product?.variation ?? []) {
-        if(v.type == widget.cartModel?.variant){
-          variation = v;
-        }
-      }
-    }
-
-
-
-
-
-    return IgnorePointer(
-      ignoring: widget.cartModel?.product?.productType == 'digital' ? true : false,
-      child: Opacity(
-        opacity: widget.cartModel?.product?.productType == 'digital' ? 0.6 : 1,
-        child: Stack(
-          children: [
-            Consumer<OrderEditController>(
-              builder: (context, clearanceController, _) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: Dimensions.paddingSizeExtraSmall,
-                    horizontal: Dimensions.paddingSizeSmall
-                  ),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: (widget.cartModel?.isOrderProduct ?? false) ? Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.6) : Theme.of(context).cardColor,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Theme.of(context).primaryColor.withValues(alpha: 0.05),
-                          spreadRadius: 1, blurRadius: 5, offset: const Offset(0, 2)
-                        )
-                      ],
-                      borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeSmall),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          height: 50, width: 50,
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.1)),
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                            child: CustomImageWidget(
-                              image: '${widget.cartModel!.product!.thumbnailFullUrl?.path}',
-                              placeholder: Images.placeholderImage,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      '${widget.cartModel!.product!.name}',
-                                      maxLines: 2, overflow: TextOverflow.ellipsis,
-                                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall,
-                                        color: Theme.of(context).textTheme.bodyLarge?.color
-                                      ),
-                                    ),
-                                  ),
-
-                                  const SizedBox(width: Dimensions.paddingSizeExtraSmall)
-                                ],
-                              ),
-                              const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                              (widget.cartModel?.variant  != null && widget.cartModel!.variant!.isNotEmpty) ?
-                              Padding(padding: const EdgeInsets.only(top: 0.0),
-                                child: Text(widget.cartModel?.variant ?? '',
-                                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall,
-                                color: Theme.of(context).disabledColor,)
-                               ),
-                              ) : const SizedBox(),
-
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Text(PriceConverter.convertPrice(context, widget.cartModel?.price,
-                                        discountType: (widget.cartModel?.product?.clearanceSale?.discountAmount ?? 0)  > 0
-                                          ? widget.cartModel?.product?.clearanceSale?.discountType
-                                          : widget.cartModel?.product?.discountType,
-                                        discount: (widget.cartModel?.product?.clearanceSale?.discountAmount ?? 0)  > 0
-                                          ? widget.cartModel?.product?.clearanceSale?.discountAmount
-                                          : widget.cartModel?.product?.discount
-                                        ),
-                                        style: robotoBold.copyWith(
-                                          color: ColorHelper.blendColors(Colors.white, Theme.of(context).textTheme.bodyLarge!.color!, 0.7)
-                                        ),
-                                      ),
-                                      const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-                                      ((widget.cartModel?.product?.discount ?? 0) > 0 || (widget.cartModel?.product?.clearanceSale?.discountAmount ?? 0) > 0) ?
-                                      Text(
-                                        PriceConverter.convertPrice(context, widget.cartModel?.price),
-                                        maxLines: 1,overflow: TextOverflow.ellipsis,
-                                        style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineMedium?.color,
-                                          decoration: TextDecoration.lineThrough,
-                                          fontSize: Dimensions.fontSizeSmall
-                                        ),
-                                      ) : const SizedBox.shrink(),
-
-                                    ],
-                                  ),
-
-                                  Consumer<CartController>(
-                                    builder: (context, cartController, _) {
-                                      return Row(
-                                        children: [
-                                          InkWell(
-                                            onTap: () async {
-                                              if(widget.cartModel?.product?.minimumOrderQty !=  null && widget.cartModel!.quantity! <= widget.cartModel!.product!.minimumOrderQty!) {
-                                                showCustomSnackBarWidget('${getTranslated('minimum_order_quantity_is', context)!} ${widget.cartModel!.product!.minimumOrderQty}', context, sanckBarType: SnackBarType.error);
-                                              } else if (widget.cartModel!.quantity! > 1) {
-                                                clearanceController.setQuantity(widget.index!, widget.cartModel!.quantity! - 1);
-
-                                                showDialog(context: context, builder: (ctx)  => const CustomLoaderWidget());
-                                                await clearanceController.editOrderValidation(widget.orderId ?? 0);
-                                                WidgetsBinding.instance.addPostFrameCallback((_) {
-                                                  Navigator.of(Get.context!).pop();
-                                                });
-                                              }
-                                            },
-                                            child: Container(
-                                              width: 28, height: 28,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: widget.cartModel!.quantity! > 1 ? Theme.of(context).hintColor.withValues(alpha: 0.1) : Theme.of(context).hintColor.withValues(alpha: 0.5) ,
-                                                border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.2)),
-                                              ),
-                                              child: Icon(Icons.remove, size: 16, color: Theme.of(context).textTheme.bodyLarge?.color),
-                                            ),
-                                          ),
-
-                                          SizedBox(
-                                            width: 30,
-                                            child: Center(
-                                              child: Text(
-                                                widget.cartModel!.quantity.toString(),
-                                                style: robotoBold.copyWith(
-                                                  fontSize: Dimensions.fontSizeLarge,
-                                                  color: Theme.of(context).textTheme.bodyLarge?.color
-                                                )
-                                              ),
-                                            ),
-                                          ),
-
-                                          InkWell(
-
-                                            onTap: () async {
-                                              if(widget.cartModel!.product!.currentStock == widget.cartModel!.quantity) {
-                                                showCustomSnackBarWidget(getTranslated('out_of_stock', context)!, context, sanckBarType: SnackBarType.error);
-                                              } else {
-                                                clearanceController.setQuantity(widget.index!, widget.cartModel!.quantity!+1);
-
-                                                showDialog(context: context, builder: (ctx)  => const CustomLoaderWidget(), barrierDismissible: false);
-                                                await clearanceController.editOrderValidation(widget.orderId ?? 0);
-                                                WidgetsBinding.instance.addPostFrameCallback((_) {
-                                                  Navigator.of(Get.context!).pop();
-                                                });
-                                              }
-                                            },
-
-                                            child: Container(
-                                              width: 28, height: 28,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: Theme.of(context).primaryColor,
-                                              ),
-                                              child: const Icon(Icons.add, size: 16, color: Colors.white),
-                                            ),
-                                          ),
-
-                                        ],
-                                      );
-                                    }
-                                  ),
-
-
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }
+    return AuraGrowWidget(
+      child: Stack(children: <Widget>[
+        if (line.isChanged)
+          PositionedDirectional(
+            start: 0,
+            top: 18,
+            bottom: 18,
+            child: Container(
+              width: 4,
+              decoration: BoxDecoration(
+                  color: line.isTakenOut
+                      ? palette.errorMark
+                      : line.isOrderProduct
+                          ? palette.warning
+                          : palette.successMark,
+                  borderRadius: BorderRadius.circular(2)),
             ),
-
-            Positioned(
-              top: 0, right: 2,
-              child:  Consumer<OrderEditController>(
-                builder:(context, orderEditController, child){
-                  return InkWell(
-                    onTap: () {
-                      if(orderEditController.cartList.length == 1) {
-                        showCustomSnackBarWidget(getTranslated('cannot_delete_all_product', context)!, context, sanckBarType: SnackBarType.error);
-                      } else {
-                        orderEditController.removeFormCart(widget.index!);
-                      }
-                    },
-                    child: Container(
-                      height: 25, width: 25,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: ColorHelper.blendColors(Theme.of(context).cardColor, Theme.of(context).colorScheme.error, 0.1),
-                        border: Border.all(color: Theme.of(context).cardColor, width: 2)
-                      ),
-                      child: Icon(Icons.close, size: 17, color: Theme.of(context).colorScheme.error),
-                    ),
-                  );
-                }
-              )
-            ),
-
-
-          ],
+          ),
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 8, 14),
+          child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                _dimmed(AuraPhotoWidget.arched(
+                    url: line.product?.thumbnailFullUrl?.path ?? '',
+                    size: 64)),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: line.isTakenOut ? _takenOut(context) : _kept(context),
+                ),
+              ]),
         ),
-      ),
+      ]),
     );
+  }
+
+  Widget _dimmed(Widget child) => Opacity(
+      opacity: line.isTakenOut || !line.mayBeChanged ? .45 : 1, child: child);
+
+  Widget _takenOut(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        AuraNameText(auraProductName(line.product?.name),
+            maxLines: 1,
+            style: AuraType.label.copyWith(
+                color: palette.mutedText,
+                decoration: TextDecoration.lineThrough)),
+        Row(children: <Widget>[
+          Expanded(
+            child: Text(getTranslated('taken_out', context)!,
+                style: AuraType.small.copyWith(color: palette.error)),
+          ),
+          TextButton.icon(
+            onPressed: () => context.read<OrderEditController>().putBack(line),
+            icon: const Icon(Icons.undo_rounded, size: 19),
+            label: Text(getTranslated('put_back', context)!),
+          ),
+        ]),
+      ],
+    );
+  }
+
+  Widget _kept(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+    final OrderEditController order = context.read<OrderEditController>();
+    final String? note = _note(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                AuraProductNameWidget(name: line.product?.name),
+                if (line.variant?.trim().isNotEmpty ?? false)
+                  AuraNameText(ServedWords.ofKind(line.variant!, context),
+                      maxLines: 1,
+                      style:
+                          AuraType.note.copyWith(color: palette.mutedText)),
+              ],
+            ),
+          ),
+          if (line.mayBeChanged && !isOnlyOne)
+            AuraIconButtonWidget(
+              icon: Icons.close_rounded,
+              label: getTranslated('take_out_of_the_order', context)!,
+              onTap: () => order.removeFormCart(line),
+            )
+          else
+            const SizedBox(width: 8),
+        ]),
+        const SizedBox(height: 8),
+        Row(children: <Widget>[
+          Expanded(child: _price(context)),
+          const SizedBox(width: 10),
+          if (line.mayBeChanged)
+            AuraStepperWidget(
+              quantity: line.quantity,
+              least: line.least,
+              most: line.most,
+              size: 44,
+              onChanged: (int quantity) => order.setQuantity(line, quantity),
+            )
+          else
+            AuraFigureText('× ${line.quantity}',
+                size: 20, color: palette.mutedText),
+          const SizedBox(width: 8),
+        ]),
+        if (note != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(note,
+                style: AuraType.small.copyWith(
+                    color: line.isOrderProduct
+                        ? palette.warning
+                        : palette.success)),
+          ),
+      ],
+    );
+  }
+
+  Widget _price(BuildContext context) {
+    final Product? product = line.product;
+    if (product == null) return const SizedBox.shrink();
+    final ProductPrice price =
+        ProductPrice.of(context, product, unitPrice: line.price);
+
+    return AuraPriceWidget(now: price.now, before: price.before);
+  }
+
+  /// The one thing there is to say about this line.
+  String? _note(BuildContext context) {
+    String word(String key) => getTranslated(key, context)!;
+    if (!line.mayBeChanged) return word('digital_product_not_allowed');
+    if (isOnlyOne && line.quantity == line.least) {
+      return word('cannot_delete_all_product');
+    }
+    if (line.quantity == line.most && line.quantity > line.had) {
+      return word('that_is_all_in_stock');
+    }
+    if (line.quantity == line.least && line.least > 1) {
+      return '${word('minimum_order_quantity_is')} ${line.least}';
+    }
+    if (!line.isOrderProduct) return word('added_now');
+
+    return line.isChanged ? '${word('it_was')}: ${line.had}' : null;
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:syriacosmeticsmanger/helper/tells_what_was_not_read.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
 import 'package:syriacosmeticsmanger/core/app_context.dart';
 import 'package:syriacosmeticsmanger/data/model/response/base/api_response.dart';
@@ -11,7 +12,7 @@ import 'package:syriacosmeticsmanger/features/seller_center/domain/services/sell
 import 'package:syriacosmeticsmanger/helper/api_checker.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
 
-class SellerCenterController extends ChangeNotifier {
+class SellerCenterController extends ChangeNotifier with TellsWhatWasNotRead {
   final SellerCenterServiceInterface sellerCenterServiceInterface;
   SellerCenterController({required this.sellerCenterServiceInterface});
 
@@ -39,11 +40,12 @@ class SellerCenterController extends ChangeNotifier {
   SellerActivitiesModel? get activities => _activities;
 
   Future<void> getSellerCenterOverview() async {
+    readsAgain('overview');
     ApiResponse apiResponse = await sellerCenterServiceInterface.getOverview();
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
       _overview = SellerCenterOverviewModel.fromJson(apiResponse.response!.data);
     } else {
-      ApiChecker.checkApi(apiResponse);
+      wasNotRead(apiResponse, 'overview');
     }
     notifyListeners();
   }
@@ -67,11 +69,12 @@ class SellerCenterController extends ChangeNotifier {
   }
 
   Future<void> getVerification() async {
+    readsAgain('verification');
     ApiResponse apiResponse = await sellerCenterServiceInterface.getVerification();
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
       _verification = VerificationStatusModel.fromJson(apiResponse.response!.data);
     } else {
-      ApiChecker.checkApi(apiResponse);
+      wasNotRead(apiResponse, 'verification');
     }
     notifyListeners();
   }
@@ -86,6 +89,7 @@ class SellerCenterController extends ChangeNotifier {
     required String documentType,
     String? documentNumber,
     String? expiresAt,
+    String? market,
   }) async {
     _isSubmitting = true;
     notifyListeners();
@@ -94,6 +98,7 @@ class SellerCenterController extends ChangeNotifier {
       documentType: documentType,
       documentNumber: documentNumber,
       expiresAt: expiresAt,
+      market: market,
       documentFile: _pickedDocument,
     );
     _isSubmitting = false;
@@ -112,21 +117,22 @@ class SellerCenterController extends ChangeNotifier {
   }
 
   Future<void> getPayouts({int offset = 1}) async {
+    readsAgain('payouts');
     ApiResponse apiResponse = await sellerCenterServiceInterface.getPayouts(offset: offset);
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
       _payouts = PayoutOverviewModel.fromJson(apiResponse.response!.data);
     } else {
-      ApiChecker.checkApi(apiResponse);
+      wasNotRead(apiResponse, 'payouts');
     }
     notifyListeners();
   }
 
-  Future<bool> requestPayout({required double amount, String? method, String? payoutCurrency}) async {
+  Future<bool> requestPayout({required double amount, String? method, String? payoutCurrency, String? account}) async {
     _isSubmitting = true;
     notifyListeners();
 
     ApiResponse apiResponse = await sellerCenterServiceInterface.requestPayout(
-      amount: amount, method: method, payoutCurrency: payoutCurrency,
+      amount: amount, method: method, payoutCurrency: payoutCurrency, account: account,
     );
     _isSubmitting = false;
 
@@ -157,11 +163,12 @@ class SellerCenterController extends ChangeNotifier {
   }
 
   Future<void> getAnalytics({String? range}) async {
+    readsAgain('analytics');
     ApiResponse apiResponse = await sellerCenterServiceInterface.getAnalytics(range: range);
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
       _analytics = SellerAnalyticsModel.fromJson(apiResponse.response!.data);
     } else {
-      ApiChecker.checkApi(apiResponse);
+      wasNotRead(apiResponse, 'analytics');
     }
     notifyListeners();
   }
@@ -173,6 +180,16 @@ class SellerCenterController extends ChangeNotifier {
     } else {
       ApiChecker.checkApi(apiResponse);
     }
+    notifyListeners();
+  }
+
+  /// Forgets the figures the seller center has loaded (overview, activities, payouts and analytics), so that none are shown, or acted on,
+  /// until the ones asked for next arrive.
+  void clearLoadedData() {
+    _overview = null;
+    _activities = null;
+    _payouts = null;
+    _analytics = null;
     notifyListeners();
   }
 
