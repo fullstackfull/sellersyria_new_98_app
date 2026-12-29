@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_head_shade_widget.dart';
@@ -16,9 +18,19 @@ class HomeAppBarWidget extends StatelessWidget {
   /// Whether the market label is part of the title area: as the shop says when nothing is given.
   final bool? storefrontsEnabled;
 
+  /// The room of the logo, and how high the bar is with some air above and under it.
+  static const Size _logo = Size(120, 80);
+  static const double _air = 6;
+  static const double _least = 60;
+
   @override
   Widget build(BuildContext context) {
     final AuraPalette palette = AuraPalette.of(context);
+    final double logo = AuraLogoWidget.fitted(
+      height: _logo.height,
+      width: _logo.width,
+      onDark: Theme.of(context).brightness == Brightness.dark,
+    ).size.height;
 
     return SliverAppBar(
       pinned: true,
@@ -26,10 +38,13 @@ class HomeAppBarWidget extends StatelessWidget {
       snap: true,
       centerTitle: false,
       automaticallyImplyLeading: false,
-      toolbarHeight: 60,
+      toolbarHeight: math.max(_least, logo + 2 * _air),
       titleSpacing: 20,
       flexibleSpace: const AuraHeadShadeWidget(),
-      title: const AuraLogoWidget(height: 30),
+      title: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints room) =>
+            AuraLogoWidget(height: _logo.height, width: math.min(_logo.width, room.maxWidth)),
+      ),
       actions: [
         MarketLabeledAction(
           enabled: storefrontsEnabled,

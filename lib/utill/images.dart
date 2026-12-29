@@ -69,7 +69,6 @@ class Images {
   static const String upload = 'assets/images/upload.png';
   static const String downloadFile = 'assets/images/cloud-download.png';
   static const String successIcon = 'assets/images/success_icon.png';
-  static const String favicon = 'assets/images/6vally-favicon.png';
   static const String emailIcon = 'assets/images/email_icon.png';
   static const String editProfileIcon = 'assets/images/edit_profile_icon.png';
   static const String bankCard = 'assets/images/bank_card.png';

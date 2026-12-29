@@ -34,15 +34,19 @@ class RegisterSuccessfulWidget extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Row(children: <Widget>[
-                      const AuraLogoWidget(height: 30),
-                      const Spacer(),
-                      AuraStampWidget(
-                          words: getTranslated('received', context)!,
-                          icon: Icons.check_rounded,
-                          color: palette.success,
-                          lands: true),
-                    ]),
+                    Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 16,
+                        runSpacing: 16,
+                        children: <Widget>[
+                          const AuraLogoWidget.atTheHead(),
+                          AuraStampWidget(
+                              words: getTranslated('received', context)!,
+                              icon: Icons.check_rounded,
+                              color: palette.success,
+                              lands: true),
+                        ]),
                     const SizedBox(height: 22),
                     Text(_sentence(context),
                         style: AuraType.words(

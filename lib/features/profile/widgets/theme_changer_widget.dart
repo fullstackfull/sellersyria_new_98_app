@@ -125,7 +125,7 @@ class _TheShopOutside extends CustomPainter {
             end: Alignment.bottomCenter,
             colors: isNight
                 ? light.stage
-                : <Color>[const Color(0xFFFBF3E2), palette.background],
+                : <Color>[const Color(0xFFF5F5FC), palette.background],
           ).createShader(all));
 
     final Offset lamp = Offset(size.width * .7, size.height * .28);
@@ -149,7 +149,7 @@ class _TheShopOutside extends CustomPainter {
         RRect.fromRectAndCorners(house,
             topLeft: const Radius.circular(8),
             topRight: const Radius.circular(8)),
-        Paint()..color = isNight ? const Color(0xFF1C4A38) : Colors.white);
+        Paint()..color = isNight ? const Color(0xFF4F2E8A) : Colors.white);
 
     final Rect window =
         Rect.fromLTRB(house.left + 9, house.top + 20, house.left + 45, ground - 10);

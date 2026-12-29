@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_monogram_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/aura_logo_widget.dart';
 import 'package:syriacosmeticsmanger/theme/aura_light.dart';
@@ -27,7 +26,7 @@ class AuraGateWidget extends StatelessWidget {
   /// What stands on the counter, [height] high.
   final Widget standing;
 
-  /// The words on the plate under the mark, where the door is not the one of a shop.
+  /// The words on the plate under the logo, where the door is not the one of a shop.
   final String? plate;
 
   /// Said under the note in stronger letters: the number a code was sent to.
@@ -37,10 +36,13 @@ class AuraGateWidget extends StatelessWidget {
 
   static const double height = 156;
 
-  /// Lower before the door of the platform, whose form is the longest.
-  static const double _low = 100;
-  static const double _bar = 64;
+  /// How high the logo and what stands on the counter are together before the door of the platform. Its form is the longest, and its
+  /// button is seen without a push of the page: the taller the logo of the shop, the lower what stands there.
+  static const double _withTheLogo = 140;
   static const double _plate = 38;
+
+  /// The air above the logo, and under it.
+  static const double _air = 12;
 
   /// How far what stands there stands in from the edge of the counter.
   static const double _in = 16;
@@ -68,9 +70,12 @@ class AuraGateWidget extends StatelessWidget {
   }
 
   Widget _page(BuildContext context, AuraPalette palette, double open) {
-    final double above =
-        MediaQuery.paddingOf(context).top + _bar + (plate == null ? 0 : _plate);
-    final double stands = plate == null ? height : _low;
+    final double logo = AuraLogoWidget.heightAtTheHead(onDark: true);
+    final double above = MediaQuery.paddingOf(context).top +
+        logo +
+        2 * _air +
+        (plate == null ? 0 : _plate);
+    final double stands = plate == null ? height : _withTheLogo - logo;
     final double head = above + (stands - _in) * open;
 
     return LayoutBuilder(
@@ -108,10 +113,9 @@ class AuraGateWidget extends StatelessWidget {
           Align(
             alignment: Alignment.topCenter,
             child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
-              const SizedBox(height: 12),
+              const SizedBox(height: _air),
               const Hero(
-                  tag: 'logo',
-                  child: AuraLogoWidget(height: 40, onDark: true)),
+                  tag: 'logo', child: AuraLogoWidget.atTheHead(onDark: true)),
               if (plate != null) _Plate(words: plate!),
             ]),
           ),
@@ -207,7 +211,7 @@ class _Plate extends StatelessWidget {
       );
 }
 
-/// The shop by night: its walls, the mark in them, and the light that falls on the counter.
+/// The shop by night: its walls, and the light that falls on the counter.
 class _TheNight extends StatelessWidget {
   const _TheNight({required this.height, required this.isOfThePlatform});
 
@@ -228,29 +232,21 @@ class _TheNight extends StatelessWidget {
                   : AuraLight.day.stage,
             ),
           ),
-          child: Stack(fit: StackFit.expand, children: <Widget>[
-            const PositionedDirectional(
-              end: -70,
-              top: -34,
-              width: 300,
-              child: AuraMonogramWidget(),
-            ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: isOfThePlatform
-                      ? Alignment.topCenter
-                      : const Alignment(0, .7),
-                  radius: .72,
-                  colors: <Color>[
-                    AuraPalette.dark.accent
-                        .withValues(alpha: isOfThePlatform ? .22 : .3),
-                    AuraPalette.dark.accent.withValues(alpha: 0),
-                  ],
-                ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: isOfThePlatform
+                    ? Alignment.topCenter
+                    : const Alignment(0, .7),
+                radius: .72,
+                colors: <Color>[
+                  AuraPalette.dark.accent
+                      .withValues(alpha: isOfThePlatform ? .22 : .3),
+                  AuraPalette.dark.accent.withValues(alpha: 0),
+                ],
               ),
             ),
-          ]),
+          ),
         ),
       );
 }

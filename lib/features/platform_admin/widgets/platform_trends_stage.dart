@@ -230,7 +230,7 @@ class _Ordered extends StatelessWidget {
             const SizedBox(height: 14),
             AuraKeyWidget(marks: <String, Color>{
               getTranslated('orders', context)!:
-                  _isSkyline ? palette.accent : palette.successMark,
+                  _isSkyline ? palette.accent : palette.leaf,
               getTranslated('the_period_before', context)!: palette.text,
             }),
           ],

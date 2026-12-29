@@ -81,9 +81,9 @@ List<Product> _goodsOf(BuildContext context) =>
 Product _withKinds(Product product) => Product.fromJson(<String, dynamic>{
       ...product.toJson(),
       'colors_formatted': <Map<String, String>>[
-        <String, String>{'name': 'Forest', 'code': '#053522'},
-        <String, String>{'name': 'Rose', 'code': '#D9A3AD'},
-        <String, String>{'name': 'Ivory', 'code': '#F7F4EA'},
+        <String, String>{'name': 'Forest', 'code': '#2C234F'},
+        <String, String>{'name': 'Rose', 'code': '#E693EE'},
+        <String, String>{'name': 'Ivory', 'code': '#F5F5FB'},
       ],
       'choice_options': <Map<String, dynamic>>[
         <String, dynamic>{

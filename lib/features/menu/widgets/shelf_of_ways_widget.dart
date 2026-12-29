@@ -89,7 +89,7 @@ class _BoardOfAShelf extends StatelessWidget {
         border: Border(top: BorderSide(color: palette.strongBorder)),
         boxShadow: const <BoxShadow>[
           BoxShadow(
-              color: Color(0x2E062A1E), blurRadius: 12, offset: Offset(0, 8)),
+              color: Color(0x2E291D45), blurRadius: 12, offset: Offset(0, 8)),
         ],
       ),
     );

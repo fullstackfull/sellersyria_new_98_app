@@ -145,10 +145,10 @@ class AuraBottlePainter extends CustomPainter {
       _drawn[drawing] ??= auraOutline(drawing);
 
   static const List<Color> _brass = <Color>[
-    Color(0xFF9C7440),
-    Color(0xFFF3D7A5),
-    Color(0xFFC99B5C),
-    Color(0xFF8A6433),
+    Color(0xFF3E80B6),
+    Color(0xFFB2E1FD),
+    Color(0xFF26ACF1),
+    Color(0xFF356FA1),
   ];
 
   bool get _isNight => identical(light, AuraLight.night);
@@ -180,7 +180,7 @@ class AuraBottlePainter extends CustomPainter {
   void _paintPool(Canvas canvas) {
     final Color colour = state == AuraLevel.low
         ? palette.accent.withValues(alpha: .4)
-        : palette.successMark.withValues(alpha: _isNight ? .3 : .22);
+        : palette.leaf.withValues(alpha: _isNight ? .3 : .22);
     canvas.drawOval(
         Rect.fromCenter(center: const Offset(22, 91), width: 50, height: 9),
         Paint()
@@ -221,7 +221,7 @@ class AuraBottlePainter extends CustomPainter {
           Rect.fromLTWH(0, liquid.top, AuraBottle.box.width, 1.8),
           Paint()
             ..color =
-                (_isNight ? const Color(0xFFEAFFF6) : const Color(0xFF8FD8BD))
+                (_isNight ? const Color(0xFFF6F4FE) : const Color(0xFFD6BFFC))
                     .withValues(alpha: .85))
       ..restore();
   }

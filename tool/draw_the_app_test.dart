@@ -140,12 +140,15 @@ import 'pages_of_the_till.dart';
 /// `ONLY=home,orders` draws those pages alone.
 /// `SELLER_EMAIL` and `SELLER_PASSWORD` sign in as somebody else than the shop of a served world, to see the pages with the figures of a full test shop.
 /// `TALL=2400` draws a longer screen, to see a whole page at once, and `WIDTH=360` a narrower phone.
+/// `DENSITY=3` draws them as fine as a phone shows them, which is finer than the two pixels to a point that are drawn otherwise.
 /// `STILL=1` draws them as somebody sees them who asked their phone for less movement, `LETTERS=1.3` with larger letters.
 /// `ANSWERS=/some/folder` lets some requests be answered by files, see [AnswersFromAFolder].
 final Size _phone = Size(double.parse(Platform.environment['WIDTH'] ?? '392'),
     double.parse(Platform.environment['TALL'] ?? '850'));
 
 final Map<String, String> _asked = Platform.environment;
+
+final double _density = double.parse(_asked['DENSITY'] ?? '2');
 
 final Map<String, Widget Function()> _pages = <String, Widget Function()>{
   'language': () => const ChooseLanguageScreen(),
@@ -304,8 +307,8 @@ void main() {
     ..framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
   testWidgets(' ', (WidgetTester tester) async {
-    tester.view.physicalSize = _phone * 2;
-    tester.view.devicePixelRatio = 2;
+    tester.view.physicalSize = _phone * _density;
+    tester.view.devicePixelRatio = _density;
     addTearDown(tester.view.reset);
     await binding.setSurfaceSize(_phone);
     addTearDown(() => binding.setSurfaceSize(null));
@@ -559,7 +562,7 @@ class _APainter {
     if (!wants(name)) return;
     final RenderView view = tester.binding.renderViews.first;
     final OffsetLayer layer = view.debugLayer! as OffsetLayer;
-    final ui.Image picture = await layer.toImage(Offset.zero & _phone * 2);
+    final ui.Image picture = await layer.toImage(Offset.zero & _phone * _density);
     final ByteData? bytes =
         await picture.toByteData(format: ui.ImageByteFormat.png);
     File('${_asked['PICTURES'] ?? 'build/pictures'}/$name.png')

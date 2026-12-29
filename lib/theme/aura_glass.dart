@@ -88,7 +88,7 @@ class _AuraGlassState extends State<AuraGlass> {
             borderRadius: widget.corners,
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: const Color(0xFF000A06)
+                color: const Color(0xFF0D0221)
                     .withValues(alpha: (isDark ? .55 : .22) * widget.strength),
                 blurRadius: 40,
                 spreadRadius: -14,

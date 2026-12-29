@@ -13,8 +13,7 @@ class PostalEdgeWidget extends StatelessWidget {
       child: SizedBox(
         height: 9,
         child: CustomPaint(
-            painter:
-                _Stripes(first: palette.accent, second: palette.successMark)),
+            painter: _Stripes(first: palette.accent, second: palette.primary)),
       ),
     );
   }

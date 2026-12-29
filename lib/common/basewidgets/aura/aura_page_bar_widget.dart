@@ -4,7 +4,7 @@ import 'package:syriacosmeticsmanger/common/basewidgets/aura_logo_widget.dart';
 import 'package:syriacosmeticsmanger/theme/aura_letters.dart';
 import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-/// The head of a page: its name, before it the way back, or the mark of the house on a page one does not come back from, and after it
+/// The head of a page: its name, before it the way back, or the sign of the shop on a page one does not come back from, and after it
 /// what the page itself offers.
 class AuraPageBarWidget extends StatelessWidget
     implements PreferredSizeWidget {
@@ -52,7 +52,8 @@ class AuraPageBarWidget extends StatelessWidget
         leading: onBack == null
             ? const Padding(
                 padding: EdgeInsetsDirectional.only(start: 10),
-                child: Center(child: AuraLogoWidget(height: 16)),
+                child: Center(
+                    child: AuraLogoWidget(height: 30, width: 56, isSign: true)),
               )
             : Center(
                 child: AuraRoundButtonWidget(

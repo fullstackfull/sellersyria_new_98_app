@@ -7,7 +7,7 @@ import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 /// What the server said to something that mattered: a scene, a sentence, and the way on. The hand feels
 /// it once, when it appears.
 class AuraAnswerWidget extends StatefulWidget {
-  /// It is done. The two rings close, unless [strip] tells the thing itself: a parcel that is packed, a
+  /// It is done. Two halves close into one, unless [strip] tells the thing itself: a parcel that is packed, a
   /// door that opens.
   const AuraAnswerWidget.done({
     super.key,

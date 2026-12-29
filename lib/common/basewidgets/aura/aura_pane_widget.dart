@@ -362,7 +362,7 @@ class _RenderLitBox extends RenderProxyBox {
       return;
     }
     if (_look.kind == AuraPaneKind.lamp) {
-      canvas.drawPath(line, stroke()..color = const Color(0x99FFEECE));
+      canvas.drawPath(line, stroke()..color = const Color(0x99E7F6FE));
       return;
     }
 

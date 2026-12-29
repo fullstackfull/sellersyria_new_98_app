@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
 /// A niche in the wall of the shop, arched above: what is counted or sold stands in it, on a pool of
-/// green light.
+/// light in the shop's own colour.
 class AuraNicheWidget extends StatelessWidget {
   const AuraNicheWidget({
     super.key,
@@ -29,7 +29,7 @@ class AuraNicheWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final AuraPalette palette = AuraPalette.of(context);
     final bool isNight = Theme.of(context).brightness == Brightness.dark;
-    final Color light = glow ?? AuraPalette.dark.successMark;
+    final Color light = glow ?? AuraPalette.dark.leaf;
 
     return LayoutBuilder(builder: (BuildContext context, BoxConstraints room) {
       final double wide = width ?? room.maxWidth;
@@ -47,8 +47,8 @@ class AuraNicheWidget extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: isNight
-                ? const <Color>[Color(0x8002100A), Color(0x990C2E21)]
-                : const <Color>[Color(0xFFDFEAE0), Color(0xFFF7FBF6)],
+                ? const <Color>[Color(0x8013082E), Color(0x992E2250)]
+                : const <Color>[Color(0xFFE9E5F8), Color(0xFFF8F4FD)],
           ),
         ),
         foregroundDecoration: BoxDecoration(

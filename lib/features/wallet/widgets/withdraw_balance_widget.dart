@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_edit_dialog_widget.dart';
@@ -49,7 +47,7 @@ class WithdrawBalanceWidget extends StatelessWidget {
         ),
       ],
       child: CustomPaint(
-        painter: _RingsOnTheCard(
+        painter: _LinesOnTheCard(
             isRtl: Directionality.of(context) == TextDirection.rtl),
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -71,7 +69,8 @@ class WithdrawBalanceWidget extends StatelessWidget {
                       style: AuraType.label
                           .copyWith(color: AuraPalette.dark.secondText)),
                 ),
-                const AuraLogoWidget(height: 17, onDark: true),
+                const AuraLogoWidget(
+                    height: 30, width: 56, onDark: true, isSign: true),
               ]),
             ],
           ),
@@ -121,47 +120,37 @@ Future<void> askForAWithdrawal(BuildContext context) {
       context, (_) => CustomEditDialogWidget(totalEarning: balance));
 }
 
-/// The two rings of the house, drawn large and quiet into the foot of the card.
-class _RingsOnTheCard extends CustomPainter {
-  const _RingsOnTheCard({required this.isRtl});
+/// Fine round lines, as they are printed on a bank card. They come out of its far upper corner and end above the line of the name.
+class _LinesOnTheCard extends CustomPainter {
+  const _LinesOnTheCard({required this.isRtl});
 
   final bool isRtl;
+
+  static const int _lines = 9;
+
+  /// How far the first and the last line stand from the corner, as a part of the height of the card.
+  static const double _first = .18;
+  static const double _last = .68;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.clipRRect(RRect.fromRectAndRadius(
         Offset.zero & size, const Radius.circular(AuraShape.stage)));
-    final double wide = size.shortestSide * .52;
-    final Offset middle =
-        Offset(isRtl ? wide * .38 : size.width - wide * .38, size.height * .74);
-    for (final (double shift, Color colour, double weight)
-        in <(double, Color, double)>[
-      (-.62, AuraPalette.dark.successLow, 15),
-      (.62, AuraPalette.dark.accent, 15),
-    ]) {
-      final Rect ring = Rect.fromCircle(
-          center: middle + Offset(shift * wide * (isRtl ? -1 : 1), 0),
-          radius: wide * .92);
+    for (int line = 0; line < _lines; line++) {
+      final double along = line / (_lines - 1);
       canvas.drawCircle(
-          ring.center,
-          ring.width / 2,
+          Offset(isRtl ? 0 : size.width, 0),
+          size.height * (_first + (_last - _first) * along),
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = weight
-            ..shader = SweepGradient(
-              transform: const GradientRotation(-math.pi / 3),
-              colors: <Color>[
-                colour.withValues(alpha: .02),
-                colour.withValues(alpha: .36),
-                colour.withValues(alpha: .1),
-                colour.withValues(alpha: .02),
-              ],
-            ).createShader(ring));
+            ..strokeWidth = 1.2
+            ..color =
+                AuraPalette.dark.accent.withValues(alpha: .34 * (1 - along)));
     }
   }
 
   @override
-  bool shouldRepaint(_RingsOnTheCard old) => old.isRtl != isRtl;
+  bool shouldRepaint(_LinesOnTheCard old) => old.isRtl != isRtl;
 }
 
 /// The chip of a bank card, in the sand of the house.
@@ -187,16 +176,16 @@ class _ChipPainter extends CustomPainter {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: <Color>[
-              Color(0xFFF1DDBB),
+              Color(0xFFC0E5FB),
               AuraPalette.sand,
-              Color(0xFFA8804F)
+              Color(0xFF3E8EC6)
             ],
           ).createShader(Offset.zero & size));
 
     final Paint line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = const Color(0x8C3B2A12);
+      ..color = const Color(0x8C142F48);
     final Rect middle = Rect.fromCenter(
         center: size.center(Offset.zero),
         width: size.width * .36,

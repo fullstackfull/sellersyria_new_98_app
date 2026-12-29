@@ -147,7 +147,7 @@ class _SellerState extends State<_Seller> {
             isBars: true,
             width: 72,
             height: 20,
-            color: AuraPalette.of(context).successMark),
+            color: AuraPalette.of(context).leaf),
       ),
       isOpening: _isOpening,
       onTap: _open,

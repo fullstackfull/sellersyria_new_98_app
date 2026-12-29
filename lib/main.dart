@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_downloader/flutter_downloader.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -88,9 +89,18 @@ import 'notification/my_notification.dart';
 import 'package:syriacosmeticsmanger/common/controller/tutorial_controller.dart';
 
 
+/// The two families of the shop, each with the licence that stands beside it.
+Stream<LicenseEntry> _licencesOfTheLetters() async* {
+  for (final String letters in <String>[AuraType.arabic, AuraType.latin]) {
+    final String folder = letters.replaceAll(' ', '').toLowerCase();
+    yield LicenseEntryWithLineBreaks(<String>[letters], await rootBundle.loadString('assets/font/$folder/OFL.txt'));
+  }
+}
+
 Future<void> main() async {
   runZonedGuarded<Future<void>>(() async {
     WidgetsFlutterBinding.ensureInitialized();
+    LicenseRegistry.addLicense(_licencesOfTheLetters);
 
     // Initialize Firebase
     if (Firebase.apps.isEmpty) {

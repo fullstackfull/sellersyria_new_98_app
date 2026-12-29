@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_monogram_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_rings_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/aura_logo_widget.dart';
@@ -25,10 +25,12 @@ import 'package:syriacosmeticsmanger/notification/my_notification.dart';
 import 'package:syriacosmeticsmanger/notification/notification_screens.dart';
 import 'package:syriacosmeticsmanger/theme/aura_light.dart';
 import 'package:syriacosmeticsmanger/theme/aura_look.dart';
+import 'package:syriacosmeticsmanger/theme/aura_motion.dart';
 import 'package:syriacosmeticsmanger/theme/aura_theme.dart';
 
-/// The first moment of the app: the house by night with its two rings. A light runs round them until the shop answers, then they
-/// link; if nobody answers they come apart, and the page says what to do.
+/// The first moment of the app: the shop by night with its logo, which takes over from the phone's own launch screen
+/// (`tool/generate_launch_assets.py`) in the middle of the page. Under it a light runs round a ring until the shop answers and its door
+/// opens; if nobody answers its candle is out, and the page says what to do.
 class SplashScreen extends StatefulWidget {
   final NotificationBody? body;
   const SplashScreen({super.key, this.body});
@@ -152,18 +154,21 @@ class SplashScreenState extends State<SplashScreen> {
             body: Stack(fit: StackFit.expand, children: <Widget>[
               const _NightOfTheHouse(),
               SafeArea(
+                top: _answer == _Answer.missing,
+                bottom: _answer == _Answer.missing,
                 child: Center(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(32),
                     child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          const Hero(
-                              tag: 'logo',
-                              child: AuraLogoWidget(
-                                  height: 76, onDark: true)),
-                          const SizedBox(height: 34),
-                          _rings(context),
+                          SizedBox(
+                              height: _answer == _Answer.missing
+                                  ? 0
+                                  : _air + _room),
+                          const _ArrivingLogo(),
+                          const SizedBox(height: _air),
+                          _underTheLogo(context),
                         ]),
                   ),
                 ),
@@ -173,14 +178,108 @@ class SplashScreenState extends State<SplashScreen> {
         ),
       );
 
-  Widget _rings(BuildContext context) => switch (_answer) {
-        _Answer.awaited => AuraRingsWidget(
-            width: 92, label: getTranslated('loading', context)),
+  /// What stands under the logo, and how far from it. As much is left free above it, so that it stands in the middle of the page.
+  static const double _room = 92;
+  static const double _air = 34;
+
+  Widget _underTheLogo(BuildContext context) => switch (_answer) {
+        _Answer.awaited => SizedBox(
+            height: _room,
+            child: Center(
+                child: AuraRingsWidget(
+                    label: getTranslated('loading', context)))),
         _Answer.given => const SizedBox(
-            height: 92,
-            child: AuraStripWidget(AuraStrip.ringsLink, height: 92)),
+            height: _room,
+            child: AuraStripWidget(AuraStrip.doorOpen, height: _room)),
         _Answer.missing => _NobodyAnswers(onRetry: initCall),
       };
+}
+
+/// The logo as the phone's own launch screen had it, coming nearer, while a soft light passes over it once: on its letters themselves
+/// and nowhere else.
+class _ArrivingLogo extends StatelessWidget {
+  const _ArrivingLogo();
+
+  static const Size _room = Size(216, 156);
+  static const Duration _way = Duration(milliseconds: 1100);
+  static const Interval _nearing =
+      Interval(0, .5, curve: Curves.easeInOutCubic);
+  static const Interval _passing = Interval(.35, 1);
+
+  /// The circle Android 12 shows of a logo on its launch screen, with some air within.
+  static const double _circle = 180;
+
+  static final StandingMark _before =
+      AuraLogoWidget.fittedInACircle(_circle, onDark: true);
+  static final StandingMark _mark = AuraLogoWidget.fitted(
+      height: _room.height, width: _room.width, onDark: true);
+
+  @override
+  Widget build(BuildContext context) => AuraMotion.isReducedByDevice(context)
+      ? _logo
+      : TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0, end: 1),
+          duration: _way,
+          builder: (BuildContext context, double at, _) => _PassingLight(
+              at: _passing.transform(at), child: _near(_nearing.transform(at))),
+        );
+
+  static final Widget _logo = Hero(
+      tag: 'logo',
+      child: AuraLogoWidget(
+          height: _room.height, width: _room.width, onDark: true));
+
+  /// From what the phone showed to what there is room for here. Where that was the sign alone, the whole logo comes out of it.
+  Widget _near(double near) {
+    final bool isAnother = _before.drawing != _mark.drawing;
+
+    return SizedBox.fromSize(
+      size: Size.lerp(_before.size, _mark.size, near),
+      child: Stack(fit: StackFit.expand, children: <Widget>[
+        if (isAnother && near < 1)
+          Opacity(
+              opacity: 1 - near,
+              child: FittedBox(
+                  child: AuraLogoWidget(
+                      height: _before.size.height,
+                      onDark: true,
+                      isSign: true))),
+        Opacity(
+            opacity: isAnother ? near : 1, child: FittedBox(child: _logo)),
+      ]),
+    );
+  }
+}
+
+class _PassingLight extends StatelessWidget {
+  const _PassingLight({required this.at, required this.child});
+
+  final double at;
+  final Widget child;
+
+  /// Half as wide as the light, and how much it leans, in the measure of an [Alignment].
+  static const double _half = .7;
+  static const double _lean = .35;
+
+  @override
+  Widget build(BuildContext context) {
+    final double middle = lerpDouble(-1 - _half, 1 + _half, at)!;
+    final Color light = AuraPalette.dark.accent;
+
+    return ShaderMask(
+      blendMode: BlendMode.srcATop,
+      shaderCallback: (Rect box) => LinearGradient(
+        begin: AlignmentDirectional(middle - _half, -_lean),
+        end: AlignmentDirectional(middle + _half, _lean),
+        colors: <Color>[
+          light.withValues(alpha: 0),
+          light.withValues(alpha: .85),
+          light.withValues(alpha: 0),
+        ],
+      ).createShader(box, textDirection: Directionality.of(context)),
+      child: child,
+    );
+  }
 }
 
 class _NightOfTheHouse extends StatelessWidget {
@@ -194,21 +293,14 @@ class _NightOfTheHouse extends StatelessWidget {
               end: Alignment.bottomCenter,
               colors: AuraLight.day.stage),
         ),
-        child: Stack(fit: StackFit.expand, children: <Widget>[
-          const PositionedDirectional(
-            end: -120,
-            bottom: -60,
-            child: AuraMonogramWidget(width: 420),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(radius: .8, colors: <Color>[
+              AuraPalette.dark.accent.withValues(alpha: .2),
+              AuraPalette.dark.accent.withValues(alpha: 0),
+            ]),
           ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(radius: .8, colors: <Color>[
-                AuraPalette.dark.accent.withValues(alpha: .2),
-                AuraPalette.dark.accent.withValues(alpha: 0),
-              ]),
-            ),
-          ),
-        ]),
+        ),
       );
 }
 
@@ -223,7 +315,7 @@ class _NobodyAnswers extends StatelessWidget {
     final AuraPalette palette = AuraPalette.of(context);
 
     return Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
-      const AuraSceneWidget(AuraScene.ringsApart, size: 132),
+      const AuraSceneWidget(AuraScene.candleOut, size: 132),
       const SizedBox(height: 14),
       Text(getTranslated('connection_failed_title', context)!,
           textAlign: TextAlign.center,

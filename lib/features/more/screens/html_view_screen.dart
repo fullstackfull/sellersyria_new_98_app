@@ -11,7 +11,7 @@ import 'package:syriacosmeticsmanger/helper/open_outside.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
 import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-/// A text of the platform to be read in peace: a letter under the mark of the house, with the day it was last changed at its end.
+/// A text of the platform to be read in peace: a letter under the logo of the shop, with the day it was last changed at its end.
 class HtmlViewScreen extends StatelessWidget {
   final BusinessPageModel? page;
   const HtmlViewScreen({super.key, required this.page});
@@ -31,7 +31,7 @@ class HtmlViewScreen extends StatelessWidget {
           child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                const Center(child: AuraLogoWidget(height: 28)),
+                const Center(child: AuraLogoWidget.atTheHead()),
                 const SizedBox(height: 20),
                 if (banner.isNotEmpty)
                   Padding(

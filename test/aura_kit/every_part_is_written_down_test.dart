@@ -8,7 +8,7 @@ void main() {
   test('the page about the design names every part of the kit', () {
     final String page = File('docs/design-system.md').readAsStringSync();
     final RegExp part = RegExp(
-        r'^(?:class (Aura\w+Widget)\b|\w[\w<>?]* ((?:show|pick)?[lL]avkoo\w+)(?:<\w+>)?\()',
+        r'^(?:class (Aura\w+Widget)\b|\w[\w<>?]* ((?:show|pick)?[aA]ura\w+)(?:<\w+>)?\()',
         multiLine: true);
 
     final List<String> unnamed = <String>[

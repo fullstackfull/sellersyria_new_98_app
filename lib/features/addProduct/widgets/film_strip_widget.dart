@@ -23,7 +23,7 @@ class FilmStripWidget extends StatelessWidget {
         height: _height,
         child: CustomPaint(
           painter:
-              _Strip(ground: const Color(0xFF0A1F17), hole: night.strongBorder),
+              _Strip(ground: const Color(0xFF1E1635), hole: night.strongBorder),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 17),
             child: Row(children: <Widget>[
@@ -44,7 +44,7 @@ class FilmStripWidget extends StatelessWidget {
   Widget _frame(AuraPalette night, bool isLit) => AnimatedContainer(
         duration: const Duration(milliseconds: 240),
         decoration: BoxDecoration(
-          color: isLit ? const Color(0xFF17483A) : night.fill,
+          color: isLit ? const Color(0xFF4F2C85) : night.fill,
           borderRadius: BorderRadius.circular(7),
         ),
         child: const SizedBox.expand(),

@@ -89,9 +89,9 @@ ThemeData _make(Brightness brightness, String languageCode) {
       surfaceContainer: palette.surface,
       surfaceContainerHigh: palette.surface,
       surfaceContainerHighest: palette.surfaceAlt,
-      outline: palette.success,
+      outline: palette.strongBorder,
       outlineVariant: palette.border,
-      surfaceTint: palette.success,
+      surfaceTint: palette.leaf,
       inverseSurface: palette.text,
       onInverseSurface: palette.background,
     ),
@@ -255,9 +255,8 @@ ThemeData _make(Brightness brightness, String languageCode) {
         fillColor: _whenSelected(palette.primary, palette.mutedText)),
     switchTheme: SwitchThemeData(
       thumbColor: _whenSelected(palette.onPrimary, palette.mutedText),
-      trackColor: _whenSelected(palette.successMark, palette.surfaceAlt),
-      trackOutlineColor:
-          _whenSelected(palette.successMark, palette.strongBorder),
+      trackColor: _whenSelected(palette.leaf, palette.surfaceAlt),
+      trackOutlineColor: _whenSelected(palette.leaf, palette.strongBorder),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: palette.accent,

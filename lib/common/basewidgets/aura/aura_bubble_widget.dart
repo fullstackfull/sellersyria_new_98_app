@@ -39,7 +39,7 @@ class AuraBubbleWidget extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
               decoration: BoxDecoration(
-                color: isMine ? palette.successSoft : palette.surface,
+                color: isMine ? palette.leafSoft : palette.surface,
                 borderRadius: BorderRadiusDirectional.only(
                   topStart: _round,
                   topEnd: _round,

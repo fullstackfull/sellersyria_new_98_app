@@ -164,7 +164,7 @@ class _Answer extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: <Widget>[
             Text(getTranslated('your_reply', context)!,
-                style: AuraType.label.copyWith(color: palette.success)),
+                style: AuraType.label.copyWith(color: palette.primary)),
             const SizedBox(height: 8),
             TextField(
               controller: controller,
@@ -175,12 +175,12 @@ class _Answer extends StatelessWidget {
                   fontWeight: FontWeight.w500, height: 1.7, color: palette.text),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: palette.successSoft,
+                fillColor: palette.leafSoft,
                 hintText: getTranslated('write_your_reply_here', context),
                 errorText: fault,
                 contentPadding: const EdgeInsets.all(16),
                 enabledBorder: edge(palette.border),
-                focusedBorder: edge(palette.successMark),
+                focusedBorder: edge(palette.leaf),
               ),
             ),
           ]),

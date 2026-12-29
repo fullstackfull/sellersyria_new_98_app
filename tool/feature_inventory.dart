@@ -504,7 +504,7 @@ const Map<String, String> _saidOtherwise = <String, String>{
   'auth/word/sent': 'look_into_your_mail',
   'auth/action/animateTo': 'setIndexForTabBar',
   'update/word/update': 'update_to_go_on',
-  // While something is on its way the button shows the two rings and says nothing.
+  // While something is on its way the button shows the ring of waiting and says nothing.
   'security/word/saving': 'save',
   // The titles of the pages of the three ways, which are one page now.
   'shipping/word/shipping_method': 'shipping_costs',

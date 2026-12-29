@@ -5,6 +5,7 @@ import 'package:syriacosmeticsmanger/features/platform_admin/domain/models/platf
 import 'package:syriacosmeticsmanger/features/platform_admin/widgets/platform_theme_parts_page.dart';
 import 'package:syriacosmeticsmanger/features/platform_admin/widgets/platform_form_widgets.dart';
 import 'package:syriacosmeticsmanger/features/platform_admin/widgets/platform_picture.dart';
+import 'package:syriacosmeticsmanger/theme/aura_identity.dart';
 
 import 'support/harness.dart';
 import 'support/management_shell.dart';
@@ -164,8 +165,9 @@ void main() {
 
       expect(shell.sent('GET /theme-starts').single.uri.queryParameters,
           <String, String>{'market': 'QA'});
-      expect(find.text('AURA Beauty House'), findsOneWidget);
-      expect(find.text('Pages: 18, Sections: 120'), findsOneWidget);
+      expect(
+          find.text('${AuraIdentity.nameInEnglish} Beauty House'), findsOneWidget);
+      expect(find.text('Pages: 18, Sections: 119'), findsOneWidget);
       expect(
           find.byWidgetPredicate((Widget widget) =>
               widget is PlatformPicture &&
@@ -794,9 +796,9 @@ void main() {
       final ManagementShell shell = await openDraft(tester);
       await ManagementShell.press(
           tester, ManagementShell.button('Colours and motion'));
-      await ManagementShell.press(tester, find.text('#C9A77E'));
+      await ManagementShell.press(tester, find.text('#26ABF2'));
       expect(find.text('Colours of the brand'), findsOneWidget);
-      await ManagementShell.press(tester, find.byTooltip('#053522'));
+      await ManagementShell.press(tester, find.byTooltip('#7B3FE4'));
       await ManagementShell.press(
           tester, ManagementShell.button('Use this colour'));
       await ManagementShell.press(
@@ -806,7 +808,7 @@ void main() {
       expect(bodyOf(shell.sent('POST /theme-look').single), <String, Object?>{
         'stamp': stamp,
         'look': <String, Object?>{
-          'light': <String, Object?>{'accent': '#053522'},
+          'light': <String, Object?>{'accent': '#7B3FE4'},
         },
       });
     });
