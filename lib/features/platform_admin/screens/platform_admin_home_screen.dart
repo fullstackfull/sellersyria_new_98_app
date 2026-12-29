@@ -319,10 +319,13 @@ class _PlatformAdminHomeScreenState extends State<PlatformAdminHomeScreen>
   /// The tabs the grant includes, in their order.
   List<_Tab> get _tabs => <_Tab>[
         for (final _Tab tab in _Tab.values)
-          if (_controller.can(tab.capability) &&
-              _controller.isAtLeast(tab.level))
+          if (_includes(tab))
             if (!tab.isOfTheParts || _parts != null) tab,
       ];
+
+  /// Whether the grant holds the capability of [tab] and is of its class: the one does not say the other.
+  bool _includes(_Tab tab) =>
+      _controller.can(tab.capability) && _controller.isAtLeast(tab.level);
 
   @override
   void initState() {
