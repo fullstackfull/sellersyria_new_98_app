@@ -43,13 +43,13 @@ class PlatformOrderTile extends StatelessWidget {
                   Expanded(
                     child: Text(
                         '${getTranslated('order_id', context)!} #${order.id}',
-                        style: AuraType.words(
-                            16, FontWeight.w800, palette.text)),
+                        style:
+                            AuraType.words(16, FontWeight.w800, palette.text)),
                   ),
                   if (placedAt != null)
                     Text(DayNames.hour(context, placedAt.toLocal()),
-                        style: AuraType.note
-                            .copyWith(color: palette.mutedText)),
+                        style:
+                            AuraType.note.copyWith(color: palette.mutedText)),
                 ]),
             Wrap(spacing: 12, children: <Widget>[
               Text(PlatformAdminTexts.orderStatus(context, order.status),
@@ -63,8 +63,7 @@ class PlatformOrderTile extends StatelessWidget {
                       })),
               Text(
                   '${getTranslated('platform_admin_order_lines', context)!}: ${order.lines}',
-                  style:
-                      AuraType.note.copyWith(color: palette.secondText)),
+                  style: AuraType.note.copyWith(color: palette.secondText)),
             ]),
             if (onMove != null)
               Padding(
@@ -102,8 +101,8 @@ List<Widget> platformOrdersByDay(
                 18, FontWeight.w800, AuraPalette.of(context).text)),
       ));
     }
-    final bool isLast = at == orders.length - 1 ||
-        day != _dayOf(context, orders[at + 1]);
+    final bool isLast =
+        at == orders.length - 1 || day != _dayOf(context, orders[at + 1]);
     road.add(tileOf(order, isLast));
   }
 

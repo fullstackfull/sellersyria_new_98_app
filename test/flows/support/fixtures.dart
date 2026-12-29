@@ -5,13 +5,16 @@ const String permissionRefusalText = 'Your role does not allow this action.';
 
 /// How the reader is told of it: the app knows the code of this refusal and says it in the reader's language. The
 /// other refusals of these tests are not known to it, and it passes their words on as they are.
-const String permissionRefusalShown = 'Your role in the shop does not allow this';
+const String permissionRefusalShown =
+    'Your role in the shop does not allow this';
 
 /// What the seller middleware answers a staff member whose role does not reach a route.
-ScriptedAnswer permissionRefusal([String message = permissionRefusalText]) => errorsRefusal('permission', message);
+ScriptedAnswer permissionRefusal([String message = permissionRefusalText]) =>
+    errorsRefusal('permission', message);
 
 /// A refusal in the `errors` list shape the API uses for validation and for rules.
-ScriptedAnswer errorsRefusal(String code, String message, {int status = 403}) => ScriptedAnswer.json(
+ScriptedAnswer errorsRefusal(String code, String message, {int status = 403}) =>
+    ScriptedAnswer.json(
       <String, Object?>{
         'errors': <Object?>[
           <String, Object?>{'code': code, 'message': message},
@@ -22,21 +25,26 @@ ScriptedAnswer errorsRefusal(String code, String message, {int status = 403}) =>
 
 /// What the API answers a seller whose session has expired: the shape the error handler's 401 branch reads first, and
 /// the one answer the app treats as a reason to sign the seller out.
-ScriptedAnswer get expiredSession => ScriptedAnswer.json(<String, Object?>{'loginStatus': 'unauthorized'}, status: 401);
+ScriptedAnswer get expiredSession =>
+    ScriptedAnswer.json(<String, Object?>{'loginStatus': 'unauthorized'},
+        status: 401);
 
 /// A refusal in the `message` shape the older seller endpoints use.
 ScriptedAnswer messageRefusal(String message,
-        {int status = 403, Map<String, Object?> extra = const <String, Object?>{}}) =>
-    ScriptedAnswer.json(<String, Object?>{...extra, 'message': message}, status: status);
+        {int status = 403,
+        Map<String, Object?> extra = const <String, Object?>{}}) =>
+    ScriptedAnswer.json(<String, Object?>{...extra, 'message': message},
+        status: status);
 
 /// What a proxy or a crashed server sends in place of the API's own answer, on a status the error handler names.
-ScriptedAnswer get crashedServer =>
-    const ScriptedAnswer.page('<html><body><h1>500 Internal Server Error</h1></body></html>');
+ScriptedAnswer get crashedServer => const ScriptedAnswer.page(
+    '<html><body><h1>500 Internal Server Error</h1></body></html>');
 
 /// The same page on a status the error handler does not name, which is what nginx or a CDN in front of the API sends
 /// while the API itself is unreachable.
-ScriptedAnswer get crashedProxy =>
-    const ScriptedAnswer.page('<html><head><title>502 Bad Gateway</title></head></html>', status: 502);
+ScriptedAnswer get crashedProxy => const ScriptedAnswer.page(
+    '<html><head><title>502 Bad Gateway</title></head></html>',
+    status: 502);
 
 /// An order as `orders/list` and `orders/{id}` send it: the fields the app reads, in the shapes the server sends them.
 Map<String, Object?> orderJson({
@@ -72,7 +80,8 @@ Map<String, Object?> orderJson({
       'is_guest': false,
     };
 
-Map<String, Object?> orderPageJson(List<Map<String, Object?>> orders, {int? totalSize, int offset = 1}) =>
+Map<String, Object?> orderPageJson(List<Map<String, Object?>> orders,
+        {int? totalSize, int offset = 1}) =>
     <String, Object?>{
       'total_size': totalSize ?? orders.length,
       'limit': 10,
@@ -185,12 +194,25 @@ Map<String, Object?> reviewJson({
       'created_at': '2026-11-11T10:00:00.000000Z',
       'updated_at': '2026-11-11T10:00:00.000000Z',
       'product': productJson(id: productId),
-      'customer': <String, Object?>{'id': 55, 'name': 'Test Customer', 'f_name': 'Test', 'l_name': 'Customer'},
-      'reply':
-          reply == null ? null : <String, Object?>{'id': 5, 'review_id': id, 'added_by': 'seller', 'reply_text': reply},
+      'customer': <String, Object?>{
+        'id': 55,
+        'name': 'Test Customer',
+        'f_name': 'Test',
+        'l_name': 'Customer'
+      },
+      'reply': reply == null
+          ? null
+          : <String, Object?>{
+              'id': 5,
+              'review_id': id,
+              'added_by': 'seller',
+              'reply_text': reply
+            },
     };
 
-Map<String, Object?> reviewPageJson(List<Map<String, Object?>> reviews, {int? totalSize}) => <String, Object?>{
+Map<String, Object?> reviewPageJson(List<Map<String, Object?>> reviews,
+        {int? totalSize}) =>
+    <String, Object?>{
       'total_size': totalSize ?? reviews.length,
       'limit': '10',
       'offset': '1',
@@ -198,7 +220,8 @@ Map<String, Object?> reviewPageJson(List<Map<String, Object?>> reviews, {int? to
     };
 
 /// One request to be told when a product is back, as `restock-request-list` sends it.
-Map<String, Object?> restockRowJson({int id = 1, int productId = 7}) => <String, Object?>{
+Map<String, Object?> restockRowJson({int id = 1, int productId = 7}) =>
+    <String, Object?>{
       'id': id,
       'product_id': productId,
       'variant': 'M',
@@ -207,7 +230,8 @@ Map<String, Object?> restockRowJson({int id = 1, int productId = 7}) => <String,
       'variant_keys': <Object?>['M'],
     };
 
-Map<String, Object?> restockPageJson(List<Map<String, Object?>> rows) => <String, Object?>{
+Map<String, Object?> restockPageJson(List<Map<String, Object?>> rows) =>
+    <String, Object?>{
       'total_size': rows.length,
       'limit': 10,
       'offset': 1,
@@ -215,21 +239,38 @@ Map<String, Object?> restockPageJson(List<Map<String, Object?>> rows) => <String
     };
 
 /// The stock ledger's overview, as `seller-center/inventory/overview` sends it.
-Map<String, Object?> inventoryOverviewJson({int unitsOnHand = 600}) => <String, Object?>{
+Map<String, Object?> inventoryOverviewJson({int unitsOnHand = 600}) =>
+    <String, Object?>{
       'low_stock_threshold': 5,
       'products': 2,
       'out_of_stock': 0,
       'running_low': 0,
       'units_on_hand': unitsOnHand,
       'movements_recorded': 0,
-      'reasons': <Object?>['count_correction', 'damage', 'loss', 'theft', 'found', 'expiry', 'other'],
-      'movement_types': <Object?>['adjustment', 'receipt', 'sale', 'return', 'transfer'],
+      'reasons': <Object?>[
+        'count_correction',
+        'damage',
+        'loss',
+        'theft',
+        'found',
+        'expiry',
+        'other'
+      ],
+      'movement_types': <Object?>[
+        'adjustment',
+        'receipt',
+        'sale',
+        'return',
+        'transfer'
+      ],
       'warehouses_enabled': false,
       'batches_enabled': false,
     };
 
 /// The ledger's movements, as `seller-center/inventory/movements` sends them.
-Map<String, Object?> inventoryMovementsJson({List<int> changes = const <int>[-2]}) => <String, Object?>{
+Map<String, Object?> inventoryMovementsJson(
+        {List<int> changes = const <int>[-2]}) =>
+    <String, Object?>{
       'total_size': changes.length,
       'limit': 25,
       'offset': 1,
@@ -272,7 +313,9 @@ Map<String, Object?> withdrawMethodJson({int id = 2}) => <String, Object?>{
     };
 
 /// A withdrawal request, as `transactions` lists it.
-Map<String, Object?> withdrawalJson({int id = 21, num amount = 150.5, int approved = 0}) => <String, Object?>{
+Map<String, Object?> withdrawalJson(
+        {int id = 21, num amount = 150.5, int approved = 0}) =>
+    <String, Object?>{
       'id': id,
       'seller_id': 3,
       'admin_id': null,
@@ -282,11 +325,15 @@ Map<String, Object?> withdrawalJson({int id = 21, num amount = 150.5, int approv
       'created_at': '2026-11-10T09:30:00.000000Z',
       'updated_at': '2026-11-10T09:30:00.000000Z',
       'withdrawal_method_id': 2,
-      'withdrawal_method_fields': <String, Object?>{'method_name': 'Bank transfer', 'account_number': '9876543210'},
+      'withdrawal_method_fields': <String, Object?>{
+        'method_name': 'Bank transfer',
+        'account_number': '9876543210'
+      },
     };
 
 /// A payout request of the ledger, as `seller-center/payouts` lists it.
-Map<String, Object?> payoutRequestJson({int id = 5, String status = 'requested', num amount = 150.5}) =>
+Map<String, Object?> payoutRequestJson(
+        {int id = 5, String status = 'requested', num amount = 150.5}) =>
     <String, Object?>{
       'id': id,
       'reference': 'PO-20261110-ABC123',
@@ -299,7 +346,8 @@ Map<String, Object?> payoutRequestJson({int id = 5, String status = 'requested',
 
 /// The payout screen's answer: the account in its buckets, what may be withdrawn, and the requests made.
 Map<String, Object?> payoutsJson(
-        {List<Map<String, Object?>> requests = const <Map<String, Object?>>[], num withdrawable = 598}) =>
+        {List<Map<String, Object?>> requests = const <Map<String, Object?>>[],
+        num withdrawable = 598}) =>
     <String, Object?>{
       'balances': <String, Object?>{
         'available': 700,
@@ -319,8 +367,12 @@ Map<String, Object?> payoutsJson(
     };
 
 /// The seller-center overview the payout screen re-reads after a change.
-Map<String, Object?> sellerCenterOverviewJson({num withdrawable = 598}) => <String, Object?>{
-      'verification': <String, Object?>{'status': 'verified', 'required_for_payout': false},
+Map<String, Object?> sellerCenterOverviewJson({num withdrawable = 598}) =>
+    <String, Object?>{
+      'verification': <String, Object?>{
+        'status': 'verified',
+        'required_for_payout': false
+      },
       'finance': <String, Object?>{
         'available': 700,
         'pending': 0,

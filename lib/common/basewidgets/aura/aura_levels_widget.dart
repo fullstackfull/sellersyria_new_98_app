@@ -51,8 +51,7 @@ class AuraLevelsWidget extends StatelessWidget {
           height: height,
           width: double.infinity,
           child: AuraGrown(
-            data:
-                Object.hashAll(parts.map((AuraLevelPart part) => part.count)),
+            data: Object.hashAll(parts.map((AuraLevelPart part) => part.count)),
             painted: (AuraGrowth growth) => _Levels(
               parts: parts,
               palette: palette,
@@ -161,8 +160,7 @@ class _Levels extends CustomPainter {
   static const double _rim = 5;
 
   /// Where each part begins and how wide it is, from the start of the bar. One without a product has no width.
-  static List<(double, double)> placesOf(
-      List<AuraLevelPart> parts, Size size) {
+  static List<(double, double)> placesOf(List<AuraLevelPart> parts, Size size) {
     final int whole =
         parts.fold(0, (int sum, AuraLevelPart part) => sum + part.count);
     final int shown =

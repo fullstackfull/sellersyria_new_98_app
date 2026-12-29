@@ -71,8 +71,7 @@ class AutomationRuleCardWidget extends StatelessWidget {
     );
   }
 
-  List<Widget> _warnings(BuildContext context, AuraPalette palette) =>
-      <Widget>[
+  List<Widget> _warnings(BuildContext context, AuraPalette palette) => <Widget>[
         for (final (String words, Color color) in <(String, Color)>[
           if (rule.isSuspended && rule.suspensionReason != null)
             (rule.suspensionReason!, palette.error),

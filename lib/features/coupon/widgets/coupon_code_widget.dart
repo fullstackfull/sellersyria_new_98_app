@@ -51,9 +51,9 @@ class CouponCodeWidget extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(code,
                         textDirection: TextDirection.ltr,
-                        style: AuraType.words(
-                                size, FontWeight.w700, palette.text)
-                            .copyWith(letterSpacing: isWide ? 2 : .4)),
+                        style:
+                            AuraType.words(size, FontWeight.w700, palette.text)
+                                .copyWith(letterSpacing: isWide ? 2 : .4)),
                   ),
                 ),
               ],

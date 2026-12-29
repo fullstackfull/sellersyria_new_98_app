@@ -42,8 +42,8 @@ class PlatformSessionTile extends StatelessWidget {
                           .copyWith(height: 1.4)),
                   if (session.isCurrent)
                     PlatformAdminTag(
-                        label:
-                            getTranslated('platform_admin_this_device', context)!,
+                        label: getTranslated(
+                            'platform_admin_this_device', context)!,
                         color: palette.success),
                 ]),
             const SizedBox(height: 8),

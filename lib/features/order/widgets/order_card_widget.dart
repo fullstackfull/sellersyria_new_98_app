@@ -85,8 +85,7 @@ class _UnderWay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextStyle quiet = AuraType.small.copyWith(
-        fontWeight: FontWeight.w500,
-        color: AuraPalette.of(context).mutedText);
+        fontWeight: FontWeight.w500, color: AuraPalette.of(context).mutedText);
     final bool isOutOfItsHands =
         step == null && OrderStep.isDeliveredByThePlatform(order);
     final bool hasMoreToSay = step != null || isOutOfItsHands;
@@ -205,8 +204,8 @@ class OrderTrailWidget extends StatelessWidget {
         child: Text(getTranslated(status ?? '', context) ?? '',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AuraType.small.copyWith(
-                color: AuraPillWidget.colorOfOrder(context, status))),
+            style: AuraType.small
+                .copyWith(color: AuraPillWidget.colorOfOrder(context, status))),
       ),
     ]);
   }

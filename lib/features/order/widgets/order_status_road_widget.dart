@@ -213,8 +213,7 @@ class _Stop extends StatelessWidget {
           SizedBox(
               width: middle * 2,
               child: Center(
-                  child:
-                      AuraStateMark(AuraState.ofOrder(status), size: 20))),
+                  child: AuraStateMark(AuraState.ofOrder(status), size: 20))),
           Expanded(
             child: Text(getTranslated(status, context)!,
                 maxLines: 1,

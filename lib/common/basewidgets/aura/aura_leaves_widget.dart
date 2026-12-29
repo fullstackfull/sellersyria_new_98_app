@@ -171,8 +171,8 @@ class _Day extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AuraType.note
-                .copyWith(color: palette.secondText, height: 1.3)),
+            style:
+                AuraType.note.copyWith(color: palette.secondText, height: 1.3)),
       ),
       Expanded(
         child: Column(

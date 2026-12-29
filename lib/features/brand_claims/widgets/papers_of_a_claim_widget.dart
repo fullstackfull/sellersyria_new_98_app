@@ -117,8 +117,7 @@ class _Place extends StatelessWidget {
                 const SizedBox(width: 32),
                 Expanded(
                   child: AuraNameText(paper.originalName ?? '',
-                      style:
-                          AuraType.note.copyWith(color: palette.secondText)),
+                      style: AuraType.note.copyWith(color: palette.secondText)),
                 ),
                 IconButton(
                   tooltip: getTranslated('delete', context),

@@ -378,8 +378,7 @@ void main() {
     });
 
     group('a refusal', () {
-      testWidgets(
-          'is shown in words and leaves the list without a page',
+      testWidgets('is shown in words and leaves the list without a page',
           (WidgetTester tester) async {
         final _OrdersFlow flow = await _OrdersFlow.pump(
             tester, ScriptedAdapter.always(permissionRefusal()));

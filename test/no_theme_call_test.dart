@@ -7,7 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// theme-backed product list, so a call to one cannot be added without this test failing first.
 ///
 /// The endpoints are `/api/v1/theme/sections`, `/api/v1/theme/home`, `/api/v1/theme/version` and `/api/v1/products/theme-collection`.
-final RegExp _themeEndpoint = RegExp(r'''(?:['"/])theme/(?:sections|home|version)\b|theme-collection''');
+final RegExp _themeEndpoint =
+    RegExp(r'''(?:['"/])theme/(?:sections|home|version)\b|theme-collection''');
 
 /// The lines of [source] that name a theme endpoint, as `line: text`. A line that imports or exports a Dart file is not a call, whatever the file is called.
 List<String> themeEndpointLinesOf(String source) {
@@ -16,7 +17,9 @@ List<String> themeEndpointLinesOf(String source) {
 
   for (int index = 0; index < lines.length; index++) {
     final String line = lines[index].trim();
-    final bool isDirective = line.startsWith('import ') || line.startsWith('export ') || line.startsWith('part ');
+    final bool isDirective = line.startsWith('import ') ||
+        line.startsWith('export ') ||
+        line.startsWith('part ');
 
     if (!isDirective && _themeEndpoint.hasMatch(line)) {
       found.add('${index + 1}: $line');
@@ -31,12 +34,14 @@ void main() {
     test('no file under lib names a theme endpoint', () {
       final List<String> offenders = <String>[];
 
-      for (final FileSystemEntity entity in Directory('lib').listSync(recursive: true)) {
+      for (final FileSystemEntity entity
+          in Directory('lib').listSync(recursive: true)) {
         if (entity is! File || !entity.path.endsWith('.dart')) {
           continue;
         }
 
-        for (final String line in themeEndpointLinesOf(entity.readAsStringSync())) {
+        for (final String line
+            in themeEndpointLinesOf(entity.readAsStringSync())) {
           offenders.add('${entity.path}:$line');
         }
       }
@@ -44,12 +49,14 @@ void main() {
       expect(
         offenders,
         isEmpty,
-        reason: 'the seller app has no renderer for a theme, so the backend sends its channel no section; a call to a theme endpoint '
+        reason:
+            'the seller app has no renderer for a theme, so the backend sends its channel no section; a call to a theme endpoint '
             'would be answered with an empty page. Offending lines:\n${offenders.join('\n')}',
       );
     });
 
-    test('the scan sees an endpoint when one is written (it guards the guard)', () {
+    test('the scan sees an endpoint when one is written (it guards the guard)',
+        () {
       const List<String> calls = <String>[
         "final url = '/api/v1/theme/home';",
         'static const String themeVersion = "/api/v1/theme/version";',

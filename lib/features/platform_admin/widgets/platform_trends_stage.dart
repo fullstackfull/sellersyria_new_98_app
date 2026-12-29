@@ -62,8 +62,8 @@ class PlatformTrendsStage extends StatelessWidget {
             _Sold(sales: sales, homeCurrency: homeCurrency),
             const SizedBox(height: 18),
             Builder(
-                builder: (BuildContext context) => Divider(
-                    height: 1, color: AuraPalette.of(context).border)),
+                builder: (BuildContext context) =>
+                    Divider(height: 1, color: AuraPalette.of(context).border)),
             const SizedBox(height: 16),
           ],
           _Ordered(orders: orders, words: trends.words, leads: sales.isEmpty),
@@ -206,8 +206,7 @@ class _Ordered extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           if (leads) ...<Widget>[
-            AuraStageNameWidget(name,
-                note: day == null ? words.period : null),
+            AuraStageNameWidget(name, note: day == null ? words.period : null),
             AuraCountWidget(count.grouped,
                 isUnderFinger: reading.isUnderFinger),
           ] else
@@ -333,8 +332,7 @@ class _Beside extends StatelessWidget {
       child: Row(children: <Widget>[
         Expanded(
           child: Text(words,
-              style:
-                  AuraType.note.copyWith(color: ink ?? palette.secondText)),
+              style: AuraType.note.copyWith(color: ink ?? palette.secondText)),
         ),
         AuraFigureText(figure,
             size: 17, weight: 450, color: ink ?? palette.text),

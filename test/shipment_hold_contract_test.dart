@@ -23,17 +23,21 @@ void main() {
 
   group('shipment holds contract', () {
     test('parses the live payload, reason and all', () {
-      final List<ShipmentHoldModel> holds = ShipmentHoldModel.listFrom(jsonDecode(liveHeld));
+      final List<ShipmentHoldModel> holds =
+          ShipmentHoldModel.listFrom(jsonDecode(liveHeld));
 
       expect(holds.length, 2);
       expect(holds.first.id, 77);
       expect(holds.first.reasonCode, 'hold_route_unsupported');
-      expect(holds.first.reason, 'This product is not permitted to be shipped to that country.');
+      expect(holds.first.reason,
+          'This product is not permitted to be shipped to that country.');
       expect(holds.first.heldAt, '2026-11-24T22:10:00+03:00');
     });
 
-    test('a hold with no reason recorded keeps null rather than inventing one', () {
-      final List<ShipmentHoldModel> holds = ShipmentHoldModel.listFrom(jsonDecode(liveHeld));
+    test('a hold with no reason recorded keeps null rather than inventing one',
+        () {
+      final List<ShipmentHoldModel> holds =
+          ShipmentHoldModel.listFrom(jsonDecode(liveHeld));
 
       expect(holds[1].reason, isNull);
       expect(holds[1].reasonCode, isNull);
@@ -41,7 +45,8 @@ void main() {
     });
 
     test('an Arabic reason is read as the server wrote it', () {
-      final List<ShipmentHoldModel> holds = ShipmentHoldModel.listFrom(jsonDecode(
+      final List<ShipmentHoldModel> holds =
+          ShipmentHoldModel.listFrom(jsonDecode(
         '{"holds":[{"id":1,"reason_code":"hold_route_unsupported","reason":"هذا المنتج غير مصرَّح بشحنه إلى ذلك البلد.","held_at":null}]}',
       ));
 
@@ -49,32 +54,42 @@ void main() {
       expect(holds.single.heldAt, isNull);
     });
 
-    test('an order with nothing held is an empty list, not a null to guard against', () {
+    test(
+        'an order with nothing held is an empty list, not a null to guard against',
+        () {
       expect(ShipmentHoldModel.listFrom(jsonDecode('{"holds":[]}')), isEmpty);
     });
 
-    test('a body that is not this answer reads as nothing held rather than throwing', () {
+    test(
+        'a body that is not this answer reads as nothing held rather than throwing',
+        () {
       for (final Object? body in <Object?>[
         null,
         'a string',
         <String, Object?>{},
         <String, Object?>{'holds': null},
         <String, Object?>{'holds': 'not a list'},
-        <String, Object?>{'holds': <Object?>[null, 7, 'text']},
+        <String, Object?>{
+          'holds': <Object?>[null, 7, 'text']
+        },
       ]) {
         expect(ShipmentHoldModel.listFrom(body), isEmpty);
       }
     });
 
     test('an id the server sends as text is still read', () {
-      final List<ShipmentHoldModel> holds = ShipmentHoldModel.listFrom(jsonDecode('{"holds":[{"id":"42","reason":"Held."}]}'));
+      final List<ShipmentHoldModel> holds = ShipmentHoldModel.listFrom(
+          jsonDecode('{"holds":[{"id":"42","reason":"Held."}]}'));
 
       expect(holds.single.id, 42);
       expect(holds.single.reason, 'Held.');
     });
 
-    test('a blank reason is read as none, because a blank line tells a seller nothing', () {
-      final List<ShipmentHoldModel> holds = ShipmentHoldModel.listFrom(jsonDecode('{"holds":[{"id":1,"reason":"   "}]}'));
+    test(
+        'a blank reason is read as none, because a blank line tells a seller nothing',
+        () {
+      final List<ShipmentHoldModel> holds = ShipmentHoldModel.listFrom(
+          jsonDecode('{"holds":[{"id":1,"reason":"   "}]}'));
 
       expect(holds.single.reason, isNull);
     });

@@ -38,7 +38,8 @@ class SellerDeepLink {
   static const String _flatHost = 'push';
 
   /// Whether [link] is in this app's scheme. A link in any other scheme is not ours and is never acted on.
-  static bool isOurs(Uri? link) => link != null && link.scheme.toLowerCase() == scheme;
+  static bool isOurs(Uri? link) =>
+      link != null && link.scheme.toLowerCase() == scheme;
 
   /// The push payload [link] stands for, or null when it is not ours or names nothing this app can open.
   static NotificationBody? payloadOf(Uri? link) {
@@ -65,11 +66,16 @@ class SellerDeepLink {
     return switch (target) {
       _flatHost => _fromQuery(query),
       _orderHost => _withMarket(_order(id ?? query['order_id']), query),
-      _refundHost => _withMarket(_refund(id ?? query['refund_id'], query['order_details_id']), query),
-      _chatHost => _withMarket(NotificationBody(type: 'chatting', messageKey: query['message_key']), query),
+      _refundHost => _withMarket(
+          _refund(id ?? query['refund_id'], query['order_details_id']), query),
+      _chatHost => _withMarket(
+          NotificationBody(type: 'chatting', messageKey: query['message_key']),
+          query),
       _notificationsHost => _withMarket(NotificationBody(type: 'Theme'), query),
-      _walletHost => _withMarket(NotificationBody(type: 'wallet_withdraw'), query),
-      _productRequestsHost => _withMarket(NotificationBody(type: 'product_request_approved_message'), query),
+      _walletHost =>
+        _withMarket(NotificationBody(type: 'wallet_withdraw'), query),
+      _productRequestsHost => _withMarket(
+          NotificationBody(type: 'product_request_approved_message'), query),
       _ => null,
     };
   }
@@ -80,7 +86,8 @@ class SellerDeepLink {
       return null;
     }
 
-    final NotificationBody payload = NotificationBody.fromJson(Map<String, dynamic>.of(query));
+    final NotificationBody payload =
+        NotificationBody.fromJson(Map<String, dynamic>.of(query));
 
     return payload.type == null && payload.orderId == null ? null : payload;
   }
@@ -97,11 +104,15 @@ class SellerDeepLink {
 
     return refundId == null
         ? null
-        : NotificationBody(type: 'refund', refundId: refundId, orderDetailsId: int.tryParse(orderDetailsId ?? ''));
+        : NotificationBody(
+            type: 'refund',
+            refundId: refundId,
+            orderDetailsId: int.tryParse(orderDetailsId ?? ''));
   }
 
   /// The market a link names, read in one case as a push's market is, and left alone when it names none.
-  static NotificationBody? _withMarket(NotificationBody? payload, Map<String, String> query) {
+  static NotificationBody? _withMarket(
+      NotificationBody? payload, Map<String, String> query) {
     final String market = (query['storefront'] ?? '').trim();
 
     if (payload != null && market.isNotEmpty) {

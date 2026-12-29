@@ -9,8 +9,10 @@ import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
 
 /// Opens the field of the cash a customer paid, the way the point of sale builds it, in [market] or in no market when it is null. The list it returns holds what
 /// the field reported as typed.
-Future<List<String>> _openField(WidgetTester tester, {required MarketScope? market, bool isEnabled = true}) async {
-  MarketMoney.lookUpWith(market == null ? null : () => MarketMoney.forScope(market));
+Future<List<String>> _openField(WidgetTester tester,
+    {required MarketScope? market, bool isEnabled = true}) async {
+  MarketMoney.lookUpWith(
+      market == null ? null : () => MarketMoney.forScope(market));
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final SharedPreferences preferences = await SharedPreferences.getInstance();
   final List<String> typed = <String>[];
@@ -44,7 +46,8 @@ Future<List<String>> _openField(WidgetTester tester, {required MarketScope? mark
   return typed;
 }
 
-TextField _field(WidgetTester tester) => tester.widget<TextField>(find.byType(TextField));
+TextField _field(WidgetTester tester) =>
+    tester.widget<TextField>(find.byType(TextField));
 
 String _text(WidgetTester tester) => _field(tester).controller!.text;
 
@@ -61,13 +64,18 @@ void main() {
   tearDown(() => MarketMoney.lookUpWith(null));
 
   group('with no market working', () {
-    testWidgets('the keyboard has a decimal point, so that 13.99 can be typed on a phone whose number pad has none', (WidgetTester tester) async {
+    testWidgets(
+        'the keyboard has a decimal point, so that 13.99 can be typed on a phone whose number pad has none',
+        (WidgetTester tester) async {
       await _openField(tester, market: null);
 
-      expect(_field(tester).keyboardType, const TextInputType.numberWithOptions(decimal: true));
+      expect(_field(tester).keyboardType,
+          const TextInputType.numberWithOptions(decimal: true));
     });
 
-    testWidgets('the field takes digits and points, with any number of decimals, as it always did', (WidgetTester tester) async {
+    testWidgets(
+        'the field takes digits and points, with any number of decimals, as it always did',
+        (WidgetTester tester) async {
       await _openField(tester, market: null);
 
       await _type(tester, '12.3456');
@@ -77,25 +85,32 @@ void main() {
       expect(_text(tester), '1234');
 
       await _type(tester, '1.2.3');
-      expect(_text(tester), '1.2.3', reason: 'the points are not limited to one, as they never were');
+      expect(_text(tester), '1.2.3',
+          reason: 'the points are not limited to one, as they never were');
     });
 
-    testWidgets('the formatter is the one of the shared amount field, not the one of a market', (WidgetTester tester) async {
+    testWidgets(
+        'the formatter is the one of the shared amount field, not the one of a market',
+        (WidgetTester tester) async {
       await _openField(tester, market: null);
 
       expect(_field(tester).inputFormatters, hasLength(1));
-      expect(_field(tester).inputFormatters!.single, isNot(isA<MoneyInputFormatter>()));
+      expect(_field(tester).inputFormatters!.single,
+          isNot(isA<MoneyInputFormatter>()));
     });
   });
 
   group('in Kuwait', () {
-    testWidgets('the keyboard has a decimal point', (WidgetTester tester) async {
+    testWidgets('the keyboard has a decimal point',
+        (WidgetTester tester) async {
       await _openField(tester, market: MarketScope.kuwait);
 
-      expect(_field(tester).keyboardType, const TextInputType.numberWithOptions(decimal: true));
+      expect(_field(tester).keyboardType,
+          const TextInputType.numberWithOptions(decimal: true));
     });
 
-    testWidgets('the field takes three decimals and refuses a fourth', (WidgetTester tester) async {
+    testWidgets('the field takes three decimals and refuses a fourth',
+        (WidgetTester tester) async {
       await _openField(tester, market: MarketScope.kuwait);
 
       await _type(tester, '12.345');
@@ -105,17 +120,23 @@ void main() {
       expect(_text(tester), '12.345');
     });
 
-    testWidgets('the formatter is the shared one of the market, with three decimals', (WidgetTester tester) async {
+    testWidgets(
+        'the formatter is the shared one of the market, with three decimals',
+        (WidgetTester tester) async {
       await _openField(tester, market: MarketScope.kuwait);
 
       expect(_field(tester).inputFormatters, hasLength(1));
       expect(
         _field(tester).inputFormatters!.single,
-        isA<MoneyInputFormatter>().having((MoneyInputFormatter formatter) => formatter.decimals, 'decimals', 3),
+        isA<MoneyInputFormatter>().having(
+            (MoneyInputFormatter formatter) => formatter.decimals,
+            'decimals',
+            3),
       );
     });
 
-    testWidgets('the field refuses a second point and what is not a digit', (WidgetTester tester) async {
+    testWidgets('the field refuses a second point and what is not a digit',
+        (WidgetTester tester) async {
       await _openField(tester, market: MarketScope.kuwait);
 
       await _type(tester, '1.2.3');
@@ -125,8 +146,11 @@ void main() {
       expect(_text(tester), '12');
     });
 
-    testWidgets('what the field reports as typed is the amount as it stands in the field', (WidgetTester tester) async {
-      final List<String> typed = await _openField(tester, market: MarketScope.kuwait);
+    testWidgets(
+        'what the field reports as typed is the amount as it stands in the field',
+        (WidgetTester tester) async {
+      final List<String> typed =
+          await _openField(tester, market: MarketScope.kuwait);
 
       await _type(tester, '12.3456');
 
@@ -135,10 +159,13 @@ void main() {
   });
 
   group('in Saudi Arabia', () {
-    testWidgets('the keyboard has a decimal point and the field takes two decimals and refuses a third', (WidgetTester tester) async {
+    testWidgets(
+        'the keyboard has a decimal point and the field takes two decimals and refuses a third',
+        (WidgetTester tester) async {
       await _openField(tester, market: MarketScope.saudiArabia);
 
-      expect(_field(tester).keyboardType, const TextInputType.numberWithOptions(decimal: true));
+      expect(_field(tester).keyboardType,
+          const TextInputType.numberWithOptions(decimal: true));
 
       await _type(tester, '12.345');
 
@@ -147,20 +174,25 @@ void main() {
   });
 
   group('as the point of sale builds it', () {
-    testWidgets('the field is shut for a payment that is not in cash', (WidgetTester tester) async {
+    testWidgets('the field is shut for a payment that is not in cash',
+        (WidgetTester tester) async {
       await _openField(tester, market: null, isEnabled: false);
 
       expect(_field(tester).enabled, isFalse);
     });
 
-    testWidgets('the field is open for a payment in cash, and hints at an amount', (WidgetTester tester) async {
+    testWidgets(
+        'the field is open for a payment in cash, and hints at an amount',
+        (WidgetTester tester) async {
       await _openField(tester, market: null);
 
       expect(_field(tester).enabled, isTrue);
       expect(_field(tester).decoration!.hintText, 'amount');
     });
 
-    testWidgets('what the field reports as typed, with no market working, is what was typed', (WidgetTester tester) async {
+    testWidgets(
+        'what the field reports as typed, with no market working, is what was typed',
+        (WidgetTester tester) async {
       final List<String> typed = await _openField(tester, market: null);
 
       await _type(tester, '12.3456');

@@ -45,7 +45,8 @@ class ShopImageRule {
 class ShopImageRules {
   const ShopImageRules._();
 
-  static const Map<ShopImageSlot, ShopImageRule> _registration = <ShopImageSlot, ShopImageRule>{
+  static const Map<ShopImageSlot, ShopImageRule> _registration =
+      <ShopImageSlot, ShopImageRule>{
     ShopImageSlot.profileImage: ShopImageRule.translatedRatio(
       ratioLabelKey: 'image_ratio',
       sizeLabelKey: 'image_size_2_mb',
@@ -65,7 +66,8 @@ class ShopImageRules {
     ),
   };
 
-  static const Map<ShopImageSlot, ShopImageRule> _shopUpdate = <ShopImageSlot, ShopImageRule>{
+  static const Map<ShopImageSlot, ShopImageRule> _shopUpdate =
+      <ShopImageSlot, ShopImageRule>{
     ShopImageSlot.logo: ShopImageRule.translatedRatio(
       ratioLabelKey: 'ratio_1_1',
       sizeLabelKey: 'jpg_png_less_then_1_mb',
@@ -87,10 +89,14 @@ class ShopImageRules {
   };
 
   static ShopImageRule inRegistration(ShopImageSlot slot) =>
-      _registration[slot] ?? (throw ArgumentError.value(slot, 'slot', 'registration asks a seller for no such image'));
+      _registration[slot] ??
+      (throw ArgumentError.value(
+          slot, 'slot', 'registration asks a seller for no such image'));
 
   static ShopImageRule inShopUpdate(ShopImageSlot slot) =>
-      _shopUpdate[slot] ?? (throw ArgumentError.value(slot, 'slot', 'the shop form asks a seller for no such image'));
+      _shopUpdate[slot] ??
+      (throw ArgumentError.value(
+          slot, 'slot', 'the shop form asks a seller for no such image'));
 
   static Iterable<ShopImageSlot> get registrationSlots => _registration.keys;
 

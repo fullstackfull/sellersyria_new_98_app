@@ -56,8 +56,7 @@ class FileSortsWidget extends StatelessWidget {
         ),
       );
 
-  Widget _tiles(BuildContext context) =>
-      AuraTickTilesWidget(ticks: <AuraTick>[
+  Widget _tiles(BuildContext context) => AuraTickTilesWidget(ticks: <AuraTick>[
         for (final MapEntry<String, IconData> sort in sorts.entries)
           AuraTick(
             name: nameOf(sort.key, context),
@@ -167,8 +166,8 @@ class FileSortsWidget extends StatelessWidget {
                   controller: file.skuController,
                   textDirection: TextDirection.ltr,
                   textInputAction: TextInputAction.done,
-                  style: AuraType.figure(17,
-                      color: AuraPalette.of(context).text),
+                  style:
+                      AuraType.figure(17, color: AuraPalette.of(context).text),
                   decoration: InputDecoration(
                     isDense: true,
                     labelText: getTranslated('sku', context),

@@ -42,13 +42,20 @@ void main() {
       expect(ProductHelper.getApprovedReviewAverage(reviews), 4.5);
     });
 
-    test('a product with no reviews, or none approved, has no rating, and the sheet does not crash', () {
+    test(
+        'a product with no reviews, or none approved, has no rating, and the sheet does not crash',
+        () {
       expect(ProductHelper.getApprovedReviewAverage(null), 0);
       expect(ProductHelper.getApprovedReviewAverage(<Reviews>[]), 0);
-      expect(ProductHelper.getApprovedReviewAverage(<Reviews>[_review(rating: 2, status: 0)]), 0);
+      expect(
+          ProductHelper.getApprovedReviewAverage(
+              <Reviews>[_review(rating: 2, status: 0)]),
+          0);
     });
 
-    test('a review that carries no status or no rating is left out instead of throwing', () {
+    test(
+        'a review that carries no status or no rating is left out instead of throwing',
+        () {
       final List<Reviews> reviews = <Reviews>[
         _review(rating: 4, status: 1),
         Reviews(rating: 1),
@@ -58,7 +65,9 @@ void main() {
       expect(ProductHelper.getApprovedReviewAverage(reviews), 4);
     });
 
-    test('the status and rating survive the product JSON the sheet is built from', () {
+    test(
+        'the status and rating survive the product JSON the sheet is built from',
+        () {
       final Product product = Product.fromJson(<String, dynamic>{
         'id': 9,
         'name': 'Hand cream',
@@ -71,7 +80,8 @@ void main() {
         ],
       });
 
-      expect(product.reviews?.map((Reviews review) => review.status), <int?>[1, 0]);
+      expect(product.reviews?.map((Reviews review) => review.status),
+          <int?>[1, 0]);
       expect(ProductHelper.getApprovedReviewAverage(product.reviews), 5);
     });
   });

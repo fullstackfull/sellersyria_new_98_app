@@ -53,8 +53,8 @@ class PlatformCabinetWidget extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 10),
               child: Text(name,
                   textAlign: TextAlign.center,
-                  style: AuraType.label
-                      .copyWith(color: AuraPalette.dark.accent)),
+                  style:
+                      AuraType.label.copyWith(color: AuraPalette.dark.accent)),
             ),
             for (int first = 0; first < drawers.length; first += across)
               Padding(
@@ -100,8 +100,7 @@ class _Front extends StatelessWidget {
           child: Ink(
             decoration: BoxDecoration(
               color: isOpen ? null : palette.surfaceAlt.withValues(alpha: .55),
-              gradient:
-                  isOpen ? AuraLight.lampOf(AuraLight.sandLamp) : null,
+              gradient: isOpen ? AuraLight.lampOf(AuraLight.sandLamp) : null,
               borderRadius: corners,
               border: Border.all(
                   color: isOpen ? palette.accentBright : palette.border),

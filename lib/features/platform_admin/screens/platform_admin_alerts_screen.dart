@@ -36,8 +36,9 @@ class PlatformAdminAlertsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Consumer<PlatformAdminController>(
-        builder: (BuildContext context, PlatformAdminController controller, _) =>
-            PlatformWatchedPage(
+        builder:
+            (BuildContext context, PlatformAdminController controller, _) =>
+                PlatformWatchedPage(
           controller: controller,
           load: controller.loadAlerts,
           isRead: controller.hasAlertList,

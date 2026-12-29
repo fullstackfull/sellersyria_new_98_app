@@ -13,7 +13,8 @@ abstract final class PlatformSeverityStyle {
         _ => AuraUrgency.known,
       };
 
-  static Color color(BuildContext context, String severity) => urgency(severity).inkOf(AuraPalette.of(context));
+  static Color color(BuildContext context, String severity) =>
+      urgency(severity).inkOf(AuraPalette.of(context));
 
   static IconData icon(String severity) => switch (severity) {
         PlatformSeverity.critical => Icons.priority_high_rounded,

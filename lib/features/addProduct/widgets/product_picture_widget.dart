@@ -42,8 +42,8 @@ class ProductPictureWidget extends StatelessWidget {
                 errorBuilder: (BuildContext context, _, __) => SizedBox(
                       width: width,
                       height: height,
-                      child: ColoredBox(
-                          color: AuraPalette.of(context).surfaceAlt),
+                      child:
+                          ColoredBox(color: AuraPalette.of(context).surfaceAlt),
                     )),
           ),
         );

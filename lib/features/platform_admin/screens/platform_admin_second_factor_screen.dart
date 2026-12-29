@@ -27,10 +27,12 @@ class PlatformAdminSecondFactorScreen extends StatefulWidget {
   const PlatformAdminSecondFactorScreen({super.key});
 
   @override
-  State<PlatformAdminSecondFactorScreen> createState() => _PlatformAdminSecondFactorScreenState();
+  State<PlatformAdminSecondFactorScreen> createState() =>
+      _PlatformAdminSecondFactorScreenState();
 }
 
-class _PlatformAdminSecondFactorScreenState extends State<PlatformAdminSecondFactorScreen> {
+class _PlatformAdminSecondFactorScreenState
+    extends State<PlatformAdminSecondFactorScreen> {
   final TextEditingController _code = TextEditingController();
   final FocusNode _codeFocus = FocusNode();
   late final PlatformAdminController _controller;
@@ -44,9 +46,10 @@ class _PlatformAdminSecondFactorScreenState extends State<PlatformAdminSecondFac
   void initState() {
     super.initState();
     _controller = Provider.of<PlatformAdminController>(context, listen: false);
-    _method = _controller.secondFactorMethods.contains(PlatformAdminMfaMethod.totp)
-        ? PlatformAdminMfaMethod.totp
-        : PlatformAdminMfaMethod.recoveryCode;
+    _method =
+        _controller.secondFactorMethods.contains(PlatformAdminMfaMethod.totp)
+            ? PlatformAdminMfaMethod.totp
+            : PlatformAdminMfaMethod.recoveryCode;
     _controller.addListener(_planNextLook);
     _planNextLook();
   }
@@ -89,7 +92,8 @@ class _PlatformAdminSecondFactorScreenState extends State<PlatformAdminSecondFac
         builder: (BuildContext context, PlatformAdminController controller, _) {
           final PlatformAdminFailure? failure = controller.secondFactorFailure;
           final bool waiting = controller.secondFactorWait != null;
-          final bool canSwitch = controller.secondFactorMethods.length == PlatformAdminMfaMethod.values.length;
+          final bool canSwitch = controller.secondFactorMethods.length ==
+              PlatformAdminMfaMethod.values.length;
 
           return AuraGateWidget(
             plate: getTranslated('platform_admin_title', context),
@@ -194,7 +198,9 @@ class _PlatformAdminSecondFactorScreenState extends State<PlatformAdminSecondFac
 
   void _switchMethod() {
     setState(() {
-      _method = _usingRecoveryCode ? PlatformAdminMfaMethod.totp : PlatformAdminMfaMethod.recoveryCode;
+      _method = _usingRecoveryCode
+          ? PlatformAdminMfaMethod.totp
+          : PlatformAdminMfaMethod.recoveryCode;
       _fault = null;
       _code.clear();
     });
@@ -216,6 +222,10 @@ class _PlatformAdminSecondFactorScreenState extends State<PlatformAdminSecondFac
     await _controller.verifySecondFactor(method: _method, code: value);
 
     // A code that was refused is not tried again. One that never got an answer is kept, to be sent again.
-    if (mounted && _controller.secondFactorFailure?.kind == PlatformAdminFailureKind.unauthenticated) _code.clear();
+    if (mounted &&
+        _controller.secondFactorFailure?.kind ==
+            PlatformAdminFailureKind.unauthenticated) {
+      _code.clear();
+    }
   }
 }

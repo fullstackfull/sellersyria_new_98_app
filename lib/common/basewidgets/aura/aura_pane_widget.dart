@@ -99,8 +99,8 @@ class _AuraPaneWidgetState extends State<AuraPaneWidget>
 
   @override
   Widget build(BuildContext context) {
-    final OutlinedBorder shape = widget.outline ??
-        AuraCutBorder(radius: widget.corner, cut: widget.cut);
+    final OutlinedBorder shape =
+        widget.outline ?? AuraCutBorder(radius: widget.corner, cut: widget.cut);
     final VoidCallback? onTap = widget.onTap;
 
     return Padding(

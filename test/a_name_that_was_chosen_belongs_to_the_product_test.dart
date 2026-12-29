@@ -39,8 +39,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(names, <String>['Huda Writer']);
-    expect(
-        find.widgetWithText(AuraChipWidget, 'Huda Writer'), findsOneWidget);
+    expect(find.widgetWithText(AuraChipWidget, 'Huda Writer'), findsOneWidget);
     expect(
         tester.widget<TextField>(find.byType(TextField).first).controller!.text,
         isEmpty);

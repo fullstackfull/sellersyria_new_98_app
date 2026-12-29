@@ -70,8 +70,8 @@ class PlatformHungPicture extends StatelessWidget {
                     Text(subTitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AuraType.words(14, FontWeight.w500,
-                            AuraPalette.dark.secondText)),
+                        style: AuraType.words(
+                            14, FontWeight.w500, AuraPalette.dark.secondText)),
                   if (buttonText != null)
                     Container(
                       margin: const EdgeInsets.only(top: 9),

@@ -125,14 +125,22 @@ class PlatformAdminFailure {
   final List<String> fields;
 
   const PlatformAdminFailure._(this.kind,
-      {this.statusCode, this.code, this.retryAt, this.capability, this.reason, this.fields = const <String>[]});
+      {this.statusCode,
+      this.code,
+      this.retryAt,
+      this.capability,
+      this.reason,
+      this.fields = const <String>[]});
 
-  const PlatformAdminFailure.network() : this._(PlatformAdminFailureKind.network);
+  const PlatformAdminFailure.network()
+      : this._(PlatformAdminFailureKind.network);
 
   /// The session is over without the API having been asked: its token has run out.
-  const PlatformAdminFailure.unauthenticated() : this._(PlatformAdminFailureKind.unauthenticated);
+  const PlatformAdminFailure.unauthenticated()
+      : this._(PlatformAdminFailureKind.unauthenticated);
 
-  const PlatformAdminFailure.malformed() : this._(PlatformAdminFailureKind.malformed);
+  const PlatformAdminFailure.malformed()
+      : this._(PlatformAdminFailureKind.malformed);
 
   /// The longest wait a `Retry-After` is allowed to name, so that the moment it
   /// names can always be written down.
@@ -147,26 +155,40 @@ class PlatformAdminFailure {
     final String? code = _firstErrorCode(body);
 
     return switch (statusCode) {
-      401 => PlatformAdminFailure._(PlatformAdminFailureKind.unauthenticated, statusCode: statusCode, code: code),
+      401 => PlatformAdminFailure._(PlatformAdminFailureKind.unauthenticated,
+          statusCode: statusCode, code: code),
       403 => switch (code) {
-          'market_not_allowed' =>
-            PlatformAdminFailure._(PlatformAdminFailureKind.marketNotAllowed, statusCode: statusCode, code: code),
-          'capability_not_allowed' => PlatformAdminFailure._(PlatformAdminFailureKind.capabilityNotAllowed,
-              statusCode: statusCode, code: code, capability: _firstErrorCapability(body)),
-          'step_up_required' =>
-            PlatformAdminFailure._(PlatformAdminFailureKind.stepUpRequired, statusCode: statusCode, code: code),
-          'level_not_allowed' =>
-            PlatformAdminFailure._(PlatformAdminFailureKind.levelNotAllowed, statusCode: statusCode, code: code),
-          'panel_permission_missing' =>
-            PlatformAdminFailure._(PlatformAdminFailureKind.panelPermissionMissing, statusCode: statusCode, code: code),
-          _ => PlatformAdminFailure._(PlatformAdminFailureKind.server, statusCode: statusCode, code: code),
+          'market_not_allowed' => PlatformAdminFailure._(
+              PlatformAdminFailureKind.marketNotAllowed,
+              statusCode: statusCode,
+              code: code),
+          'capability_not_allowed' => PlatformAdminFailure._(
+              PlatformAdminFailureKind.capabilityNotAllowed,
+              statusCode: statusCode,
+              code: code,
+              capability: _firstErrorCapability(body)),
+          'step_up_required' => PlatformAdminFailure._(
+              PlatformAdminFailureKind.stepUpRequired,
+              statusCode: statusCode,
+              code: code),
+          'level_not_allowed' => PlatformAdminFailure._(
+              PlatformAdminFailureKind.levelNotAllowed,
+              statusCode: statusCode,
+              code: code),
+          'panel_permission_missing' => PlatformAdminFailure._(
+              PlatformAdminFailureKind.panelPermissionMissing,
+              statusCode: statusCode,
+              code: code),
+          _ => PlatformAdminFailure._(PlatformAdminFailureKind.server,
+              statusCode: statusCode, code: code),
         },
       404 => PlatformAdminFailure._(
           switch (code) {
             'session_not_found' => PlatformAdminFailureKind.sessionNotFound,
             'device_not_found' => PlatformAdminFailureKind.deviceNotFound,
             'alert_not_found' => PlatformAdminFailureKind.alertNotFound,
-            final String row when row.endsWith('_not_found') => PlatformAdminFailureKind.notFound,
+            final String row when row.endsWith('_not_found') =>
+              PlatformAdminFailureKind.notFound,
             // The API is switched off, or the router has no such route.
             _ => PlatformAdminFailureKind.notAvailable,
           },
@@ -179,8 +201,10 @@ class PlatformAdminFailure {
           // these would put a sentence about markets, or about companies, in
           // front of something else entirely.
           switch (code) {
-            'order_market_not_recorded' => PlatformAdminFailureKind.orderMarketNotRecorded,
-            'order_legal_entity_not_recorded' => PlatformAdminFailureKind.orderLegalEntityNotRecorded,
+            'order_market_not_recorded' =>
+              PlatformAdminFailureKind.orderMarketNotRecorded,
+            'order_legal_entity_not_recorded' =>
+              PlatformAdminFailureKind.orderLegalEntityNotRecorded,
             'not_possible' => PlatformAdminFailureKind.notPossible,
             'theme_draft_changed' => PlatformAdminFailureKind.themeDraftChanged,
             'product_price_changed' ||
@@ -198,34 +222,42 @@ class PlatformAdminFailure {
           reason: _firstErrorReason(body),
         ),
       422 => PlatformAdminFailure._(
-          code == 'invalid_body' ? PlatformAdminFailureKind.invalidFields : PlatformAdminFailureKind.invalidRequest,
+          code == 'invalid_body'
+              ? PlatformAdminFailureKind.invalidFields
+              : PlatformAdminFailureKind.invalidRequest,
           statusCode: statusCode,
           code: code,
           fields: PlatformJson.map(_firstError(body)['fields']).keys.toList(),
         ),
-      426 => PlatformAdminFailure._(PlatformAdminFailureKind.appTooOld, statusCode: statusCode, code: code),
+      426 => PlatformAdminFailure._(PlatformAdminFailureKind.appTooOld,
+          statusCode: statusCode, code: code),
       429 => PlatformAdminFailure._(
           PlatformAdminFailureKind.throttled,
           statusCode: statusCode,
           code: code,
           retryAt: _retryAt(retryAfter, now ?? DateTime.now()),
         ),
-      503 => PlatformAdminFailure._(PlatformAdminFailureKind.notReady, statusCode: statusCode, code: code),
-      _ => PlatformAdminFailure._(PlatformAdminFailureKind.server, statusCode: statusCode, code: code),
+      503 => PlatformAdminFailure._(PlatformAdminFailureKind.notReady,
+          statusCode: statusCode, code: code),
+      _ => PlatformAdminFailure._(PlatformAdminFailureKind.server,
+          statusCode: statusCode, code: code),
     };
   }
 
-  static Map<String, dynamic> _firstError(Object? body) =>
-      PlatformJson.map(PlatformJson.list(PlatformJson.map(body)['errors']).firstOrNull);
+  static Map<String, dynamic> _firstError(Object? body) => PlatformJson.map(
+      PlatformJson.list(PlatformJson.map(body)['errors']).firstOrNull);
 
-  static String? _firstErrorCode(Object? body) => PlatformJson.string(_firstError(body)['code']);
+  static String? _firstErrorCode(Object? body) =>
+      PlatformJson.string(_firstError(body)['code']);
 
   static PlatformCapability? _firstErrorCapability(Object? body) =>
       PlatformCapability.parse(_firstError(body)['capability']);
 
   static String? _firstErrorReason(Object? body) {
     final String? reason = PlatformJson.string(_firstError(body)['reason']);
-    return reason != null && RegExp(r'^[a-z_]+$').hasMatch(reason) ? reason : null;
+    return reason != null && RegExp(r'^[a-z_]+$').hasMatch(reason)
+        ? reason
+        : null;
   }
 
   /// `Retry-After` as a number of seconds. A date, a fraction, zero or text is no
@@ -250,7 +282,8 @@ class PlatformAdminResult<T> {
 
   const PlatformAdminResult.success(T this.value) : failure = null;
 
-  const PlatformAdminResult.failure(PlatformAdminFailure this.failure) : value = null;
+  const PlatformAdminResult.failure(PlatformAdminFailure this.failure)
+      : value = null;
 
   bool get isSuccess => failure == null;
 }

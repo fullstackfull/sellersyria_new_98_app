@@ -105,8 +105,7 @@ class _Step extends StatelessWidget {
                 Text('${rider.deliveredOrderCount ?? 0}',
                     style: AuraType.figure(_isFirst ? 34 : 24,
                         weight: _isFirst ? 500 : 400,
-                        color:
-                            _isFirst ? AuraLight.onSandLamp : palette.text)),
+                        color: _isFirst ? AuraLight.onSandLamp : palette.text)),
                 if (_isFirst)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -153,8 +152,7 @@ class _Stone extends CustomPainter {
         bottomRight: const Radius.circular(6));
     final Paint fill = Paint();
     if (face == null) {
-      fill.shader =
-          AuraLight.lampOf(AuraLight.sandLamp).createShader(stone);
+      fill.shader = AuraLight.lampOf(AuraLight.sandLamp).createShader(stone);
     } else {
       fill.color = face!;
     }

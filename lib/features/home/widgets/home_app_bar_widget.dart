@@ -42,32 +42,39 @@ class HomeAppBarWidget extends StatelessWidget {
       titleSpacing: 20,
       flexibleSpace: const AuraHeadShadeWidget(),
       title: LayoutBuilder(
-        builder: (BuildContext context, BoxConstraints room) =>
-            AuraLogoWidget(height: _logo.height, width: math.min(_logo.width, room.maxWidth)),
+        builder: (BuildContext context, BoxConstraints room) => AuraLogoWidget(
+            height: _logo.height, width: math.min(_logo.width, room.maxWidth)),
       ),
       actions: [
         MarketLabeledAction(
           enabled: storefrontsEnabled,
           action: Consumer<NotificationController>(
-            builder: (context, notificationController, _) {
-              final int unread = notificationController.notificationModel?.newNotificationItem ?? 0;
+              builder: (context, notificationController, _) {
+            final int unread =
+                notificationController.notificationModel?.newNotificationItem ??
+                    0;
 
-              return Padding(
-                padding: const EdgeInsetsDirectional.only(end: Dimensions.paddingSizeSmall),
-                child: IconButton(
-                  constraints: const BoxConstraints(minWidth: AuraShape.touch, minHeight: AuraShape.touch),
-                  style: IconButton.styleFrom(backgroundColor: palette.fill),
-                  tooltip: getTranslated('notification', context),
-                  onPressed: ()=> Navigator.push(context, MaterialPageRoute(builder: (_)=> const NotificationScreen())),
-                  icon: Badge(
-                    isLabelVisible: unread > 0,
-                    label: Text('$unread'),
-                    child: Icon(Icons.notifications_none_rounded, color: palette.text),
-                  ),
+            return Padding(
+              padding: const EdgeInsetsDirectional.only(
+                  end: Dimensions.paddingSizeSmall),
+              child: IconButton(
+                constraints: const BoxConstraints(
+                    minWidth: AuraShape.touch, minHeight: AuraShape.touch),
+                style: IconButton.styleFrom(backgroundColor: palette.fill),
+                tooltip: getTranslated('notification', context),
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const NotificationScreen())),
+                icon: Badge(
+                  isLabelVisible: unread > 0,
+                  label: Text('$unread'),
+                  child: Icon(Icons.notifications_none_rounded,
+                      color: palette.text),
                 ),
-              );
-            }
-          ),
+              ),
+            );
+          }),
         ),
       ],
     );

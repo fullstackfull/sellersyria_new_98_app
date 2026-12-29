@@ -58,8 +58,8 @@ class BillCustomerWidget extends StatelessWidget {
                     if (hasPhone)
                       Text(phone,
                           textDirection: TextDirection.ltr,
-                          style: AuraType.note
-                              .copyWith(color: palette.mutedText))
+                          style:
+                              AuraType.note.copyWith(color: palette.mutedText))
                     else
                       Text(getTranslated('choose_a_customer', context)!,
                           style:

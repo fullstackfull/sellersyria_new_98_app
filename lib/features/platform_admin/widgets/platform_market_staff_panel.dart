@@ -46,8 +46,8 @@ class PlatformMarketStaffPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(getTranslated('platform_admin_who_may_work_here', context)!,
-                style: AuraType.words(
-                    17, FontWeight.w800, AuraPalette.dark.text)),
+                style:
+                    AuraType.words(17, FontWeight.w800, AuraPalette.dark.text)),
             const SizedBox(height: 14),
             // A scope that is not recorded shows no figure at all: a nought in its place would read as "nobody holds this
             // market", which is not what an installation with no such table has said.

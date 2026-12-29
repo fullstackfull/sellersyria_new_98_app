@@ -14,30 +14,44 @@ void main() {
 
   group('the link that started the app', () {
     test('its payload is the one the link names', () async {
-      final NotificationBody? payload = await SellerDeepLinkEntry.initialPayload(
+      final NotificationBody? payload =
+          await SellerDeepLinkEntry.initialPayload(
         link: Future<Uri?>.value(Uri.parse('syriavendor://order/4242')),
       );
 
       expect(payload?.orderId, 4242);
     });
 
-    test('no link, a link that is not ours, and a link that cannot be read all answer nothing', () async {
-      expect(await SellerDeepLinkEntry.initialPayload(link: Future<Uri?>.value()), isNull);
-      expect(await SellerDeepLinkEntry.initialPayload(link: Future<Uri?>.value(Uri.parse('https://pharmacysyria.com/order/1'))), isNull);
+    test(
+        'no link, a link that is not ours, and a link that cannot be read all answer nothing',
+        () async {
       expect(
-        await SellerDeepLinkEntry.initialPayload(link: Future<Uri?>.error(StateError('no platform here'))),
+          await SellerDeepLinkEntry.initialPayload(link: Future<Uri?>.value()),
+          isNull);
+      expect(
+          await SellerDeepLinkEntry.initialPayload(
+              link: Future<Uri?>.value(
+                  Uri.parse('https://pharmacysyria.com/order/1'))),
+          isNull);
+      expect(
+        await SellerDeepLinkEntry.initialPayload(
+            link: Future<Uri?>.error(StateError('no platform here'))),
         isNull,
-        reason: 'a link that cannot be read must cost the app nothing -- the seller opened their shop',
+        reason:
+            'a link that cannot be read must cost the app nothing -- the seller opened their shop',
       );
     });
   });
 
   group('a link that arrives while the app is running', () {
-    test('it opens what it names, and a link that is not ours opens nothing', () async {
+    test('it opens what it names, and a link that is not ours opens nothing',
+        () async {
       final StreamController<Uri> links = StreamController<Uri>();
       final List<int?> opened = <int?>[];
 
-      SellerDeepLinkEntry.listen(onPayload: (NotificationBody payload) => opened.add(payload.orderId), links: links.stream);
+      SellerDeepLinkEntry.listen(
+          onPayload: (NotificationBody payload) => opened.add(payload.orderId),
+          links: links.stream);
 
       links.add(Uri.parse('syriavendor://order/4242'));
       links.add(Uri.parse('https://pharmacysyria.com/order/9'));
@@ -49,13 +63,17 @@ void main() {
       await links.close();
     });
 
-    test('taking up a new source drops the old one, so one link is never opened twice', () async {
+    test(
+        'taking up a new source drops the old one, so one link is never opened twice',
+        () async {
       final StreamController<Uri> first = StreamController<Uri>.broadcast();
       final StreamController<Uri> second = StreamController<Uri>.broadcast();
       int opened = 0;
 
-      SellerDeepLinkEntry.listen(onPayload: (_) => opened++, links: first.stream);
-      SellerDeepLinkEntry.listen(onPayload: (_) => opened++, links: second.stream);
+      SellerDeepLinkEntry.listen(
+          onPayload: (_) => opened++, links: first.stream);
+      SellerDeepLinkEntry.listen(
+          onPayload: (_) => opened++, links: second.stream);
 
       first.add(Uri.parse('syriavendor://order/1'));
       second.add(Uri.parse('syriavendor://order/2'));
@@ -70,13 +88,15 @@ void main() {
       final StreamController<Uri> links = StreamController<Uri>();
       int opened = 0;
 
-      SellerDeepLinkEntry.listen(onPayload: (_) => opened++, links: links.stream);
+      SellerDeepLinkEntry.listen(
+          onPayload: (_) => opened++, links: links.stream);
 
       links.addError(StateError('the platform sent nonsense'));
       links.add(Uri.parse('syriavendor://order/5'));
       await Future<void>.delayed(Duration.zero);
 
-      expect(opened, 1, reason: 'the error is swallowed and the next link still opens');
+      expect(opened, 1,
+          reason: 'the error is swallowed and the next link still opens');
       await links.close();
     });
 
@@ -84,7 +104,8 @@ void main() {
       final StreamController<Uri> links = StreamController<Uri>();
       int opened = 0;
 
-      SellerDeepLinkEntry.listen(onPayload: (_) => opened++, links: links.stream);
+      SellerDeepLinkEntry.listen(
+          onPayload: (_) => opened++, links: links.stream);
       SellerDeepLinkEntry.stopListening();
 
       links.add(Uri.parse('syriavendor://order/1'));

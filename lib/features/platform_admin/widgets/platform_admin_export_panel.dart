@@ -76,8 +76,7 @@ class PlatformAdminExportPanel extends StatelessWidget {
               Expanded(
                 child: Text(
                     getTranslated('platform_admin_export_orders', context)!,
-                    style:
-                        AuraType.words(17, FontWeight.w800, palette.text)),
+                    style: AuraType.words(17, FontWeight.w800, palette.text)),
               ),
               const SizedBox(width: 10),
               TextButton.icon(
@@ -91,7 +90,8 @@ class PlatformAdminExportPanel extends StatelessWidget {
               ),
             ]),
             const SizedBox(height: 10),
-            Text(getTranslated('platform_admin_export_watermark_note', context)!,
+            Text(
+                getTranslated('platform_admin_export_watermark_note', context)!,
                 style: AuraType.note
                     .copyWith(height: 1.5, color: palette.secondText)),
             if (failure != null) ...<Widget>[

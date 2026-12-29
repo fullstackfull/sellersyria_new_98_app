@@ -176,8 +176,8 @@ class PlatformOfferCardWidget extends StatelessWidget {
         if (offer.products.isNotEmpty) ...<Widget>[
           const SizedBox(height: 8),
           Text(_said(context, 'your_products_in_the_set'),
-              style: AuraType.label
-                  .copyWith(color: AuraPalette.of(context).text)),
+              style:
+                  AuraType.label.copyWith(color: AuraPalette.of(context).text)),
           const SizedBox(height: 4),
           Text(offer.products.join('\n'),
               style: AuraType.note.copyWith(

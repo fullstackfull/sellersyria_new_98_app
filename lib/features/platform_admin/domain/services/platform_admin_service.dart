@@ -62,7 +62,8 @@ class PlatformAdminService implements PlatformAdminServiceInterface {
   final PlatformAdminRepositoryInterface platformAdminRepoInterface;
   final DateTime Function() _now;
 
-  PlatformAdminService({required this.platformAdminRepoInterface, DateTime Function()? now})
+  PlatformAdminService(
+      {required this.platformAdminRepoInterface, DateTime Function()? now})
       : _now = now ?? DateTime.now;
 
   @override
@@ -71,7 +72,8 @@ class PlatformAdminService implements PlatformAdminServiceInterface {
     required String password,
     required String deviceName,
   }) =>
-      platformAdminRepoInterface.signIn(email: email, password: password, deviceName: deviceName);
+      platformAdminRepoInterface.signIn(
+          email: email, password: password, deviceName: deviceName);
 
   @override
   Future<PlatformAdminResult<PlatformAdminSignIn>> signInWithSecondFactor({
@@ -79,7 +81,8 @@ class PlatformAdminService implements PlatformAdminServiceInterface {
     required PlatformAdminMfaMethod method,
     required String code,
   }) =>
-      platformAdminRepoInterface.signInWithSecondFactor(challenge: challenge, method: method, code: code);
+      platformAdminRepoInterface.signInWithSecondFactor(
+          challenge: challenge, method: method, code: code);
 
   @override
   Future<PlatformAdminResult<PlatformStepUp>> stepUp({
@@ -89,61 +92,83 @@ class PlatformAdminService implements PlatformAdminServiceInterface {
       platformAdminRepoInterface.stepUp(method: method, code: code);
 
   @override
-  Future<PlatformAdminResult<PlatformAdminProfile?>> restore() => platformAdminRepoInterface.restore();
+  Future<PlatformAdminResult<PlatformAdminProfile?>> restore() =>
+      platformAdminRepoInterface.restore();
 
   @override
-  Future<PlatformAdminResult<PlatformAdminProfile>> profile() => platformAdminRepoInterface.profile();
+  Future<PlatformAdminResult<PlatformAdminProfile>> profile() =>
+      platformAdminRepoInterface.profile();
 
   @override
   Future<void> signOut() => platformAdminRepoInterface.signOut();
 
   @override
-  Future<PlatformAdminResult<PlatformMarketDirectory>> markets() => platformAdminRepoInterface.markets();
+  Future<PlatformAdminResult<PlatformMarketDirectory>> markets() =>
+      platformAdminRepoInterface.markets();
 
   @override
-  Future<PlatformAdminResult<PlatformOverviewModel>> overview({required String market, int? windowDays}) =>
+  Future<PlatformAdminResult<PlatformOverviewModel>> overview(
+          {required String market, int? windowDays}) =>
       platformAdminRepoInterface.overview(
         market: market,
-        from: windowDays == null ? null : PlatformWindows.firstDay(days: windowDays, today: _now()),
+        from: windowDays == null
+            ? null
+            : PlatformWindows.firstDay(days: windowDays, today: _now()),
       );
 
   @override
-  Future<PlatformAdminResult<PlatformHealthModel>> health({required String market, int? windowDays}) =>
+  Future<PlatformAdminResult<PlatformHealthModel>> health(
+          {required String market, int? windowDays}) =>
       platformAdminRepoInterface.health(
         market: market,
-        from: windowDays == null ? null : PlatformWindows.firstDay(days: windowDays, today: _now()),
+        from: windowDays == null
+            ? null
+            : PlatformWindows.firstDay(days: windowDays, today: _now()),
       );
 
   @override
-  Future<PlatformAdminResult<PlatformReportState>> reports({required String market, int? windowDays}) =>
+  Future<PlatformAdminResult<PlatformReportState>> reports(
+          {required String market, int? windowDays}) =>
       platformAdminRepoInterface.reports(
         market: market,
-        from: windowDays == null ? null : PlatformWindows.firstDay(days: windowDays, today: _now()),
+        from: windowDays == null
+            ? null
+            : PlatformWindows.firstDay(days: windowDays, today: _now()),
       );
 
   @override
   Future<PlatformAdminResult<PlatformAlertPage>> alerts(
           {required String market, required int page, String? severity}) =>
-      platformAdminRepoInterface.alerts(market: market, page: page, perPage: alertsPerPage, severity: severity);
+      platformAdminRepoInterface.alerts(
+          market: market,
+          page: page,
+          perPage: alertsPerPage,
+          severity: severity);
 
   @override
-  Future<PlatformAdminResult<PlatformAlertEntities>> alertEntities({required String alertId}) =>
+  Future<PlatformAdminResult<PlatformAlertEntities>> alertEntities(
+          {required String alertId}) =>
       platformAdminRepoInterface.alertEntities(alertId: alertId);
 
   @override
-  Future<PlatformAdminResult<PlatformAlertAcknowledged>> acknowledgeAlert({required String alertId, String? note}) =>
+  Future<PlatformAdminResult<PlatformAlertAcknowledged>> acknowledgeAlert(
+          {required String alertId, String? note}) =>
       platformAdminRepoInterface.acknowledgeAlert(alertId: alertId, note: note);
 
   @override
-  Future<PlatformAdminResult<PlatformMarketNotePage>> marketNotes({required String market, required int page}) =>
-      platformAdminRepoInterface.marketNotes(market: market, page: page, perPage: marketNotesPerPage);
+  Future<PlatformAdminResult<PlatformMarketNotePage>> marketNotes(
+          {required String market, required int page}) =>
+      platformAdminRepoInterface.marketNotes(
+          market: market, page: page, perPage: marketNotesPerPage);
 
   @override
-  Future<PlatformAdminResult<PlatformMarketNoteModel>> writeMarketNote({required String market, required String note}) =>
+  Future<PlatformAdminResult<PlatformMarketNoteModel>> writeMarketNote(
+          {required String market, required String note}) =>
       platformAdminRepoInterface.writeMarketNote(market: market, note: note);
 
   @override
-  Future<PlatformAdminResult<PlatformMarketSettingsPage>> marketSettings({required String market}) =>
+  Future<PlatformAdminResult<PlatformMarketSettingsPage>> marketSettings(
+          {required String market}) =>
       platformAdminRepoInterface.marketSettings(market: market);
 
   @override
@@ -152,18 +177,20 @@ class PlatformAdminService implements PlatformAdminServiceInterface {
     required String setting,
     required String? value,
   }) =>
-      platformAdminRepoInterface.writeMarketSetting(market: market, setting: setting, value: value);
+      platformAdminRepoInterface.writeMarketSetting(
+          market: market, setting: setting, value: value);
 
   @override
-  Future<PlatformAdminResult<PlatformSellerTaskApprovalPage>> sellerTaskApprovals({
+  Future<PlatformAdminResult<PlatformSellerTaskApprovalPage>>
+      sellerTaskApprovals({
     required String market,
     required int page,
   }) =>
-      platformAdminRepoInterface.sellerTaskApprovals(
-        market: market,
-        page: page,
-        perPage: sellerTaskApprovalsPerPage,
-      );
+          platformAdminRepoInterface.sellerTaskApprovals(
+            market: market,
+            page: page,
+            perPage: sellerTaskApprovalsPerPage,
+          );
 
   @override
   Future<PlatformAdminResult<PlatformSellerTaskDecided>> decideSellerTask({
@@ -192,7 +219,9 @@ class PlatformAdminService implements PlatformAdminServiceInterface {
         market: market,
         page: page,
         perPage: ordersPerPage,
-        from: windowDays == null ? null : PlatformWindows.firstDay(days: windowDays, today: _now()),
+        from: windowDays == null
+            ? null
+            : PlatformWindows.firstDay(days: windowDays, today: _now()),
         narrowing: narrowing,
       );
 
@@ -207,7 +236,9 @@ class PlatformAdminService implements PlatformAdminServiceInterface {
         market: market,
         page: page,
         perPage: returnsPerPage,
-        from: windowDays == null ? null : PlatformWindows.firstDay(days: windowDays, today: _now()),
+        from: windowDays == null
+            ? null
+            : PlatformWindows.firstDay(days: windowDays, today: _now()),
         narrowing: narrowing,
       );
 
@@ -217,7 +248,11 @@ class PlatformAdminService implements PlatformAdminServiceInterface {
     required int page,
     PlatformListNarrowing? narrowing,
   }) =>
-      platformAdminRepoInterface.products(market: market, page: page, perPage: productsPerPage, narrowing: narrowing);
+      platformAdminRepoInterface.products(
+          market: market,
+          page: page,
+          perPage: productsPerPage,
+          narrowing: narrowing);
 
   @override
   Future<PlatformAdminResult<PlatformInventoryPage>> inventory({
@@ -225,7 +260,11 @@ class PlatformAdminService implements PlatformAdminServiceInterface {
     required int page,
     PlatformListNarrowing? narrowing,
   }) =>
-      platformAdminRepoInterface.inventory(market: market, page: page, perPage: inventoryPerPage, narrowing: narrowing);
+      platformAdminRepoInterface.inventory(
+          market: market,
+          page: page,
+          perPage: inventoryPerPage,
+          narrowing: narrowing);
 
   @override
   Future<PlatformAdminResult<PlatformSellerPage>> sellers({
@@ -233,60 +272,81 @@ class PlatformAdminService implements PlatformAdminServiceInterface {
     required int page,
     PlatformListNarrowing? narrowing,
   }) =>
-      platformAdminRepoInterface.sellers(market: market, page: page, perPage: sellersPerPage, narrowing: narrowing);
+      platformAdminRepoInterface.sellers(
+          market: market,
+          page: page,
+          perPage: sellersPerPage,
+          narrowing: narrowing);
 
   @override
-  Future<PlatformAdminResult<PlatformLogisticsState>> logistics({required String market}) =>
+  Future<PlatformAdminResult<PlatformLogisticsState>> logistics(
+          {required String market}) =>
       platformAdminRepoInterface.logistics(market: market);
 
   @override
-  Future<PlatformAdminResult<PlatformConfigurationState>> configuration({required String market}) =>
+  Future<PlatformAdminResult<PlatformConfigurationState>> configuration(
+          {required String market}) =>
       platformAdminRepoInterface.configuration(market: market);
 
   @override
-  Future<PlatformAdminResult<List<PlatformSessionModel>>> sessions() => platformAdminRepoInterface.sessions();
+  Future<PlatformAdminResult<List<PlatformSessionModel>>> sessions() =>
+      platformAdminRepoInterface.sessions();
 
   @override
-  Future<PlatformAdminResult<int>> endSession(int id) => platformAdminRepoInterface.endSession(id);
+  Future<PlatformAdminResult<int>> endSession(int id) =>
+      platformAdminRepoInterface.endSession(id);
 
   @override
-  Future<PlatformAdminResult<int>> endOtherSessions() => platformAdminRepoInterface.endOtherSessions();
+  Future<PlatformAdminResult<int>> endOtherSessions() =>
+      platformAdminRepoInterface.endOtherSessions();
 
   @override
-  Future<PlatformAdminResult<PlatformDeviceList>> devices() => platformAdminRepoInterface.devices();
+  Future<PlatformAdminResult<PlatformDeviceList>> devices() =>
+      platformAdminRepoInterface.devices();
 
   @override
   Future<PlatformAdminResult<PlatformDeviceRegistration>> registerDevice({
     required PlatformDevicePlatform platform,
     required String pushToken,
   }) =>
-      platformAdminRepoInterface.registerDevice(platform: platform, pushToken: pushToken);
+      platformAdminRepoInterface.registerDevice(
+          platform: platform, pushToken: pushToken);
 
   @override
-  Future<PlatformAdminResult<int>> forgetDevice(int id) => platformAdminRepoInterface.forgetDevice(id);
+  Future<PlatformAdminResult<int>> forgetDevice(int id) =>
+      platformAdminRepoInterface.forgetDevice(id);
 
   @override
-  Future<PlatformAdminResult<PlatformAuditPage>> auditLogs({required int page}) =>
-      platformAdminRepoInterface.auditLogs(page: page, perPage: auditLinesPerPage);
+  Future<PlatformAdminResult<PlatformAuditPage>> auditLogs(
+          {required int page}) =>
+      platformAdminRepoInterface.auditLogs(
+          page: page, perPage: auditLinesPerPage);
 
   @override
-  Future<PlatformAdminResult<PlatformSupportIssuePage>> supportIssues({required String market, required int page}) =>
-      platformAdminRepoInterface.supportIssues(market: market, page: page, perPage: supportIssuesPerPage);
+  Future<PlatformAdminResult<PlatformSupportIssuePage>> supportIssues(
+          {required String market, required int page}) =>
+      platformAdminRepoInterface.supportIssues(
+          market: market, page: page, perPage: supportIssuesPerPage);
 
   @override
   Future<PlatformAdminResult<PlatformSupportAssignment>> assignSupportIssue({
     required int issueId,
     required int assigneeId,
   }) =>
-      platformAdminRepoInterface.assignSupportIssue(issueId: issueId, assigneeId: assigneeId);
+      platformAdminRepoInterface.assignSupportIssue(
+          issueId: issueId, assigneeId: assigneeId);
 
   @override
-  Future<PlatformAdminResult<PlatformStockReviewPage>> stockReviews({required String market, required int page}) =>
-      platformAdminRepoInterface.stockReviews(market: market, page: page, perPage: stockReviewsPerPage);
+  Future<PlatformAdminResult<PlatformStockReviewPage>> stockReviews(
+          {required String market, required int page}) =>
+      platformAdminRepoInterface.stockReviews(
+          market: market, page: page, perPage: stockReviewsPerPage);
 
   @override
-  Future<PlatformAdminResult<PlatformStockReviewAsked>> askStockReview({required int productId, String? note}) =>
-      platformAdminRepoInterface.askStockReview(productId: productId, note: note);
+  Future<PlatformAdminResult<PlatformStockReviewAsked>> askStockReview(
+          {required int productId, String? note}) =>
+      platformAdminRepoInterface.askStockReview(
+          productId: productId, note: note);
 
   @override
   Future<PlatformAdminResult<PlatformExportFile>> exportOrders({

@@ -17,7 +17,10 @@ import 'package:syriacosmeticsmanger/features/storefront/market_money.dart';
 import 'support/money_store.dart';
 
 ApiResponse _answer(Map<String, dynamic> body) =>
-    ApiResponse.withSuccess(Response<Map<String, dynamic>>(requestOptions: RequestOptions(path: '/payouts'), statusCode: 200, data: body));
+    ApiResponse.withSuccess(Response<Map<String, dynamic>>(
+        requestOptions: RequestOptions(path: '/payouts'),
+        statusCode: 200,
+        data: body));
 
 /// The seller center's API as far as a payout request reaches it, keeping the amount each request carried.
 class _RecordingSellerCenterService implements SellerCenterServiceInterface {
@@ -25,14 +28,19 @@ class _RecordingSellerCenterService implements SellerCenterServiceInterface {
   final List<String?> requestedAccounts = <String?>[];
 
   @override
-  Future<dynamic> requestPayout({required double amount, String? method, String? payoutCurrency, String? account}) async {
+  Future<dynamic> requestPayout(
+      {required double amount,
+      String? method,
+      String? payoutCurrency,
+      String? account}) async {
     requestedAmounts.add(amount);
     requestedAccounts.add(account);
     return _answer(<String, dynamic>{'message': 'requested'});
   }
 
   @override
-  Future<dynamic> getPayouts({int offset = 1}) async => _answer(<String, dynamic>{});
+  Future<dynamic> getPayouts({int offset = 1}) async =>
+      _answer(<String, dynamic>{});
 
   @override
   Future<dynamic> getOverview() async => _answer(<String, dynamic>{});
@@ -44,7 +52,12 @@ class _RecordingSellerCenterService implements SellerCenterServiceInterface {
   Future<dynamic> getVerification() => throw UnimplementedError();
 
   @override
-  Future<dynamic> submitVerificationDocument({required String documentType, String? documentNumber, String? expiresAt, String? market, XFile? documentFile}) =>
+  Future<dynamic> submitVerificationDocument(
+          {required String documentType,
+          String? documentNumber,
+          String? expiresAt,
+          String? market,
+          XFile? documentFile}) =>
       throw UnimplementedError();
 
   @override
@@ -62,7 +75,10 @@ final Map<String, dynamic> _storeWithSeveralCurrencies = moneyStoreConfig(
   currencyModel: 'multi_currency',
   symbolPosition: 'right',
   decimals: 2,
-  currencies: <Map<String, dynamic>>[moneyStoreCurrency(1, r'$', 'USD', 1), moneyStoreCurrency(2, 'SR', 'SAR', 3.75)],
+  currencies: <Map<String, dynamic>>[
+    moneyStoreCurrency(1, r'$', 'USD', 1),
+    moneyStoreCurrency(2, 'SR', 'SAR', 3.75)
+  ],
 );
 
 final Map<String, dynamic> _storeWithOneCurrency = moneyStoreConfig(
@@ -79,16 +95,21 @@ Future<_RecordingSellerCenterService> _openPayoutSheet(
   required Map<String, dynamic> store,
   double withdrawable = 1234.5699,
 }) async {
-  MarketMoney.lookUpWith(market == null ? null : () => MarketMoney.forScope(market));
-  final SplashController splash = await loadedSplashController(config: store, shownCurrencyCode: store == _storeWithOneCurrency ? 'USD' : 'SAR');
+  MarketMoney.lookUpWith(
+      market == null ? null : () => MarketMoney.forScope(market));
+  final SplashController splash = await loadedSplashController(
+      config: store,
+      shownCurrencyCode: store == _storeWithOneCurrency ? 'USD' : 'SAR');
   final _RecordingSellerCenterService service = _RecordingSellerCenterService();
-  final SellerCenterController sellerCenter = SellerCenterController(sellerCenterServiceInterface: service);
+  final SellerCenterController sellerCenter =
+      SellerCenterController(sellerCenterServiceInterface: service);
 
   await tester.pumpWidget(
     MultiProvider(
       providers: <ChangeNotifierProvider<ChangeNotifier>>[
         ChangeNotifierProvider<SplashController>.value(value: splash),
-        ChangeNotifierProvider<SellerCenterController>.value(value: sellerCenter),
+        ChangeNotifierProvider<SellerCenterController>.value(
+            value: sellerCenter),
       ],
       child: MaterialApp(
         navigatorKey: navigatorKey,
@@ -99,7 +120,8 @@ Future<_RecordingSellerCenterService> _openPayoutSheet(
                 onPressed: () => showModalBottomSheet<void>(
                   context: context,
                   isScrollControlled: true,
-                  builder: (_) => RequestPayoutSheetWidget(payouts: PayoutOverviewModel(withdrawable: withdrawable)),
+                  builder: (_) => RequestPayoutSheetWidget(
+                      payouts: PayoutOverviewModel(withdrawable: withdrawable)),
                 ),
                 child: const Text('open'),
               ),
@@ -115,7 +137,8 @@ Future<_RecordingSellerCenterService> _openPayoutSheet(
   return service;
 }
 
-String _amountField(WidgetTester tester) => tester.widget<TextField>(find.byType(TextField)).controller!.text;
+String _amountField(WidgetTester tester) =>
+    tester.widget<TextField>(find.byType(TextField)).controller!.text;
 
 Future<void> _type(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(TextField), text);
@@ -134,8 +157,13 @@ void main() {
   tearDown(() => MarketMoney.lookUpWith(null));
 
   group('with no market working', () {
-    testWidgets('the field takes two decimals, as it always did, and sends them', (WidgetTester tester) async {
-      final _RecordingSellerCenterService service = await _openPayoutSheet(tester, market: null, store: _storeWithOneCurrency);
+    testWidgets(
+        'the field takes two decimals, as it always did, and sends them',
+        (WidgetTester tester) async {
+      final _RecordingSellerCenterService service = await _openPayoutSheet(
+          tester,
+          market: null,
+          store: _storeWithOneCurrency);
 
       await _type(tester, '12.3456');
 
@@ -148,8 +176,10 @@ void main() {
   });
 
   group('in Kuwait', () {
-    testWidgets('the field takes three decimals and refuses a fourth', (WidgetTester tester) async {
-      await _openPayoutSheet(tester, market: MarketScope.kuwait, store: _storeWithSeveralCurrencies);
+    testWidgets('the field takes three decimals and refuses a fourth',
+        (WidgetTester tester) async {
+      await _openPayoutSheet(tester,
+          market: MarketScope.kuwait, store: _storeWithSeveralCurrencies);
 
       await _type(tester, '12.345');
       expect(_amountField(tester), '12.345');
@@ -158,8 +188,13 @@ void main() {
       expect(_amountField(tester), '12.345');
     });
 
-    testWidgets('the amount sent is the amount typed, with its three decimals and no exchange rate applied', (WidgetTester tester) async {
-      final _RecordingSellerCenterService service = await _openPayoutSheet(tester, market: MarketScope.kuwait, store: _storeWithSeveralCurrencies);
+    testWidgets(
+        'the amount sent is the amount typed, with its three decimals and no exchange rate applied',
+        (WidgetTester tester) async {
+      final _RecordingSellerCenterService service = await _openPayoutSheet(
+          tester,
+          market: MarketScope.kuwait,
+          store: _storeWithSeveralCurrencies);
 
       await _type(tester, '12.345');
       await _requestPayout(tester);
@@ -167,8 +202,13 @@ void main() {
       expect(service.requestedAmounts, <double>[12.345]);
     });
 
-    testWidgets('Max fills in the balance cut to three decimals, and that amount can be requested as it stands', (WidgetTester tester) async {
-      final _RecordingSellerCenterService service = await _openPayoutSheet(tester, market: MarketScope.kuwait, store: _storeWithSeveralCurrencies);
+    testWidgets(
+        'Max fills in the balance cut to three decimals, and that amount can be requested as it stands',
+        (WidgetTester tester) async {
+      final _RecordingSellerCenterService service = await _openPayoutSheet(
+          tester,
+          market: MarketScope.kuwait,
+          store: _storeWithSeveralCurrencies);
 
       await tester.tap(find.text('max'));
       await tester.pump();
@@ -180,8 +220,13 @@ void main() {
       expect(service.requestedAmounts, <double>[1234.569]);
     });
 
-    testWidgets('an amount above the balance is refused, down to the third decimal', (WidgetTester tester) async {
-      final _RecordingSellerCenterService service = await _openPayoutSheet(tester, market: MarketScope.kuwait, store: _storeWithSeveralCurrencies);
+    testWidgets(
+        'an amount above the balance is refused, down to the third decimal',
+        (WidgetTester tester) async {
+      final _RecordingSellerCenterService service = await _openPayoutSheet(
+          tester,
+          market: MarketScope.kuwait,
+          store: _storeWithSeveralCurrencies);
 
       await _type(tester, '1234.570');
       await _requestPayout(tester);
@@ -192,16 +237,21 @@ void main() {
   });
 
   group('in Saudi Arabia', () {
-    testWidgets('the field takes two decimals and refuses a third', (WidgetTester tester) async {
-      await _openPayoutSheet(tester, market: MarketScope.saudiArabia, store: _storeWithSeveralCurrencies);
+    testWidgets('the field takes two decimals and refuses a third',
+        (WidgetTester tester) async {
+      await _openPayoutSheet(tester,
+          market: MarketScope.saudiArabia, store: _storeWithSeveralCurrencies);
 
       await _type(tester, '12.345');
 
       expect(_amountField(tester), '12.34');
     });
 
-    testWidgets('Max fills in the balance cut to two decimals, with no exchange rate applied', (WidgetTester tester) async {
-      await _openPayoutSheet(tester, market: MarketScope.saudiArabia, store: _storeWithSeveralCurrencies);
+    testWidgets(
+        'Max fills in the balance cut to two decimals, with no exchange rate applied',
+        (WidgetTester tester) async {
+      await _openPayoutSheet(tester,
+          market: MarketScope.saudiArabia, store: _storeWithSeveralCurrencies);
 
       await tester.tap(find.text('max'));
       await tester.pump();

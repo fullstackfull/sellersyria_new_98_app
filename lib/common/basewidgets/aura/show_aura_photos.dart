@@ -58,8 +58,7 @@ class _PhotosState extends State<_Photos> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => Theme(
-        data:
-            auraTheme(Brightness.dark, languageCode: AuraType.languageCode),
+        data: auraTheme(Brightness.dark, languageCode: AuraType.languageCode),
         child: Builder(builder: (BuildContext context) {
           final AuraPalette palette = AuraPalette.of(context);
 

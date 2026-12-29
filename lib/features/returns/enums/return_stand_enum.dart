@@ -6,8 +6,7 @@ import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
 /// How far goods have come on their way back to the shelf, and how that is drawn.
 enum ReturnStand {
-  authorized(
-      'authorized', AuraScene.parcel, Icons.assignment_return_outlined),
+  authorized('authorized', AuraScene.parcel, Icons.assignment_return_outlined),
   inTransit('in_transit', AuraScene.van, Icons.local_shipping_outlined),
   received('received', AuraScene.parcelOpen, Icons.inventory_2_outlined),
   restocked('restocked', AuraScene.shelf, Icons.check_rounded),

@@ -51,7 +51,8 @@ void main() {
       }
     });
 
-    test('the index names every file, and every name it holds has its file', () {
+    test('the index names every file, and every name it holds has its file',
+        () {
       // A fixture the index does not name is read with a `json` extension and a
       // status nothing can ask for, and it is in no census over the fixtures --
       // which is how two recorded answers sat in this directory unlisted.

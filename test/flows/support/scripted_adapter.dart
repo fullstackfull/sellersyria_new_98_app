@@ -6,7 +6,11 @@ import 'package:dio/dio.dart';
 
 /// What one request looked like when it left the app.
 class RecordedRequest {
-  const RecordedRequest({required this.method, required this.uri, required this.headers, required this.body});
+  const RecordedRequest(
+      {required this.method,
+      required this.uri,
+      required this.headers,
+      required this.body});
 
   final String method;
   final Uri uri;
@@ -25,32 +29,39 @@ class RecordedRequest {
   String get rawQuery => uri.query;
 
   /// The body as the map of fields a form or a JSON object carries.
-  Map<String, Object?> get fields => Map<String, Object?>.from(body! as Map<dynamic, dynamic>);
+  Map<String, Object?> get fields =>
+      Map<String, Object?>.from(body! as Map<dynamic, dynamic>);
 }
 
 /// One answer of the scripted server: a status and a body that is already text, or a failure of the connection itself.
 class ScriptedAnswer {
-  const ScriptedAnswer(this.body, {this.status = 200, this.contentType = Headers.jsonContentType}) : failure = null;
+  const ScriptedAnswer(this.body,
+      {this.status = 200, this.contentType = Headers.jsonContentType})
+      : failure = null;
 
-  ScriptedAnswer.json(Object? value, {int status = 200}) : this(jsonEncode(value), status: status);
+  ScriptedAnswer.json(Object? value, {int status = 200})
+      : this(jsonEncode(value), status: status);
 
   /// What a proxy or a crashed server sends instead of the API's own answer.
-  const ScriptedAnswer.page(String html, {int status = 500}) : this(html, status: status, contentType: 'text/html');
+  const ScriptedAnswer.page(String html, {int status = 500})
+      : this(html, status: status, contentType: 'text/html');
 
   /// A phone with no signal.
   ScriptedAnswer.offline()
       : body = '',
         status = 0,
         contentType = Headers.jsonContentType,
-        failure = DioException.connectionError(requestOptions: RequestOptions(), reason: 'no signal');
+        failure = DioException.connectionError(
+            requestOptions: RequestOptions(), reason: 'no signal');
 
   /// A connection that never completes.
   ScriptedAnswer.timeout()
       : body = '',
         status = 0,
         contentType = Headers.jsonContentType,
-        failure =
-            DioException.connectionTimeout(timeout: const Duration(seconds: 60), requestOptions: RequestOptions());
+        failure = DioException.connectionTimeout(
+            timeout: const Duration(seconds: 60),
+            requestOptions: RequestOptions());
 
   /// A socket that was reset underneath the app.
   ScriptedAnswer.socketReset()
@@ -79,7 +90,8 @@ class ScriptedAdapter implements HttpClientAdapter {
   ScriptedAdapter(this._server);
 
   /// Answers every request with the same answer.
-  ScriptedAdapter.always(ScriptedAnswer answer) : this((RecordedRequest _) => answer);
+  ScriptedAdapter.always(ScriptedAnswer answer)
+      : this((RecordedRequest _) => answer);
 
   /// Answers the first request with the first answer, the second with the second, and so on. A request the script has
   /// no answer for is a test that sent more than it meant to, so it fails loudly.
@@ -87,7 +99,8 @@ class ScriptedAdapter implements HttpClientAdapter {
     int next = 0;
     return ScriptedAdapter((RecordedRequest request) {
       if (next >= answers.length) {
-        throw StateError('The script has no answer for request ${next + 1}: ${request.method} ${request.uri}');
+        throw StateError(
+            'The script has no answer for request ${next + 1}: ${request.method} ${request.uri}');
       }
       return answers[next++];
     });
@@ -98,7 +111,8 @@ class ScriptedAdapter implements HttpClientAdapter {
     return ScriptedAdapter((RecordedRequest request) {
       final ScriptedServer? route = routes['${request.method} ${request.path}'];
       if (route == null) {
-        throw StateError('The script names no route for ${request.method} ${request.uri}');
+        throw StateError(
+            'The script names no route for ${request.method} ${request.uri}');
       }
       return route(request);
     });
@@ -111,13 +125,14 @@ class ScriptedAdapter implements HttpClientAdapter {
   RecordedRequest get only => requests.single;
 
   @override
-  Future<ResponseBody> fetch(
-      RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     final RecordedRequest request = RecordedRequest(
       method: options.method,
       uri: options.uri,
       headers: <String, Object?>{
-        for (final MapEntry<String, dynamic> entry in options.headers.entries) entry.key.toLowerCase(): entry.value,
+        for (final MapEntry<String, dynamic> entry in options.headers.entries)
+          entry.key.toLowerCase(): entry.value,
       },
       body: await _wireBody(options, requestStream),
     );
@@ -143,7 +158,8 @@ class ScriptedAdapter implements HttpClientAdapter {
     );
   }
 
-  Future<Object?> _wireBody(RequestOptions options, Stream<Uint8List>? requestStream) async {
+  Future<Object?> _wireBody(
+      RequestOptions options, Stream<Uint8List>? requestStream) async {
     if (requestStream == null) return null;
 
     final List<int> bytes = <int>[
@@ -152,7 +168,9 @@ class ScriptedAdapter implements HttpClientAdapter {
     if (bytes.isEmpty) return null;
 
     final String text = utf8.decode(bytes);
-    return (options.contentType ?? '').contains('json') ? jsonDecode(text) : text;
+    return (options.contentType ?? '').contains('json')
+        ? jsonDecode(text)
+        : text;
   }
 
   @override

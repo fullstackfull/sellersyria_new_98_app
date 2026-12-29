@@ -14,8 +14,8 @@ class PlatformAdminLoader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: AuraBusyMarkWidget(
-            size: 36, color: AuraPalette.of(context).accent),
+        child:
+            AuraBusyMarkWidget(size: 36, color: AuraPalette.of(context).accent),
       );
 }
 
@@ -111,8 +111,8 @@ class _Said extends StatelessWidget {
         const SizedBox(height: 4),
         Text(note!,
             textAlign: TextAlign.center,
-            style: AuraType.note
-                .copyWith(height: 1.6, color: palette.mutedText)),
+            style:
+                AuraType.note.copyWith(height: 1.6, color: palette.mutedText)),
       ],
       if (action != null) ...<Widget>[const SizedBox(height: 16), action!],
     ]);
@@ -141,8 +141,7 @@ class PlatformAdminEmblem extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: palette.strongBorder),
       ),
-      child:
-          Icon(icon, size: size * .5, color: color ?? palette.secondText),
+      child: Icon(icon, size: size * .5, color: color ?? palette.secondText),
     );
   }
 }
@@ -167,8 +166,7 @@ class PlatformAdminEmpty extends StatelessWidget {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 340),
-            child:
-                _Said(scene: scene, title: text, note: note, action: action),
+            child: _Said(scene: scene, title: text, note: note, action: action),
           ),
         ),
       );
@@ -207,27 +205,31 @@ class PlatformAdminNote extends StatelessWidget {
         icon: icon,
         color: AuraPalette.of(context).warning,
         margin: EdgeInsets.zero,
-        child:
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-          Expanded(child: Text(text)),
-          if (onDismiss != null)
-            InkWell(
-              onTap: onDismiss,
-              customBorder: const CircleBorder(),
-              child: SizedBox.square(
-                dimension: 44,
-                child: Icon(Icons.close,
-                    size: 20, semanticLabel: getTranslated('dismiss', context)),
-              ),
-            ),
-        ]),
+        child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(child: Text(text)),
+              if (onDismiss != null)
+                InkWell(
+                  onTap: onDismiss,
+                  customBorder: const CircleBorder(),
+                  child: SizedBox.square(
+                    dimension: 44,
+                    child: Icon(Icons.close,
+                        size: 20,
+                        semanticLabel: getTranslated('dismiss', context)),
+                  ),
+                ),
+            ]),
       );
 }
 
 /// One pane of the shell.
 class PlatformAdminPanel extends StatelessWidget {
   const PlatformAdminPanel(
-      {super.key, required this.child, this.padding = const EdgeInsets.all(16)});
+      {super.key,
+      required this.child,
+      this.padding = const EdgeInsets.all(16)});
 
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -310,7 +312,8 @@ class PlatformAdminFailureBanner extends StatelessWidget {
 
 /// How old the figures of a page are, beside a small lamp that burns where they were counted for this very look at them.
 class PlatformAgeWidget extends StatelessWidget {
-  const PlatformAgeWidget({super.key, required this.at, this.isLive = false, this.isSaved = false});
+  const PlatformAgeWidget(
+      {super.key, required this.at, this.isLive = false, this.isSaved = false});
 
   final DateTime? at;
   final bool isLive;
@@ -322,19 +325,15 @@ class PlatformAgeWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final AuraPalette palette = AuraPalette.of(context);
 
-    return Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
-        children: <Widget>[
-          if (isLive) _Lamp(color: palette.successMark),
-          Flexible(
-            child: Text(
-              PlatformAdminTexts.age(context, at, isSaved: isSaved),
-              style: AuraType.note
-                  .copyWith(height: 1.5, color: palette.mutedText),
-            ),
-          ),
-        ]);
+    return Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: <Widget>[
+      if (isLive) _Lamp(color: palette.successMark),
+      Flexible(
+        child: Text(
+          PlatformAdminTexts.age(context, at, isSaved: isSaved),
+          style: AuraType.note.copyWith(height: 1.5, color: palette.mutedText),
+        ),
+      ),
+    ]);
   }
 }
 

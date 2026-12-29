@@ -26,23 +26,30 @@ class FailedSalesSheet extends StatelessWidget {
   /// How the amount of a sale is written. It is the shop's currency format; a test gives its own, because that format needs the providers of the whole app.
   final String Function(BuildContext context, double amount) formatAmount;
 
-  static String amountText(BuildContext context, double amount) => PriceConverter.convertPrice(context, amount);
+  static String amountText(BuildContext context, double amount) =>
+      PriceConverter.convertPrice(context, amount);
 
   /// Who may write a sale off is asked again here: the question that went out with the sale met the same broken network.
   static Future<void> show(BuildContext context) {
     Provider.of<OfflineSalesController>(context, listen: false).readAuthority();
 
-    return showAuraSheet<void>(context, (BuildContext sheetContext) => const FailedSalesSheet());
+    return showAuraSheet<void>(
+        context, (BuildContext sheetContext) => const FailedSalesSheet());
   }
 
   /// The failed sales are not replayed by themselves, so a retry that only replays would do nothing when every sale has failed.
   static VoidCallback? retryOf(OfflineSalesController offline) =>
-      offline.isOnline ? () => offline.failedCount > 0 ? offline.retryFailedSales() : offline.syncPending() : null;
+      offline.isOnline
+          ? () => offline.failedCount > 0
+              ? offline.retryFailedSales()
+              : offline.syncPending()
+          : null;
 
   @override
   Widget build(BuildContext context) {
     final AuraPalette palette = AuraPalette.of(context);
-    final OfflineSalesController offline = context.watch<OfflineSalesController>();
+    final OfflineSalesController offline =
+        context.watch<OfflineSalesController>();
     final List<PendingPosOrder> sales = offline.salesNeedingAttention;
 
     return AuraSheetWidget(
@@ -86,7 +93,8 @@ class FailedSalesSheet extends StatelessWidget {
 
 /// A sale that is still on the device: whose it is and what it comes to, since when it waits and why, and what this person may do about it.
 class UnsentSaleWidget extends StatelessWidget {
-  const UnsentSaleWidget({super.key, required this.order, required this.formatAmount});
+  const UnsentSaleWidget(
+      {super.key, required this.order, required this.formatAmount});
 
   final PendingPosOrder order;
   final String Function(BuildContext context, double amount) formatAmount;
@@ -94,14 +102,19 @@ class UnsentSaleWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AuraPalette palette = AuraPalette.of(context);
-    final OfflineSalesController offline = Provider.of<OfflineSalesController>(context, listen: false);
-    final String? reason = order.lastError == OfflineSalesController.refusedWithoutReason ? getTranslated('something_went_wrong', context) : order.lastError;
+    final OfflineSalesController offline =
+        Provider.of<OfflineSalesController>(context, listen: false);
+    final String? reason =
+        order.lastError == OfflineSalesController.refusedWithoutReason
+            ? getTranslated('something_went_wrong', context)
+            : order.lastError;
     final bool isOverdue = offline.isOverdue(order);
 
     return Container(
       margin: const EdgeInsets.only(top: 16),
       padding: const EdgeInsets.only(top: 16),
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: palette.border))),
+      decoration:
+          BoxDecoration(border: Border(top: BorderSide(color: palette.border))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -129,11 +142,15 @@ class UnsentSaleWidget extends StatelessWidget {
   }
 
   String _customerOf(BuildContext context) =>
-      order.customerName == PosCustomerId.walkInName ? getTranslated('walk_in_customer', context)! : order.customerName;
+      order.customerName == PosCustomerId.walkInName
+          ? getTranslated('walk_in_customer', context)!
+          : order.customerName;
 
   /// The row offers what this person may do with the sale and nothing that would refuse them. Retry is offered below the list for all of them, because a sale the server would now accept must still be
   /// sendable (K-06/K-12).
-  Widget _whatMayBeDone(BuildContext context, OfflineSalesController offline, {required bool isOverdue}) => Padding(
+  Widget _whatMayBeDone(BuildContext context, OfflineSalesController offline,
+          {required bool isOverdue}) =>
+      Padding(
         padding: const EdgeInsets.only(top: 12),
         child: switch (offline.removalOf(order)) {
           SaleRemoval.byWhoTookIt => AuraGraveButtonWidget(
@@ -145,13 +162,19 @@ class UnsentSaleWidget extends StatelessWidget {
               icon: Icons.assignment_late_outlined,
               onPressed: offline.isOnline ? () => _writeOff(context) : null),
           SaleRemoval.none => Text(
-              getTranslated(isOverdue ? 'sale_overdue_explained' : 'sale_of_another_person_explained', context)!,
-              style: AuraType.note.copyWith(height: 1.6, color: AuraPalette.of(context).secondText)),
+              getTranslated(
+                  isOverdue
+                      ? 'sale_overdue_explained'
+                      : 'sale_of_another_person_explained',
+                  context)!,
+              style: AuraType.note.copyWith(
+                  height: 1.6, color: AuraPalette.of(context).secondText)),
         },
       );
 
   Future<void> _writeOff(BuildContext context) {
-    final OfflineSalesController offline = Provider.of<OfflineSalesController>(context, listen: false);
+    final OfflineSalesController offline =
+        Provider.of<OfflineSalesController>(context, listen: false);
     final String amount = formatAmount(context, order.orderAmount);
 
     return showAuraSheet<void>(
@@ -161,13 +184,15 @@ class UnsentSaleWidget extends StatelessWidget {
             customer: _customerOf(context),
             since: DayNames.dayAndHour(context, order.createdAt),
             amount: amount),
-        onWriteOff: (String reason) => offline.writeOff(order.id, reason: reason, amountAsShown: amount),
+        onWriteOff: (String reason) =>
+            offline.writeOff(order.id, reason: reason, amountAsShown: amount),
       ),
     );
   }
 
   Future<void> _confirmRemoval(BuildContext context) async {
-    final OfflineSalesController offline = Provider.of<OfflineSalesController>(context, listen: false);
+    final OfflineSalesController offline =
+        Provider.of<OfflineSalesController>(context, listen: false);
     bool? confirmed;
     await AuraAskWidget.show(context,
         title: getTranslated('remove_sale', context)!,
@@ -182,7 +207,8 @@ class UnsentSaleWidget extends StatelessWidget {
 }
 
 class _WhoseAndHowMuch extends StatelessWidget {
-  const _WhoseAndHowMuch({required this.customer, required this.since, required this.amount});
+  const _WhoseAndHowMuch(
+      {required this.customer, required this.since, required this.amount});
 
   final String customer;
   final String since;
@@ -197,8 +223,11 @@ class _WhoseAndHowMuch extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            AuraNameText(customer, maxLines: 2, style: AuraType.title.copyWith(color: palette.text)),
-            Text(since, style: AuraType.note.copyWith(color: palette.mutedText)),
+            AuraNameText(customer,
+                maxLines: 2,
+                style: AuraType.title.copyWith(color: palette.text)),
+            Text(since,
+                style: AuraType.note.copyWith(color: palette.mutedText)),
           ],
         ),
       ),
@@ -222,7 +251,8 @@ class _TheReason extends StatelessWidget {
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsetsDirectional.only(start: 12),
       decoration: BoxDecoration(
-          border: BorderDirectional(start: BorderSide(width: 2, color: palette.warning))),
+          border: BorderDirectional(
+              start: BorderSide(width: 2, color: palette.warning))),
       child: AuraNameText('${getTranslated('reason', context)}: $reason',
           style: AuraType.note.copyWith(height: 1.55, color: palette.text)),
     );

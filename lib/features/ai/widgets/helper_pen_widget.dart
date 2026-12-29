@@ -190,8 +190,7 @@ class _HelperPenWidgetState<T extends Object>
                   Expanded(
                       flex: 3,
                       child: AuraNameText(fact.words,
-                          style:
-                              AuraType.label.copyWith(color: palette.text))),
+                          style: AuraType.label.copyWith(color: palette.text))),
                 ]),
     );
   }

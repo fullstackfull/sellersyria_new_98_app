@@ -53,8 +53,8 @@ class MediaFitsTextWidget extends StatelessWidget {
             words,
             textAlign: textAlign,
             style: style ??
-                AuraType.words(13, FontWeight.w500,
-                        AuraPalette.of(context).mutedText)
+                AuraType.words(
+                        13, FontWeight.w500, AuraPalette.of(context).mutedText)
                     .copyWith(height: 1.5),
           );
   }

@@ -71,8 +71,7 @@ class _AuraCountWidgetState extends State<AuraCountWidget>
       return;
     }
     _roll
-      ..duration =
-          widget.isUnderFinger ? AuraMotion.quickRoll : AuraMotion.roll
+      ..duration = widget.isUnderFinger ? AuraMotion.quickRoll : AuraMotion.roll
       ..forward(from: 0);
   }
 

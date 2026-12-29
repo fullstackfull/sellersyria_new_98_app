@@ -54,8 +54,7 @@ Future<PlatformAdminFailure?> withAFreshProof(
   }
 
   final bool isProved =
-      await showPlatformStepUpDialog(standing, controller, act: title) ??
-          false;
+      await showPlatformStepUpDialog(standing, controller, act: title) ?? false;
 
   return isProved ? await act() : failure;
 }
@@ -114,15 +113,15 @@ class _PlatformAdminStepUpDialogState extends State<PlatformAdminStepUpDialog> {
         width: 440,
         padding: EdgeInsets.zero,
         child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
-              _TheLock(act: widget.act),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
-                child: ListenableBuilder(
-                  listenable: widget.controller,
-                  builder: (BuildContext context, _) => _proof(context),
-                ),
-              ),
-            ]),
+          _TheLock(act: widget.act),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+            child: ListenableBuilder(
+              listenable: widget.controller,
+              builder: (BuildContext context, _) => _proof(context),
+            ),
+          ),
+        ]),
       );
 
   Widget _proof(BuildContext context) {
@@ -161,7 +160,7 @@ class _PlatformAdminStepUpDialogState extends State<PlatformAdminStepUpDialog> {
         border: true,
         prefixIcon: _usingRecoveryCode ? Icons.vpn_key_outlined : null,
         hintText: _usingRecoveryCode
-          ? 'abcde-fghij'
+            ? 'abcde-fghij'
             : getTranslated('platform_admin_mfa_code_hint', context),
         focusNode: _codeFocus,
         controller: _code,
@@ -285,8 +284,8 @@ class _TheLock extends StatelessWidget {
         const SizedBox(height: 4),
         Text(getTranslated('platform_admin_step_up_required_hint', context)!,
             textAlign: TextAlign.center,
-            style: AuraType.note
-                .copyWith(height: 1.5, color: palette.secondText)),
+            style:
+                AuraType.note.copyWith(height: 1.5, color: palette.secondText)),
       ]),
     );
   }

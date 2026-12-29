@@ -9,7 +9,8 @@ import 'package:syriacosmeticsmanger/helper/api_checker.dart';
 
 class _UnusedAuthService implements AuthServiceInterface {
   @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('the session latch does not use ${invocation.memberName}');
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
+      'the session latch does not use ${invocation.memberName}');
 }
 
 /// The real latch of the real controller, with the wipe of the session counted instead of run: the wipe reads the shop controller and the stored credentials, which this test is not about.
@@ -48,7 +49,10 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider<AuthController>.value(
         value: auth,
-        child: MaterialApp(navigatorKey: navigatorKey, navigatorObservers: <NavigatorObserver>[observer], home: const Scaffold(body: SizedBox.shrink())),
+        child: MaterialApp(
+            navigatorKey: navigatorKey,
+            navigatorObservers: <NavigatorObserver>[observer],
+            home: const Scaffold(body: SizedBox.shrink())),
       ),
     );
     observer.pushes = 0;
@@ -58,7 +62,9 @@ void main() {
   ApiResponse expiredToken() => ApiResponse.withError('unauthorized');
 
   group('a burst of 401s', () {
-    testWidgets('signs the seller out once: one wipe of the session and one trip to the sign-in screen', (WidgetTester tester) async {
+    testWidgets(
+        'signs the seller out once: one wipe of the session and one trip to the sign-in screen',
+        (WidgetTester tester) async {
       await pumpApp(tester);
 
       for (int request = 0; request < 20; request++) {
@@ -70,7 +76,9 @@ void main() {
       expect(auth.isUnAuthorize, isTrue);
     });
 
-    testWidgets('signs the seller out again after the seller has signed in again', (WidgetTester tester) async {
+    testWidgets(
+        'signs the seller out again after the seller has signed in again',
+        (WidgetTester tester) async {
       await pumpApp(tester);
       ApiChecker.checkApi(expiredToken());
 

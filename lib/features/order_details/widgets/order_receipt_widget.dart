@@ -124,8 +124,8 @@ class _HowItWasPaid extends StatelessWidget {
           Text(getTranslated('payment_method', context)!,
               style: AuraType.note.copyWith(color: palette.mutedText)),
           Text(order.paymentInWords(context),
-              style: AuraType.label
-                  .copyWith(fontSize: 15.5, color: palette.text)),
+              style:
+                  AuraType.label.copyWith(fontSize: 15.5, color: palette.text)),
         ],
       ),
       figure: Semantics(

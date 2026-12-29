@@ -105,11 +105,8 @@ void main() {
     );
   });
 
-  for (final (String language, String egypt, String kuwait) in <(
-    String,
-    String,
-    String
-  )>[
+  for (final (String language, String egypt, String kuwait)
+      in <(String, String, String)>[
     ('en', 'Egypt', 'market_kuwait'),
     ('ar', 'مصر', 'متجر الكويت'),
   ]) {

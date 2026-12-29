@@ -47,8 +47,7 @@ class PlatformPicture extends StatelessWidget {
         clipBehavior: isBare ? Clip.none : Clip.antiAlias,
         decoration: BoxDecoration(
           color: palette.surfaceAlt,
-          borderRadius:
-              isBare ? null : BorderRadius.circular(AuraShape.inner),
+          borderRadius: isBare ? null : BorderRadius.circular(AuraShape.inner),
           border: isBare ? null : Border.all(color: palette.border),
         ),
         child: address == null

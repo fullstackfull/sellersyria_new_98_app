@@ -89,10 +89,12 @@ class _PlatformHealthCardState extends State<PlatformHealthCard> {
         name: getTranslated('platform_admin_sales_channels', context)!,
         icon: Icons.storefront_outlined,
         counts: <_Count>[
-          _Count(getTranslated('platform_admin_failing', context)!,
+          _Count(
+              getTranslated('platform_admin_failing', context)!,
               health.channels.failingResources,
               'integrations.channels.failing_resources'),
-          _Count(getTranslated('platform_admin_late', context)!,
+          _Count(
+              getTranslated('platform_admin_late', context)!,
               health.channels.lateResources,
               'integrations.channels.late_resources'),
           _Count.of(getTranslated('platform_admin_accounts', context)!,
@@ -104,10 +106,12 @@ class _PlatformHealthCardState extends State<PlatformHealthCard> {
         name: getTranslated('platform_admin_carriers', context)!,
         icon: Icons.local_shipping_outlined,
         counts: <_Count>[
-          _Count(getTranslated('platform_admin_failing', context)!,
+          _Count(
+              getTranslated('platform_admin_failing', context)!,
               health.carriers.failingCapabilities,
               'integrations.carriers.failing_capabilities'),
-          _Count(getTranslated('platform_admin_late', context)!,
+          _Count(
+              getTranslated('platform_admin_late', context)!,
               health.carriers.lateCapabilities,
               'integrations.carriers.late_capabilities'),
           _Count.of(getTranslated('platform_admin_connections', context)!,
@@ -148,7 +152,8 @@ class _PlatformHealthCardState extends State<PlatformHealthCard> {
                   'platform_admin_postings_needing_a_person', context)!,
               health.books.postingsNeedingAPerson,
               'integrations.books.postings_needing_a_person'),
-          _Count(getTranslated('platform_admin_overdue_postings', context)!,
+          _Count(
+              getTranslated('platform_admin_overdue_postings', context)!,
               health.books.overduePostings,
               'integrations.books.overdue_postings'),
           _Count.of(getTranslated('platform_admin_queued_postings', context)!,
@@ -309,8 +314,7 @@ class _Lamp extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: burns ? null : palette.fill,
-              gradient:
-                  burns ? AuraLight.lampOf(AuraLight.sandLamp) : null,
+              gradient: burns ? AuraLight.lampOf(AuraLight.sandLamp) : null,
               border: Border.all(
                   color: burns ? palette.accent : palette.strongBorder),
               boxShadow: <BoxShadow>[
@@ -321,8 +325,8 @@ class _Lamp extends StatelessWidget {
               ],
             ),
             child: Icon(part.icon,
-                size: 23, color:
-                    burns ? AuraLight.onSandLamp : palette.mutedText),
+                size: 23,
+                color: burns ? AuraLight.onSandLamp : palette.mutedText),
           ),
           const SizedBox(height: 7),
           Text(part.name,
@@ -361,14 +365,14 @@ class _Figures extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(top: 16),
       padding: const EdgeInsets.only(top: 14),
-      decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: palette.border))),
+      decoration:
+          BoxDecoration(border: Border(top: BorderSide(color: palette.border))),
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(part.name,
-                style: AuraType.title
-                    .copyWith(height: 1.4, color: palette.text)),
+                style:
+                    AuraType.title.copyWith(height: 1.4, color: palette.text)),
             for (final _Count count in part.counts) _figure(context, count),
             if (part.last != null)
               Padding(
@@ -389,8 +393,8 @@ class _Figures extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(top: 10),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: <
-          Widget>[
+      child:
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
         SizedBox(
           width: 54,
           child: AuraFigureText(count.value.grouped,

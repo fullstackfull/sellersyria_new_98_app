@@ -479,8 +479,7 @@ class _Count extends StatelessWidget {
           Text('$count',
               style: AuraType.figure(isFirst ? 40 : 24,
                   weight: 300, color: palette.text)),
-          Text(name,
-              style: AuraType.note.copyWith(color: palette.secondText)),
+          Text(name, style: AuraType.note.copyWith(color: palette.secondText)),
         ]);
   }
 }

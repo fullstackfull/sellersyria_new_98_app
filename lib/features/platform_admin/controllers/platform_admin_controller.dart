@@ -51,8 +51,16 @@ typedef _AlertsKey = ({String market, String? severity});
 /// What each list is kept by. The market always, the window where the answer has
 /// one, and what an alert narrowed the list to: the rows an alert counted are
 /// another answer than the whole list, and neither may be shown for the other.
-typedef _OrdersKey = ({String market, int? windowDays, PlatformListNarrowing? narrowing});
-typedef _ReturnsKey = ({String market, int? windowDays, PlatformListNarrowing? narrowing});
+typedef _OrdersKey = ({
+  String market,
+  int? windowDays,
+  PlatformListNarrowing? narrowing
+});
+typedef _ReturnsKey = ({
+  String market,
+  int? windowDays,
+  PlatformListNarrowing? narrowing
+});
 
 /// The products of a market are kept without a window, where the orders and the
 /// returns are kept with one: that answer carries none, so there is nothing for
@@ -72,7 +80,11 @@ class _AlertList {
   final int total;
   final bool hasMore;
 
-  const _AlertList({required this.items, required this.lastPage, required this.total, required this.hasMore});
+  const _AlertList(
+      {required this.items,
+      required this.lastPage,
+      required this.total,
+      required this.hasMore});
 }
 
 /// A list of one market's rows as far as it has been read: a drill-down's page
@@ -87,7 +99,8 @@ class _PagedList<T> {
   final int lastPage;
   final bool hasMore;
 
-  const _PagedList({required this.items, required this.lastPage, required this.hasMore});
+  const _PagedList(
+      {required this.items, required this.lastPage, required this.hasMore});
 }
 
 /// The platform admin principal: who is signed in, and the state of every screen
@@ -171,7 +184,8 @@ class PlatformAdminController with ChangeNotifier {
   /// and the server asks both: an operator may hold the key to a part of the API
   /// and not be of the class that acts in it. A level this build has never heard
   /// of reaches nothing, which is what the server does with such a row too.
-  bool isAtLeast(PlatformAdminLevel needed) => _profile?.isAtLeast(needed) ?? false;
+  bool isAtLeast(PlatformAdminLevel needed) =>
+      _profile?.isAtLeast(needed) ?? false;
 
   /// Counts the times what the viewer may see or do changed, so that a screen can tell that what it holds was thrown away.
   int _accessEpoch = 0;
@@ -196,7 +210,8 @@ class PlatformAdminController with ChangeNotifier {
   PlatformAdminSecondFactorEnd? _secondFactorEnd;
 
   /// The ways the API takes a code for the second step that is open. None when none is.
-  Set<PlatformAdminMfaMethod> get secondFactorMethods => _challenge?.methods ?? const <PlatformAdminMfaMethod>{};
+  Set<PlatformAdminMfaMethod> get secondFactorMethods =>
+      _challenge?.methods ?? const <PlatformAdminMfaMethod>{};
 
   /// How many wrong codes the second step still takes, counted here from the refusals the API gave.
   int get secondFactorTriesLeft => _triesLeft;
@@ -225,9 +240,13 @@ class PlatformAdminController with ChangeNotifier {
 
     final List<Duration> pending = <Duration>[
       if (wait != null) wait,
-      if (untilChallengeEnds != null && untilChallengeEnds > Duration.zero) untilChallengeEnds,
+      if (untilChallengeEnds != null && untilChallengeEnds > Duration.zero)
+        untilChallengeEnds,
     ];
-    return pending.isEmpty ? null : pending.reduce((Duration left, Duration right) => left < right ? left : right);
+    return pending.isEmpty
+        ? null
+        : pending.reduce(
+            (Duration left, Duration right) => left < right ? left : right);
   }
 
   int? _recoveryCodesLeft;
@@ -236,7 +255,11 @@ class PlatformAdminController with ChangeNotifier {
   /// How many recovery codes are left, once that is few enough to say so and the admin has not put the warning away.
   int? get recoveryCodesWarning {
     final int? left = _recoveryCodesLeft;
-    return left != null && left <= recoveryCodesWarnedAt && !_recoveryWarningDismissed ? left : null;
+    return left != null &&
+            left <= recoveryCodesWarnedAt &&
+            !_recoveryWarningDismissed
+        ? left
+        : null;
   }
 
   String _market = PlatformMarketCode.all;
@@ -262,11 +285,13 @@ class PlatformAdminController with ChangeNotifier {
 
   /// The server refused the directory of markets for a part the grant leaves out, which the list the app holds did not say.
   bool _directoryRefused = false;
-  List<PlatformMarketModel> get markets => _directory?.markets ?? const <PlatformMarketModel>[];
+  List<PlatformMarketModel> get markets =>
+      _directory?.markets ?? const <PlatformMarketModel>[];
   PlatformMarketModel? marketInfo(String code) => _directory?.marketOf(code);
 
   /// There is no directory to wait for: the grant does not include it, or the server has just refused it.
-  bool get _directoryUnavailable => !can(PlatformCapability.markets) || _directoryRefused;
+  bool get _directoryUnavailable =>
+      !can(PlatformCapability.markets) || _directoryRefused;
 
   /// The markets the viewer can choose between: those the directory lists, or, where the grant does not include
   /// the directory, those the grant names.
@@ -274,10 +299,13 @@ class PlatformAdminController with ChangeNotifier {
     final PlatformMarketDirectory? directory = _directory;
     if (directory != null) return directory.codes;
 
-    return _directoryUnavailable ? _profile?.markets ?? const <String>[] : const <String>[];
+    return _directoryUnavailable
+        ? _profile?.markets ?? const <String>[]
+        : const <String>[];
   }
 
-  final Map<_OverviewKey, PlatformOverviewModel> _overviews = <_OverviewKey, PlatformOverviewModel>{};
+  final Map<_OverviewKey, PlatformOverviewModel> _overviews =
+      <_OverviewKey, PlatformOverviewModel>{};
   _OverviewKey? _loadingOverview;
   PlatformAdminFailure? _overviewFailure;
 
@@ -288,9 +316,11 @@ class PlatformAdminController with ChangeNotifier {
 
   /// Whether the overview can be drawn: the market the viewer asked about and the
   /// facts about every market are both here, or the facts are not to be had.
-  bool get hasOverview => overview != null && (_directory != null || _directoryUnavailable);
+  bool get hasOverview =>
+      overview != null && (_directory != null || _directoryUnavailable);
 
-  final Map<_HealthKey, PlatformHealthModel> _health = <_HealthKey, PlatformHealthModel>{};
+  final Map<_HealthKey, PlatformHealthModel> _health =
+      <_HealthKey, PlatformHealthModel>{};
 
   _HealthKey? _loadingHealth;
 
@@ -310,7 +340,8 @@ class PlatformAdminController with ChangeNotifier {
 
   _AlertsKey get _alertsKey => (market: _market, severity: _alertSeverity);
   String? get alertSeverity => _alertSeverity;
-  List<PlatformAlertModel> get alerts => _alerts[_alertsKey]?.items ?? const <PlatformAlertModel>[];
+  List<PlatformAlertModel> get alerts =>
+      _alerts[_alertsKey]?.items ?? const <PlatformAlertModel>[];
   bool get hasAlertList => _alerts.containsKey(_alertsKey);
   int get alertsTotal => _alerts[_alertsKey]?.total ?? 0;
   bool get alertsHaveMore => _alerts[_alertsKey]?.hasMore ?? false;
@@ -318,7 +349,8 @@ class PlatformAdminController with ChangeNotifier {
   bool get isLoadingMoreAlerts => _loadingMoreAlerts;
   PlatformAdminFailure? get alertsFailure => _alertsFailure;
 
-  final Map<_OrdersKey, _PagedList<PlatformOrderModel>> _orders = <_OrdersKey, _PagedList<PlatformOrderModel>>{};
+  final Map<_OrdersKey, _PagedList<PlatformOrderModel>> _orders =
+      <_OrdersKey, _PagedList<PlatformOrderModel>>{};
   _OrdersKey? _loadingOrders;
   bool _loadingMoreOrders = false;
   PlatformAdminFailure? _ordersFailure;
@@ -326,11 +358,17 @@ class PlatformAdminController with ChangeNotifier {
   /// The condition of an alert brings the days the alert was counted over, so
   /// the window of the shell is no part of the question while one is on.
   _OrdersKey get _ordersKey {
-    final PlatformListNarrowing? narrowing = narrowingOf(PlatformAlertPlace.orders);
-    return (market: _market, windowDays: narrowing?.condition == null ? _windowDays : null, narrowing: narrowing);
+    final PlatformListNarrowing? narrowing =
+        narrowingOf(PlatformAlertPlace.orders);
+    return (
+      market: _market,
+      windowDays: narrowing?.condition == null ? _windowDays : null,
+      narrowing: narrowing
+    );
   }
 
-  List<PlatformOrderModel> get orders => _orders[_ordersKey]?.items ?? const <PlatformOrderModel>[];
+  List<PlatformOrderModel> get orders =>
+      _orders[_ordersKey]?.items ?? const <PlatformOrderModel>[];
   bool get hasOrderList => _orders.containsKey(_ordersKey);
   bool get ordersHaveMore => _orders[_ordersKey]?.hasMore ?? false;
   bool get isLoadingOrders => _loadingOrders == _ordersKey;
@@ -351,18 +389,24 @@ class PlatformAdminController with ChangeNotifier {
 
   /// What was said about each list beside its rows, kept by the same key: the
   /// days and the moment of one list are not those of another.
-  final Map<_OrdersKey, PlatformOrderPage> _ordersEnvelopes = <_OrdersKey, PlatformOrderPage>{};
+  final Map<_OrdersKey, PlatformOrderPage> _ordersEnvelopes =
+      <_OrdersKey, PlatformOrderPage>{};
 
   PlatformOrderPage? get _ordersPage => _ordersEnvelopes[_ordersKey];
 
-  final Map<_ReturnsKey, _PagedList<PlatformReturnModel>> _returns = <_ReturnsKey, _PagedList<PlatformReturnModel>>{};
+  final Map<_ReturnsKey, _PagedList<PlatformReturnModel>> _returns =
+      <_ReturnsKey, _PagedList<PlatformReturnModel>>{};
   _ReturnsKey? _loadingReturns;
   bool _loadingMoreReturns = false;
   PlatformAdminFailure? _returnsFailure;
 
-  _ReturnsKey get _returnsKey =>
-      (market: _market, windowDays: _windowDays, narrowing: narrowingOf(PlatformAlertPlace.returns));
-  List<PlatformReturnModel> get returns => _returns[_returnsKey]?.items ?? const <PlatformReturnModel>[];
+  _ReturnsKey get _returnsKey => (
+        market: _market,
+        windowDays: _windowDays,
+        narrowing: narrowingOf(PlatformAlertPlace.returns)
+      );
+  List<PlatformReturnModel> get returns =>
+      _returns[_returnsKey]?.items ?? const <PlatformReturnModel>[];
   bool get hasReturnList => _returns.containsKey(_returnsKey);
   bool get returnsHaveMore => _returns[_returnsKey]?.hasMore ?? false;
   bool get isLoadingReturns => _loadingReturns == _returnsKey;
@@ -378,7 +422,8 @@ class PlatformAdminController with ChangeNotifier {
   /// The moment the returns in view were worked out.
   DateTime? get returnsGeneratedAt => _returnsPage?.generatedAt;
 
-  final Map<_ReturnsKey, PlatformReturnPage> _returnsEnvelopes = <_ReturnsKey, PlatformReturnPage>{};
+  final Map<_ReturnsKey, PlatformReturnPage> _returnsEnvelopes =
+      <_ReturnsKey, PlatformReturnPage>{};
 
   PlatformReturnPage? get _returnsPage => _returnsEnvelopes[_returnsKey];
 
@@ -388,8 +433,10 @@ class PlatformAdminController with ChangeNotifier {
   bool _loadingMoreProducts = false;
   PlatformAdminFailure? _productsFailure;
 
-  _ProductsKey get _productsKey => (market: _market, narrowing: narrowingOf(PlatformAlertPlace.products));
-  List<PlatformProductModel> get products => _products[_productsKey]?.items ?? const <PlatformProductModel>[];
+  _ProductsKey get _productsKey =>
+      (market: _market, narrowing: narrowingOf(PlatformAlertPlace.products));
+  List<PlatformProductModel> get products =>
+      _products[_productsKey]?.items ?? const <PlatformProductModel>[];
   bool get hasProductList => _products.containsKey(_productsKey);
   bool get productsHaveMore => _products[_productsKey]?.hasMore ?? false;
   bool get isLoadingProducts => _loadingProducts == _productsKey;
@@ -403,7 +450,8 @@ class PlatformAdminController with ChangeNotifier {
   /// it: this answer carries none.
   DateTime? get productsGeneratedAt => _productsPage?.generatedAt;
 
-  final Map<_ProductsKey, PlatformProductPage> _productsEnvelopes = <_ProductsKey, PlatformProductPage>{};
+  final Map<_ProductsKey, PlatformProductPage> _productsEnvelopes =
+      <_ProductsKey, PlatformProductPage>{};
 
   PlatformProductPage? get _productsPage => _productsEnvelopes[_productsKey];
 
@@ -413,8 +461,10 @@ class PlatformAdminController with ChangeNotifier {
   bool _loadingMoreInventory = false;
   PlatformAdminFailure? _inventoryFailure;
 
-  _InventoryKey get _inventoryKey => (market: _market, narrowing: narrowingOf(PlatformAlertPlace.inventory));
-  List<PlatformInventoryRow> get inventory => _inventory[_inventoryKey]?.items ?? const <PlatformInventoryRow>[];
+  _InventoryKey get _inventoryKey =>
+      (market: _market, narrowing: narrowingOf(PlatformAlertPlace.inventory));
+  List<PlatformInventoryRow> get inventory =>
+      _inventory[_inventoryKey]?.items ?? const <PlatformInventoryRow>[];
   bool get hasInventoryList => _inventory.containsKey(_inventoryKey);
   bool get inventoryHaveMore => _inventory[_inventoryKey]?.hasMore ?? false;
   bool get isLoadingInventory => _loadingInventory == _inventoryKey;
@@ -439,9 +489,11 @@ class PlatformAdminController with ChangeNotifier {
   /// The server's own word for why the list in view is empty, where it gave one.
   String? get inventoryReason => _inventoryPage?.reason;
 
-  final Map<_InventoryKey, PlatformInventoryPage> _inventoryEnvelopes = <_InventoryKey, PlatformInventoryPage>{};
+  final Map<_InventoryKey, PlatformInventoryPage> _inventoryEnvelopes =
+      <_InventoryKey, PlatformInventoryPage>{};
 
-  PlatformInventoryPage? get _inventoryPage => _inventoryEnvelopes[_inventoryKey];
+  PlatformInventoryPage? get _inventoryPage =>
+      _inventoryEnvelopes[_inventoryKey];
 
   final Map<_SellersKey, _PagedList<PlatformSellerModel>> _sellers =
       <_SellersKey, _PagedList<PlatformSellerModel>>{};
@@ -449,8 +501,10 @@ class PlatformAdminController with ChangeNotifier {
   bool _loadingMoreSellers = false;
   PlatformAdminFailure? _sellersFailure;
 
-  _SellersKey get _sellersKey => (market: _market, narrowing: narrowingOf(PlatformAlertPlace.sellers));
-  List<PlatformSellerModel> get sellers => _sellers[_sellersKey]?.items ?? const <PlatformSellerModel>[];
+  _SellersKey get _sellersKey =>
+      (market: _market, narrowing: narrowingOf(PlatformAlertPlace.sellers));
+  List<PlatformSellerModel> get sellers =>
+      _sellers[_sellersKey]?.items ?? const <PlatformSellerModel>[];
   bool get hasSellerList => _sellers.containsKey(_sellersKey);
   bool get sellersHaveMore => _sellers[_sellersKey]?.hasMore ?? false;
   bool get isLoadingSellers => _loadingSellers == _sellersKey;
@@ -471,16 +525,19 @@ class PlatformAdminController with ChangeNotifier {
   /// held: a screen must not say that a scope is unrecorded before the server has
   /// said so.
   PlatformEmployeeScope? get marketEmployees => _sellersPage?.employees;
-  PlatformShopPrincipalScope? get marketShopPrincipals => _sellersPage?.shopPrincipals;
+  PlatformShopPrincipalScope? get marketShopPrincipals =>
+      _sellersPage?.shopPrincipals;
 
-  final Map<_SellersKey, PlatformSellerPage> _sellersEnvelopes = <_SellersKey, PlatformSellerPage>{};
+  final Map<_SellersKey, PlatformSellerPage> _sellersEnvelopes =
+      <_SellersKey, PlatformSellerPage>{};
 
   PlatformSellerPage? get _sellersPage => _sellersEnvelopes[_sellersKey];
 
   /// Whether one market can deliver is held per MARKET and nothing else: it is a
   /// state with no page to keep and no window to key by, so there is no paged
   /// list here and no envelope apart from the answer itself.
-  final Map<String, PlatformLogisticsState> _logistics = <String, PlatformLogisticsState>{};
+  final Map<String, PlatformLogisticsState> _logistics =
+      <String, PlatformLogisticsState>{};
   String? _loadingLogistics;
   PlatformAdminFailure? _logisticsFailure;
 
@@ -495,7 +552,8 @@ class PlatformAdminController with ChangeNotifier {
 
   /// How ONE market is set up, held per MARKET: a state with no page and no
   /// window, as its delivery is.
-  final Map<String, PlatformConfigurationState> _configuration = <String, PlatformConfigurationState>{};
+  final Map<String, PlatformConfigurationState> _configuration =
+      <String, PlatformConfigurationState>{};
   String? _loadingConfiguration;
   PlatformAdminFailure? _configurationFailure;
 
@@ -511,7 +569,8 @@ class PlatformAdminController with ChangeNotifier {
   /// ONE market's summary over a window, held per market AND window: the fourth
   /// answer whose figures change with the days, and the first of those with no
   /// rows to page through.
-  final Map<_ReportKey, PlatformReportState> _reports = <_ReportKey, PlatformReportState>{};
+  final Map<_ReportKey, PlatformReportState> _reports =
+      <_ReportKey, PlatformReportState>{};
   _ReportKey? _loadingReport;
   PlatformAdminFailure? _reportFailure;
 
@@ -547,7 +606,8 @@ class PlatformAdminController with ChangeNotifier {
   int? _thisPhoneId;
 
   PlatformDeviceList? get deviceList => _devices;
-  List<PlatformDeviceModel> get devices => _devices?.devices ?? const <PlatformDeviceModel>[];
+  List<PlatformDeviceModel> get devices =>
+      _devices?.devices ?? const <PlatformDeviceModel>[];
   bool get hasDevices => _devices != null;
   bool get isLoadingDevices => _loadingDevices;
   bool get isRegisteringDevice => _registeringDevice;
@@ -571,7 +631,8 @@ class PlatformAdminController with ChangeNotifier {
   /// Whether this build could be registered at all: the server takes `android`
   /// and `ios` and refuses the rest, so a build that is neither is not offered
   /// the button instead of being sent to a 422 it could have predicted.
-  bool get canRegisterThisDevice => PlatformDevicePlatform.ofBuild(_buildPlatform) != null;
+  bool get canRegisterThisDevice =>
+      PlatformDevicePlatform.ofBuild(_buildPlatform) != null;
 
   bool _exporting = false;
   bool _steppingUp = false;
@@ -590,7 +651,8 @@ class PlatformAdminController with ChangeNotifier {
   /// Whether the file was refused for want of a recent proof of the second
   /// factor, which is the one refusal of this shell that the screen it happened
   /// on can clear: a code, and then the same request again.
-  bool get exportNeedsStepUp => _exportFailure?.kind == PlatformAdminFailureKind.stepUpRequired;
+  bool get exportNeedsStepUp =>
+      _exportFailure?.kind == PlatformAdminFailureKind.stepUpRequired;
 
   /// Until when the proof just made counts, as the server said. Null until a
   /// step-up has been made, and null for a server that asks for no second factor
@@ -648,7 +710,8 @@ class PlatformAdminController with ChangeNotifier {
   /// Whether the assignment was refused for want of a recent proof of the second
   /// factor -- the one refusal the screen it happened on can clear, with a code
   /// and then the same request again.
-  bool get assignmentNeedsStepUp => _assignmentFailure?.kind == PlatformAdminFailureKind.stepUpRequired;
+  bool get assignmentNeedsStepUp =>
+      _assignmentFailure?.kind == PlatformAdminFailureKind.stepUpRequired;
 
   /// The stock reviews of ONE market, and the asking of a new one (GCC-20 level 2,
   /// L2-2). The market is the shell's own, and `all` asks for nothing.
@@ -678,7 +741,8 @@ class PlatformAdminController with ChangeNotifier {
   bool get stockReviewsNeedOneMarket => _market == PlatformMarketCode.all;
 
   /// Whether the ask was refused for want of a recent proof of the second factor.
-  bool get askNeedsStepUp => _askFailure?.kind == PlatformAdminFailureKind.stepUpRequired;
+  bool get askNeedsStepUp =>
+      _askFailure?.kind == PlatformAdminFailureKind.stepUpRequired;
 
   /// The alert whose things are being asked for, so one row alone shows that it
   /// is in flight. Null while none is.
@@ -701,12 +765,14 @@ class PlatformAdminController with ChangeNotifier {
 
   /// Whether the acknowledgement was refused for want of a recent proof of the
   /// second factor.
-  bool get acknowledgeNeedsStepUp => _acknowledgeFailure?.kind == PlatformAdminFailureKind.stepUpRequired;
+  bool get acknowledgeNeedsStepUp =>
+      _acknowledgeFailure?.kind == PlatformAdminFailureKind.stepUpRequired;
 
   /// Whether this operator may record that they have seen an alert: the capability
   /// AND the class, both, because a monitor holding the key reaches nothing.
   bool get canAcknowledgeAlerts =>
-      can(PlatformCapability.alertAcknowledgement) && isAtLeast(PlatformAdminLevel.dailyOperations);
+      can(PlatformCapability.alertAcknowledgement) &&
+      isAtLeast(PlatformAdminLevel.dailyOperations);
 
   /// ONE market's operational log, and the writing of a note on it (GCC-20 level 2,
   /// L2-4). The market is the shell's own, and `all` asks for nothing.
@@ -733,12 +799,14 @@ class PlatformAdminController with ChangeNotifier {
   bool get marketNotesNeedOneMarket => _market == PlatformMarketCode.all;
 
   /// Whether the note was refused for want of a recent proof of the second factor.
-  bool get writeNoteNeedsStepUp => _writeNoteFailure?.kind == PlatformAdminFailureKind.stepUpRequired;
+  bool get writeNoteNeedsStepUp =>
+      _writeNoteFailure?.kind == PlatformAdminFailureKind.stepUpRequired;
 
   /// Whether this operator may write on a market's log: the capability AND the
   /// class, both, because a monitor holding the key reaches nothing.
   bool get canWriteMarketNotes =>
-      can(PlatformCapability.marketNotes) && isAtLeast(PlatformAdminLevel.dailyOperations);
+      can(PlatformCapability.marketNotes) &&
+      isAtLeast(PlatformAdminLevel.dailyOperations);
 
   /// ONE market's operational settings, and the changing of one (GCC-20 level 2,
   /// L2-5). The market is the shell's own, and `all` asks for nothing.
@@ -758,11 +826,13 @@ class PlatformAdminController with ChangeNotifier {
   bool get marketSettingsNeedOneMarket => _market == PlatformMarketCode.all;
 
   /// Whether the change was refused for want of a recent proof of the second factor.
-  bool get changeSettingNeedsStepUp => _changeSettingFailure?.kind == PlatformAdminFailureKind.stepUpRequired;
+  bool get changeSettingNeedsStepUp =>
+      _changeSettingFailure?.kind == PlatformAdminFailureKind.stepUpRequired;
 
   /// Whether this operator may change one: the capability AND the class, both.
   bool get canChangeMarketSettings =>
-      can(PlatformCapability.marketSettings) && isAtLeast(PlatformAdminLevel.dailyOperations);
+      can(PlatformCapability.marketSettings) &&
+      isAtLeast(PlatformAdminLevel.dailyOperations);
 
   /// ONE market's decisions about its shops' DELEGATED tasks, and the taking of
   /// one (GCC-20 level 2, L2-6). The market is the shell's own, and `all` asks for
@@ -783,22 +853,26 @@ class PlatformAdminController with ChangeNotifier {
   PlatformAdminFailure? _sellerTaskApprovalsFailure;
   PlatformAdminFailure? _decideSellerTaskFailure;
 
-  List<PlatformSellerTaskApprovalModel>? get sellerTaskApprovals => _sellerTaskApprovals;
+  List<PlatformSellerTaskApprovalModel>? get sellerTaskApprovals =>
+      _sellerTaskApprovals;
 
   /// The scope the server declares: the tasks with their sentences, the two
   /// decisions, what is deliberately out of scope, and whether a decision is
   /// enforced at all today.
-  PlatformSellerTaskApprovalPage? get sellerTaskApprovalScope => _sellerTaskApprovalScope;
+  PlatformSellerTaskApprovalPage? get sellerTaskApprovalScope =>
+      _sellerTaskApprovalScope;
 
   int get sellerTaskApprovalsTotal => _sellerTaskApprovalsTotal;
   bool get sellerTaskApprovalsHaveMore => _sellerTaskApprovalsHaveMore;
   bool get isLoadingSellerTaskApprovals => _loadingSellerTaskApprovals;
   bool get isLoadingMoreSellerTaskApprovals => _loadingMoreSellerTaskApprovals;
   bool get isDecidingSellerTask => _decidingSellerTask;
-  PlatformAdminFailure? get sellerTaskApprovalsFailure => _sellerTaskApprovalsFailure;
+  PlatformAdminFailure? get sellerTaskApprovalsFailure =>
+      _sellerTaskApprovalsFailure;
   PlatformAdminFailure? get decideSellerTaskFailure => _decideSellerTaskFailure;
 
-  bool get sellerTaskApprovalsNeedOneMarket => _market == PlatformMarketCode.all;
+  bool get sellerTaskApprovalsNeedOneMarket =>
+      _market == PlatformMarketCode.all;
 
   /// Whether the decision was refused for want of a recent proof of the second factor.
   bool get decideSellerTaskNeedsStepUp =>
@@ -806,7 +880,8 @@ class PlatformAdminController with ChangeNotifier {
 
   /// Whether this operator may take one: the capability AND the class, both.
   bool get canDecideSellerTasks =>
-      can(PlatformCapability.sellerTaskApprovals) && isAtLeast(PlatformAdminLevel.dailyOperations);
+      can(PlatformCapability.sellerTaskApprovals) &&
+      isAtLeast(PlatformAdminLevel.dailyOperations);
 
   DateTime? _backgroundedAt;
 
@@ -815,7 +890,8 @@ class PlatformAdminController with ChangeNotifier {
     _restoreFailure = null;
     notifyListeners();
 
-    final PlatformAdminResult<PlatformAdminProfile?> result = await platformAdminServiceInterface.restore();
+    final PlatformAdminResult<PlatformAdminProfile?> result =
+        await platformAdminServiceInterface.restore();
     final PlatformAdminFailure? failure = result.failure;
     final PlatformAdminProfile? restored = result.value;
 
@@ -836,7 +912,10 @@ class PlatformAdminController with ChangeNotifier {
 
   /// True when the admin is signed in. On failure [signInFailure] says why. A good password that is not
   /// enough on its own is neither: the stage is then [PlatformAdminStage.secondFactor].
-  Future<bool> signIn({required String email, required String password, required String deviceName}) async {
+  Future<bool> signIn(
+      {required String email,
+      required String password,
+      required String deviceName}) async {
     if (_stage == PlatformAdminStage.signingIn) return false;
 
     _stage = PlatformAdminStage.signingIn;
@@ -845,7 +924,8 @@ class PlatformAdminController with ChangeNotifier {
     _secondFactorEnd = null;
     notifyListeners();
 
-    final PlatformAdminResult<PlatformAdminSignInStep> result = await platformAdminServiceInterface.signIn(
+    final PlatformAdminResult<PlatformAdminSignInStep> result =
+        await platformAdminServiceInterface.signIn(
       email: email,
       password: password,
       deviceName: deviceName,
@@ -854,9 +934,12 @@ class PlatformAdminController with ChangeNotifier {
     switch (result.value) {
       case PlatformAdminSessionOpened(:final PlatformAdminSignIn signIn):
         return _enter(signIn);
-      case PlatformAdminSecondFactorWanted(:final PlatformAdminMfaChallenge challenge):
+      case PlatformAdminSecondFactorWanted(
+          :final PlatformAdminMfaChallenge challenge
+        ):
         _resetSecondFactor();
-        _challenge = challenge.isOver(_now()) ? challenge.withoutEnd() : challenge;
+        _challenge =
+            challenge.isOver(_now()) ? challenge.withoutEnd() : challenge;
         _stage = PlatformAdminStage.secondFactor;
         notifyListeners();
         return false;
@@ -873,9 +956,14 @@ class PlatformAdminController with ChangeNotifier {
   ///
   /// A code the API refuses uses one try of the challenge, which the API counts too; five of them and the admin
   /// starts again from the password. A call that never got an answer, and one the API throttled, use none.
-  Future<bool> verifySecondFactor({required PlatformAdminMfaMethod method, required String code}) async {
+  Future<bool> verifySecondFactor(
+      {required PlatformAdminMfaMethod method, required String code}) async {
     final PlatformAdminMfaChallenge? challenge = _challenge;
-    if (_stage != PlatformAdminStage.secondFactor || challenge == null || _verifyingSecondFactor) return false;
+    if (_stage != PlatformAdminStage.secondFactor ||
+        challenge == null ||
+        _verifyingSecondFactor) {
+      return false;
+    }
     if (secondFactorWait != null) return false;
 
     if (challenge.isOver(_now())) {
@@ -887,7 +975,8 @@ class PlatformAdminController with ChangeNotifier {
     _secondFactorFailure = null;
     notifyListeners();
 
-    final PlatformAdminResult<PlatformAdminSignIn> result = await platformAdminServiceInterface.signInWithSecondFactor(
+    final PlatformAdminResult<PlatformAdminSignIn> result =
+        await platformAdminServiceInterface.signInWithSecondFactor(
       challenge: challenge.value,
       method: method,
       code: code,
@@ -909,7 +998,9 @@ class PlatformAdminController with ChangeNotifier {
     }
 
     _secondFactorFailure = failure;
-    _secondFactorWaitEndsAt = failure.kind == PlatformAdminFailureKind.throttled ? failure.retryAt : null;
+    _secondFactorWaitEndsAt = failure.kind == PlatformAdminFailureKind.throttled
+        ? failure.retryAt
+        : null;
     notifyListeners();
     return false;
   }
@@ -917,7 +1008,9 @@ class PlatformAdminController with ChangeNotifier {
   /// Back to the password, from the second step. A new password step asks for a new challenge. It is not
   /// possible while a code is on its way: the answer would open a session nobody is looking at.
   void cancelSecondFactor() {
-    if (_stage != PlatformAdminStage.secondFactor || _verifyingSecondFactor) return;
+    if (_stage != PlatformAdminStage.secondFactor || _verifyingSecondFactor) {
+      return;
+    }
 
     _resetSecondFactor();
     _stage = PlatformAdminStage.signedOut;
@@ -927,9 +1020,15 @@ class PlatformAdminController with ChangeNotifier {
   /// Ends the second step if its challenge has run out, which the API would only say no to.
   void expireSecondFactorIfOver() {
     final PlatformAdminMfaChallenge? challenge = _challenge;
-    if (_stage != PlatformAdminStage.secondFactor || _verifyingSecondFactor || challenge == null) return;
+    if (_stage != PlatformAdminStage.secondFactor ||
+        _verifyingSecondFactor ||
+        challenge == null) {
+      return;
+    }
 
-    if (challenge.isOver(_now())) _endSecondFactor(PlatformAdminSecondFactorEnd.expired);
+    if (challenge.isOver(_now())) {
+      _endSecondFactor(PlatformAdminSecondFactorEnd.expired);
+    }
   }
 
   void dismissRecoveryWarning() {
@@ -952,8 +1051,9 @@ class PlatformAdminController with ChangeNotifier {
   /// Only a market the server listed for this viewer can be chosen, and the one
   /// that was chosen before is forgotten, so that nothing of it can be shown under the new one.
   void selectMarket(String market) {
-    final String next =
-        market.toLowerCase() == PlatformMarketCode.all ? PlatformMarketCode.all : PlatformMarketCode.normalize(market);
+    final String next = market.toLowerCase() == PlatformMarketCode.all
+        ? PlatformMarketCode.all
+        : PlatformMarketCode.normalize(market);
     if (next == _market || !(_profile?.canSee(next) ?? false)) return;
 
     _putInView(next);
@@ -988,7 +1088,8 @@ class PlatformAdminController with ChangeNotifier {
   }
 
   /// Whether a market can be opened: the server lists it for this viewer.
-  bool canOpenMarket(String market) => _profile?.canSee(PlatformMarketCode.normalize(market)) ?? false;
+  bool canOpenMarket(String market) =>
+      _profile?.canSee(PlatformMarketCode.normalize(market)) ?? false;
 
   /// Whether an alert can be opened: it links to a market this viewer may see.
   bool canOpen(PlatformAlertModel alert) {
@@ -1001,15 +1102,18 @@ class PlatformAdminController with ChangeNotifier {
   bool _mayFollow(PlatformAlertWay way) {
     final PlatformDeepLink? link = way.link;
     final PlatformCapability? capability = link?.place.capability;
-    return link != null && canOpenMarket(link.market) && (capability == null || can(capability));
+    return link != null &&
+        canOpenMarket(link.market) &&
+        (capability == null || can(capability));
   }
 
-  List<PlatformAlertWay> _openWaysOf(PlatformAlertModel alert) => alert.leadsTo.where(_mayFollow).toList();
+  List<PlatformAlertWay> _openWaysOf(PlatformAlertModel alert) =>
+      alert.leadsTo.where(_mayFollow).toList();
 
   /// Whether an alert opens its market and nothing nearer for this viewer: it is about the market itself, the grant
   /// leaves out the lists it leads to, or the server names no kind.
-  bool opensItsMarket(PlatformAlertModel alert) =>
-      _openWaysOf(alert).every((PlatformAlertWay way) => way.link!.place == PlatformAlertPlace.market);
+  bool opensItsMarket(PlatformAlertModel alert) => _openWaysOf(alert).every(
+      (PlatformAlertWay way) => way.link!.place == PlatformAlertPlace.market);
 
   /// Where an alert leads this viewer: to the one thing behind it, or to the list of the several, once for every kind
   /// of thing it counted. None when it led nowhere, and [openAlertFailure] then says why.
@@ -1017,7 +1121,11 @@ class PlatformAdminController with ChangeNotifier {
   /// What is behind it is asked for only where one of its lists is open to this viewer; any other alert opens its
   /// market ([opensItsMarket]) and asks for nothing.
   Future<List<PlatformDeepLink>> waysFrom(PlatformAlertModel alert) async {
-    if (_stage != PlatformAdminStage.signedIn || _openingAlertId != null || !canOpen(alert)) return const [];
+    if (_stage != PlatformAdminStage.signedIn ||
+        _openingAlertId != null ||
+        !canOpen(alert)) {
+      return const [];
+    }
 
     final List<PlatformDeepLink> toItsMarket = <PlatformDeepLink>[alert.link!];
     if (opensItsMarket(alert)) return toItsMarket;
@@ -1037,12 +1145,15 @@ class PlatformAdminController with ChangeNotifier {
     if (_endedBy(result.failure)) return const [];
 
     final PlatformAlertEntities? behind = result.value;
-    if (behind == null) return _waysPastARefusal(result.failure!, toItsMarket: toItsMarket);
+    if (behind == null) {
+      return _waysPastARefusal(result.failure!, toItsMarket: toItsMarket);
+    }
 
     notifyListeners();
     final List<PlatformDeepLink> links = <PlatformDeepLink>[
       for (final PlatformAlertWay way in _openWaysOf(alert))
-        if (!behind.withheld.contains(way.kind)) behind.onlyOneOf(way.link!.place) ?? way.link!,
+        if (!behind.withheld.contains(way.kind))
+          behind.onlyOneOf(way.link!.place) ?? way.link!,
     ];
     return links.isEmpty ? toItsMarket : links;
   }
@@ -1060,7 +1171,9 @@ class PlatformAdminController with ChangeNotifier {
 
     final int session = _sessionEpoch;
     final int market = _marketEpoch;
-    if (failure.kind == PlatformAdminFailureKind.alertNotFound) await loadAlerts(force: true);
+    if (failure.kind == PlatformAdminFailureKind.alertNotFound) {
+      await loadAlerts(force: true);
+    }
     if (session != _sessionEpoch || market != _marketEpoch) return const [];
 
     _openAlertFailure = failure;
@@ -1111,7 +1224,8 @@ class PlatformAdminController with ChangeNotifier {
     _healthFailure = null;
     notifyListeners();
 
-    final PlatformAdminResult<PlatformHealthModel> result = await platformAdminServiceInterface.health(
+    final PlatformAdminResult<PlatformHealthModel> result =
+        await platformAdminServiceInterface.health(
       market: key.market,
       windowDays: key.windowDays,
     );
@@ -1146,21 +1260,26 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     if (force) _directoryRefused = false;
-    final bool needsDirectory = !_directoryUnavailable && (force || _directory == null);
+    final bool needsDirectory =
+        !_directoryUnavailable && (force || _directory == null);
     final Future<PlatformAdminResult<PlatformMarketDirectory>>? directoryCall =
         needsDirectory ? platformAdminServiceInterface.markets() : null;
-    final PlatformAdminResult<PlatformOverviewModel> overviewResult = await platformAdminServiceInterface.overview(
+    final PlatformAdminResult<PlatformOverviewModel> overviewResult =
+        await platformAdminServiceInterface.overview(
       market: key.market,
       windowDays: key.windowDays,
     );
-    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult = await directoryCall;
+    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult =
+        await directoryCall;
 
     if (session != _sessionEpoch || market != _marketEpoch) return;
 
     if (_loadingOverview == key) _loadingOverview = null;
     final PlatformAdminFailure? directoryFailure = directoryResult?.failure;
-    final bool directoryRefused = directoryFailure?.kind == PlatformAdminFailureKind.capabilityNotAllowed;
-    final PlatformAdminFailure? failure = overviewResult.failure ?? (directoryRefused ? null : directoryFailure);
+    final bool directoryRefused =
+        directoryFailure?.kind == PlatformAdminFailureKind.capabilityNotAllowed;
+    final PlatformAdminFailure? failure =
+        overviewResult.failure ?? (directoryRefused ? null : directoryFailure);
 
     if (failure?.kind == PlatformAdminFailureKind.unauthenticated) {
       _endSession();
@@ -1172,7 +1291,8 @@ class PlatformAdminController with ChangeNotifier {
     _overviewFailure = failure;
     notifyListeners();
 
-    await _readAgainIfRefused(<PlatformAdminFailure?>[overviewResult.failure, directoryFailure]);
+    await _readAgainIfRefused(
+        <PlatformAdminFailure?>[overviewResult.failure, directoryFailure]);
   }
 
   Future<void> loadAlerts({bool force = false}) async {
@@ -1190,13 +1310,17 @@ class PlatformAdminController with ChangeNotifier {
 
     // The market chips of this screen are the overview's, so the markets are asked for here when the overview has not.
     final Future<PlatformAdminResult<PlatformMarketDirectory>>? directoryCall =
-        _directory == null && !_directoryUnavailable ? platformAdminServiceInterface.markets() : null;
-    final PlatformAdminResult<PlatformAlertPage> result = await platformAdminServiceInterface.alerts(
+        _directory == null && !_directoryUnavailable
+            ? platformAdminServiceInterface.markets()
+            : null;
+    final PlatformAdminResult<PlatformAlertPage> result =
+        await platformAdminServiceInterface.alerts(
       market: key.market,
       page: 1,
       severity: key.severity,
     );
-    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult = await directoryCall;
+    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult =
+        await directoryCall;
 
     if (session != _sessionEpoch || market != _marketEpoch) return;
 
@@ -1204,15 +1328,23 @@ class PlatformAdminController with ChangeNotifier {
     if (_endedBy(result.failure) || _endedBy(directoryResult?.failure)) return;
 
     if (directoryResult?.value != null) _directory = directoryResult!.value;
-    if (directoryResult?.failure?.kind == PlatformAdminFailureKind.capabilityNotAllowed) _directoryRefused = true;
+    if (directoryResult?.failure?.kind ==
+        PlatformAdminFailureKind.capabilityNotAllowed) {
+      _directoryRefused = true;
+    }
     final PlatformAlertPage? page = result.value;
     if (page != null) {
-      _alerts[key] = _AlertList(items: page.alerts, lastPage: page.page, total: page.total, hasMore: page.hasMore);
+      _alerts[key] = _AlertList(
+          items: page.alerts,
+          lastPage: page.page,
+          total: page.total,
+          hasMore: page.hasMore);
     }
     _alertsFailure = result.failure;
     notifyListeners();
 
-    await _readAgainIfRefused(<PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
+    await _readAgainIfRefused(
+        <PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
   }
 
   Future<void> loadMoreAlerts() async {
@@ -1225,7 +1357,8 @@ class PlatformAdminController with ChangeNotifier {
     _loadingMoreAlerts = true;
     notifyListeners();
 
-    final PlatformAdminResult<PlatformAlertPage> result = await platformAdminServiceInterface.alerts(
+    final PlatformAdminResult<PlatformAlertPage> result =
+        await platformAdminServiceInterface.alerts(
       market: key.market,
       page: list.lastPage + 1,
       severity: key.severity,
@@ -1284,14 +1417,18 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final Future<PlatformAdminResult<PlatformMarketDirectory>>? directoryCall =
-        _directory == null && !_directoryUnavailable ? platformAdminServiceInterface.markets() : null;
-    final PlatformAdminResult<PlatformOrderPage> result = await platformAdminServiceInterface.orders(
+        _directory == null && !_directoryUnavailable
+            ? platformAdminServiceInterface.markets()
+            : null;
+    final PlatformAdminResult<PlatformOrderPage> result =
+        await platformAdminServiceInterface.orders(
       market: key.market,
       page: 1,
       windowDays: key.windowDays,
       narrowing: key.narrowing,
     );
-    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult = await directoryCall;
+    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult =
+        await directoryCall;
 
     if (session != _sessionEpoch || market != _marketEpoch) return;
 
@@ -1299,16 +1436,21 @@ class PlatformAdminController with ChangeNotifier {
     if (_endedBy(result.failure) || _endedBy(directoryResult?.failure)) return;
 
     if (directoryResult?.value != null) _directory = directoryResult!.value;
-    if (directoryResult?.failure?.kind == PlatformAdminFailureKind.capabilityNotAllowed) _directoryRefused = true;
+    if (directoryResult?.failure?.kind ==
+        PlatformAdminFailureKind.capabilityNotAllowed) {
+      _directoryRefused = true;
+    }
     final PlatformOrderPage? page = result.value;
     if (page != null) {
-      _orders[key] = _PagedList<PlatformOrderModel>(items: page.orders, lastPage: page.page, hasMore: page.hasMore);
+      _orders[key] = _PagedList<PlatformOrderModel>(
+          items: page.orders, lastPage: page.page, hasMore: page.hasMore);
       _ordersEnvelopes[key] = page;
     }
     _ordersFailure = result.failure;
     notifyListeners();
 
-    await _readAgainIfRefused(<PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
+    await _readAgainIfRefused(
+        <PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
   }
 
   Future<void> loadMoreOrders() async {
@@ -1321,7 +1463,8 @@ class PlatformAdminController with ChangeNotifier {
     _loadingMoreOrders = true;
     notifyListeners();
 
-    final PlatformAdminResult<PlatformOrderPage> result = await platformAdminServiceInterface.orders(
+    final PlatformAdminResult<PlatformOrderPage> result =
+        await platformAdminServiceInterface.orders(
       market: key.market,
       page: list.lastPage + 1,
       windowDays: key.windowDays,
@@ -1375,14 +1518,18 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final Future<PlatformAdminResult<PlatformMarketDirectory>>? directoryCall =
-        _directory == null && !_directoryUnavailable ? platformAdminServiceInterface.markets() : null;
-    final PlatformAdminResult<PlatformReturnPage> result = await platformAdminServiceInterface.returns(
+        _directory == null && !_directoryUnavailable
+            ? platformAdminServiceInterface.markets()
+            : null;
+    final PlatformAdminResult<PlatformReturnPage> result =
+        await platformAdminServiceInterface.returns(
       market: key.market,
       page: 1,
       windowDays: key.windowDays,
       narrowing: key.narrowing,
     );
-    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult = await directoryCall;
+    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult =
+        await directoryCall;
 
     if (session != _sessionEpoch || market != _marketEpoch) return;
 
@@ -1390,16 +1537,21 @@ class PlatformAdminController with ChangeNotifier {
     if (_endedBy(result.failure) || _endedBy(directoryResult?.failure)) return;
 
     if (directoryResult?.value != null) _directory = directoryResult!.value;
-    if (directoryResult?.failure?.kind == PlatformAdminFailureKind.capabilityNotAllowed) _directoryRefused = true;
+    if (directoryResult?.failure?.kind ==
+        PlatformAdminFailureKind.capabilityNotAllowed) {
+      _directoryRefused = true;
+    }
     final PlatformReturnPage? page = result.value;
     if (page != null) {
-      _returns[key] = _PagedList<PlatformReturnModel>(items: page.returns, lastPage: page.page, hasMore: page.hasMore);
+      _returns[key] = _PagedList<PlatformReturnModel>(
+          items: page.returns, lastPage: page.page, hasMore: page.hasMore);
       _returnsEnvelopes[key] = page;
     }
     _returnsFailure = result.failure;
     notifyListeners();
 
-    await _readAgainIfRefused(<PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
+    await _readAgainIfRefused(
+        <PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
   }
 
   Future<void> loadMoreReturns() async {
@@ -1412,7 +1564,8 @@ class PlatformAdminController with ChangeNotifier {
     _loadingMoreReturns = true;
     notifyListeners();
 
-    final PlatformAdminResult<PlatformReturnPage> result = await platformAdminServiceInterface.returns(
+    final PlatformAdminResult<PlatformReturnPage> result =
+        await platformAdminServiceInterface.returns(
       market: key.market,
       page: list.lastPage + 1,
       windowDays: key.windowDays,
@@ -1456,7 +1609,9 @@ class PlatformAdminController with ChangeNotifier {
     }
 
     final _ProductsKey key = _productsKey;
-    if (_loadingProducts == key || (!force && _products.containsKey(key))) return;
+    if (_loadingProducts == key || (!force && _products.containsKey(key))) {
+      return;
+    }
 
     final int session = _sessionEpoch;
     final int market = _marketEpoch;
@@ -1465,10 +1620,14 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final Future<PlatformAdminResult<PlatformMarketDirectory>>? directoryCall =
-        _directory == null && !_directoryUnavailable ? platformAdminServiceInterface.markets() : null;
+        _directory == null && !_directoryUnavailable
+            ? platformAdminServiceInterface.markets()
+            : null;
     final PlatformAdminResult<PlatformProductPage> result =
-        await platformAdminServiceInterface.products(market: key.market, page: 1, narrowing: key.narrowing);
-    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult = await directoryCall;
+        await platformAdminServiceInterface.products(
+            market: key.market, page: 1, narrowing: key.narrowing);
+    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult =
+        await directoryCall;
 
     if (session != _sessionEpoch || market != _marketEpoch) return;
 
@@ -1476,17 +1635,21 @@ class PlatformAdminController with ChangeNotifier {
     if (_endedBy(result.failure) || _endedBy(directoryResult?.failure)) return;
 
     if (directoryResult?.value != null) _directory = directoryResult!.value;
-    if (directoryResult?.failure?.kind == PlatformAdminFailureKind.capabilityNotAllowed) _directoryRefused = true;
+    if (directoryResult?.failure?.kind ==
+        PlatformAdminFailureKind.capabilityNotAllowed) {
+      _directoryRefused = true;
+    }
     final PlatformProductPage? page = result.value;
     if (page != null) {
-      _products[key] =
-          _PagedList<PlatformProductModel>(items: page.products, lastPage: page.page, hasMore: page.hasMore);
+      _products[key] = _PagedList<PlatformProductModel>(
+          items: page.products, lastPage: page.page, hasMore: page.hasMore);
       _productsEnvelopes[key] = page;
     }
     _productsFailure = result.failure;
     notifyListeners();
 
-    await _readAgainIfRefused(<PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
+    await _readAgainIfRefused(
+        <PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
   }
 
   Future<void> loadMoreProducts() async {
@@ -1500,8 +1663,10 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final PlatformAdminResult<PlatformProductPage> result =
-        await platformAdminServiceInterface
-            .products(market: key.market, page: list.lastPage + 1, narrowing: key.narrowing);
+        await platformAdminServiceInterface.products(
+            market: key.market,
+            page: list.lastPage + 1,
+            narrowing: key.narrowing);
 
     if (session != _sessionEpoch || market != _marketEpoch) return;
 
@@ -1540,7 +1705,9 @@ class PlatformAdminController with ChangeNotifier {
     }
 
     final _InventoryKey key = _inventoryKey;
-    if (_loadingInventory == key || (!force && _inventory.containsKey(key))) return;
+    if (_loadingInventory == key || (!force && _inventory.containsKey(key))) {
+      return;
+    }
 
     final int session = _sessionEpoch;
     final int market = _marketEpoch;
@@ -1549,10 +1716,14 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final Future<PlatformAdminResult<PlatformMarketDirectory>>? directoryCall =
-        _directory == null && !_directoryUnavailable ? platformAdminServiceInterface.markets() : null;
+        _directory == null && !_directoryUnavailable
+            ? platformAdminServiceInterface.markets()
+            : null;
     final PlatformAdminResult<PlatformInventoryPage> result =
-        await platformAdminServiceInterface.inventory(market: key.market, page: 1, narrowing: key.narrowing);
-    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult = await directoryCall;
+        await platformAdminServiceInterface.inventory(
+            market: key.market, page: 1, narrowing: key.narrowing);
+    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult =
+        await directoryCall;
 
     if (session != _sessionEpoch || market != _marketEpoch) return;
 
@@ -1560,16 +1731,21 @@ class PlatformAdminController with ChangeNotifier {
     if (_endedBy(result.failure) || _endedBy(directoryResult?.failure)) return;
 
     if (directoryResult?.value != null) _directory = directoryResult!.value;
-    if (directoryResult?.failure?.kind == PlatformAdminFailureKind.capabilityNotAllowed) _directoryRefused = true;
+    if (directoryResult?.failure?.kind ==
+        PlatformAdminFailureKind.capabilityNotAllowed) {
+      _directoryRefused = true;
+    }
     final PlatformInventoryPage? page = result.value;
     if (page != null) {
-      _inventory[key] = _PagedList<PlatformInventoryRow>(items: page.rows, lastPage: page.page, hasMore: page.hasMore);
+      _inventory[key] = _PagedList<PlatformInventoryRow>(
+          items: page.rows, lastPage: page.page, hasMore: page.hasMore);
       _inventoryEnvelopes[key] = page;
     }
     _inventoryFailure = result.failure;
     notifyListeners();
 
-    await _readAgainIfRefused(<PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
+    await _readAgainIfRefused(
+        <PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
   }
 
   Future<void> loadMoreInventory() async {
@@ -1583,8 +1759,10 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final PlatformAdminResult<PlatformInventoryPage> result =
-        await platformAdminServiceInterface
-            .inventory(market: key.market, page: list.lastPage + 1, narrowing: key.narrowing);
+        await platformAdminServiceInterface.inventory(
+            market: key.market,
+            page: list.lastPage + 1,
+            narrowing: key.narrowing);
 
     if (session != _sessionEpoch || market != _marketEpoch) return;
 
@@ -1632,10 +1810,14 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final Future<PlatformAdminResult<PlatformMarketDirectory>>? directoryCall =
-        _directory == null && !_directoryUnavailable ? platformAdminServiceInterface.markets() : null;
+        _directory == null && !_directoryUnavailable
+            ? platformAdminServiceInterface.markets()
+            : null;
     final PlatformAdminResult<PlatformSellerPage> result =
-        await platformAdminServiceInterface.sellers(market: key.market, page: 1, narrowing: key.narrowing);
-    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult = await directoryCall;
+        await platformAdminServiceInterface.sellers(
+            market: key.market, page: 1, narrowing: key.narrowing);
+    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult =
+        await directoryCall;
 
     if (session != _sessionEpoch || market != _marketEpoch) return;
 
@@ -1643,16 +1825,21 @@ class PlatformAdminController with ChangeNotifier {
     if (_endedBy(result.failure) || _endedBy(directoryResult?.failure)) return;
 
     if (directoryResult?.value != null) _directory = directoryResult!.value;
-    if (directoryResult?.failure?.kind == PlatformAdminFailureKind.capabilityNotAllowed) _directoryRefused = true;
+    if (directoryResult?.failure?.kind ==
+        PlatformAdminFailureKind.capabilityNotAllowed) {
+      _directoryRefused = true;
+    }
     final PlatformSellerPage? page = result.value;
     if (page != null) {
-      _sellers[key] = _PagedList<PlatformSellerModel>(items: page.sellers, lastPage: page.page, hasMore: page.hasMore);
+      _sellers[key] = _PagedList<PlatformSellerModel>(
+          items: page.sellers, lastPage: page.page, hasMore: page.hasMore);
       _sellersEnvelopes[key] = page;
     }
     _sellersFailure = result.failure;
     notifyListeners();
 
-    await _readAgainIfRefused(<PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
+    await _readAgainIfRefused(
+        <PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
   }
 
   Future<void> loadMoreSellers() async {
@@ -1666,8 +1853,10 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final PlatformAdminResult<PlatformSellerPage> result =
-        await platformAdminServiceInterface
-            .sellers(market: key.market, page: list.lastPage + 1, narrowing: key.narrowing);
+        await platformAdminServiceInterface.sellers(
+            market: key.market,
+            page: list.lastPage + 1,
+            narrowing: key.narrowing);
 
     if (session != _sessionEpoch || market != _marketEpoch) return;
 
@@ -1706,7 +1895,9 @@ class PlatformAdminController with ChangeNotifier {
     }
 
     final String key = _market;
-    if (_loadingLogistics == key || (!force && _logistics.containsKey(key))) return;
+    if (_loadingLogistics == key || (!force && _logistics.containsKey(key))) {
+      return;
+    }
 
     final int session = _sessionEpoch;
     final int market = _marketEpoch;
@@ -1715,10 +1906,13 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final Future<PlatformAdminResult<PlatformMarketDirectory>>? directoryCall =
-        _directory == null && !_directoryUnavailable ? platformAdminServiceInterface.markets() : null;
+        _directory == null && !_directoryUnavailable
+            ? platformAdminServiceInterface.markets()
+            : null;
     final PlatformAdminResult<PlatformLogisticsState> result =
         await platformAdminServiceInterface.logistics(market: key);
-    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult = await directoryCall;
+    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult =
+        await directoryCall;
 
     if (session != _sessionEpoch || market != _marketEpoch) return;
 
@@ -1726,12 +1920,16 @@ class PlatformAdminController with ChangeNotifier {
     if (_endedBy(result.failure) || _endedBy(directoryResult?.failure)) return;
 
     if (directoryResult?.value != null) _directory = directoryResult!.value;
-    if (directoryResult?.failure?.kind == PlatformAdminFailureKind.capabilityNotAllowed) _directoryRefused = true;
+    if (directoryResult?.failure?.kind ==
+        PlatformAdminFailureKind.capabilityNotAllowed) {
+      _directoryRefused = true;
+    }
     if (result.value != null) _logistics[key] = result.value!;
     _logisticsFailure = result.failure;
     notifyListeners();
 
-    await _readAgainIfRefused(<PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
+    await _readAgainIfRefused(
+        <PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
   }
 
   /// Reads what ONE market is configured to be. Per market, with no page to ask
@@ -1749,7 +1947,10 @@ class PlatformAdminController with ChangeNotifier {
     }
 
     final String key = _market;
-    if (_loadingConfiguration == key || (!force && _configuration.containsKey(key))) return;
+    if (_loadingConfiguration == key ||
+        (!force && _configuration.containsKey(key))) {
+      return;
+    }
 
     final int session = _sessionEpoch;
     final int market = _marketEpoch;
@@ -1758,10 +1959,13 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final Future<PlatformAdminResult<PlatformMarketDirectory>>? directoryCall =
-        _directory == null && !_directoryUnavailable ? platformAdminServiceInterface.markets() : null;
+        _directory == null && !_directoryUnavailable
+            ? platformAdminServiceInterface.markets()
+            : null;
     final PlatformAdminResult<PlatformConfigurationState> result =
         await platformAdminServiceInterface.configuration(market: key);
-    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult = await directoryCall;
+    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult =
+        await directoryCall;
 
     if (session != _sessionEpoch || market != _marketEpoch) return;
 
@@ -1769,12 +1973,16 @@ class PlatformAdminController with ChangeNotifier {
     if (_endedBy(result.failure) || _endedBy(directoryResult?.failure)) return;
 
     if (directoryResult?.value != null) _directory = directoryResult!.value;
-    if (directoryResult?.failure?.kind == PlatformAdminFailureKind.capabilityNotAllowed) _directoryRefused = true;
+    if (directoryResult?.failure?.kind ==
+        PlatformAdminFailureKind.capabilityNotAllowed) {
+      _directoryRefused = true;
+    }
     if (result.value != null) _configuration[key] = result.value!;
     _configurationFailure = result.failure;
     notifyListeners();
 
-    await _readAgainIfRefused(<PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
+    await _readAgainIfRefused(
+        <PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
   }
 
   /// Reads ONE market's summary of the window the shell is showing.
@@ -1805,10 +2013,14 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final Future<PlatformAdminResult<PlatformMarketDirectory>>? directoryCall =
-        _directory == null && !_directoryUnavailable ? platformAdminServiceInterface.markets() : null;
+        _directory == null && !_directoryUnavailable
+            ? platformAdminServiceInterface.markets()
+            : null;
     final PlatformAdminResult<PlatformReportState> result =
-        await platformAdminServiceInterface.reports(market: key.market, windowDays: key.windowDays);
-    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult = await directoryCall;
+        await platformAdminServiceInterface.reports(
+            market: key.market, windowDays: key.windowDays);
+    final PlatformAdminResult<PlatformMarketDirectory>? directoryResult =
+        await directoryCall;
 
     if (session != _sessionEpoch || market != _marketEpoch) return;
 
@@ -1816,12 +2028,16 @@ class PlatformAdminController with ChangeNotifier {
     if (_endedBy(result.failure) || _endedBy(directoryResult?.failure)) return;
 
     if (directoryResult?.value != null) _directory = directoryResult!.value;
-    if (directoryResult?.failure?.kind == PlatformAdminFailureKind.capabilityNotAllowed) _directoryRefused = true;
+    if (directoryResult?.failure?.kind ==
+        PlatformAdminFailureKind.capabilityNotAllowed) {
+      _directoryRefused = true;
+    }
     if (result.value != null) _reports[key] = result.value!;
     _reportFailure = result.failure;
     notifyListeners();
 
-    await _readAgainIfRefused(<PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
+    await _readAgainIfRefused(
+        <PlatformAdminFailure?>[result.failure, directoryResult?.failure]);
   }
 
   /// Reads the directory of markets, if it is not already held and the grant
@@ -1834,26 +2050,34 @@ class PlatformAdminController with ChangeNotifier {
     if (_directory != null || _directoryUnavailable) return;
 
     final int session = _sessionEpoch;
-    final PlatformAdminResult<PlatformMarketDirectory> result = await platformAdminServiceInterface.markets();
+    final PlatformAdminResult<PlatformMarketDirectory> result =
+        await platformAdminServiceInterface.markets();
 
     if (session != _sessionEpoch || _endedBy(result.failure)) return;
 
     if (result.value != null) _directory = result.value;
-    if (result.failure?.kind == PlatformAdminFailureKind.capabilityNotAllowed) _directoryRefused = true;
+    if (result.failure?.kind == PlatformAdminFailureKind.capabilityNotAllowed) {
+      _directoryRefused = true;
+    }
     notifyListeners();
 
     await _readAgainIfRefused(<PlatformAdminFailure?>[result.failure]);
   }
 
   Future<void> loadSessions({bool force = false}) async {
-    if (_stage != PlatformAdminStage.signedIn || _loadingSessions || (!force && _sessions != null)) return;
+    if (_stage != PlatformAdminStage.signedIn ||
+        _loadingSessions ||
+        (!force && _sessions != null)) {
+      return;
+    }
 
     final int session = _sessionEpoch;
     _loadingSessions = true;
     _sessionsFailure = null;
     notifyListeners();
 
-    final PlatformAdminResult<List<PlatformSessionModel>> result = await platformAdminServiceInterface.sessions();
+    final PlatformAdminResult<List<PlatformSessionModel>> result =
+        await platformAdminServiceInterface.sessions();
 
     if (session != _sessionEpoch) return;
 
@@ -1870,13 +2094,18 @@ class PlatformAdminController with ChangeNotifier {
   /// Null when the session was ended; otherwise why it was not. A session that was
   /// already over is gone from the list as well, so it is read again either way.
   Future<PlatformAdminFailure?> endSession(int id) async {
-    if (_stage != PlatformAdminStage.signedIn || _endingSessionId != null || _endingOtherSessions) return null;
+    if (_stage != PlatformAdminStage.signedIn ||
+        _endingSessionId != null ||
+        _endingOtherSessions) {
+      return null;
+    }
 
     final int session = _sessionEpoch;
     _endingSessionId = id;
     notifyListeners();
 
-    final PlatformAdminResult<int> result = await platformAdminServiceInterface.endSession(id);
+    final PlatformAdminResult<int> result =
+        await platformAdminServiceInterface.endSession(id);
 
     if (session != _sessionEpoch) return result.failure;
 
@@ -1884,7 +2113,8 @@ class PlatformAdminController with ChangeNotifier {
     if (_endedBy(result.failure)) return result.failure;
 
     final PlatformAdminFailure? failure = result.failure;
-    final bool gone = failure == null || failure.kind == PlatformAdminFailureKind.sessionNotFound;
+    final bool gone = failure == null ||
+        failure.kind == PlatformAdminFailureKind.sessionNotFound;
     notifyListeners();
 
     if (gone) await loadSessions(force: true);
@@ -1895,13 +2125,18 @@ class PlatformAdminController with ChangeNotifier {
   /// How many sessions were ended, or why none was. Null when nothing was asked: no one is signed in, or another session is being ended.
   /// The list is read again, because what was ended is no longer in it.
   Future<PlatformAdminResult<int>?> endOtherSessions() async {
-    if (_stage != PlatformAdminStage.signedIn || _endingSessionId != null || _endingOtherSessions) return null;
+    if (_stage != PlatformAdminStage.signedIn ||
+        _endingSessionId != null ||
+        _endingOtherSessions) {
+      return null;
+    }
 
     final int session = _sessionEpoch;
     _endingOtherSessions = true;
     notifyListeners();
 
-    final PlatformAdminResult<int> result = await platformAdminServiceInterface.endOtherSessions();
+    final PlatformAdminResult<int> result =
+        await platformAdminServiceInterface.endOtherSessions();
 
     if (session != _sessionEpoch) return result;
 
@@ -1917,14 +2152,19 @@ class PlatformAdminController with ChangeNotifier {
   /// The phones of this session. Asked for with the alerts, because a device is
   /// only a way of receiving what the alerts endpoint already answers.
   Future<void> loadDevices({bool force = false}) async {
-    if (_stage != PlatformAdminStage.signedIn || _loadingDevices || (!force && _devices != null)) return;
+    if (_stage != PlatformAdminStage.signedIn ||
+        _loadingDevices ||
+        (!force && _devices != null)) {
+      return;
+    }
 
     final int session = _sessionEpoch;
     _loadingDevices = true;
     _devicesFailure = null;
     notifyListeners();
 
-    final PlatformAdminResult<PlatformDeviceList> result = await platformAdminServiceInterface.devices();
+    final PlatformAdminResult<PlatformDeviceList> result =
+        await platformAdminServiceInterface.devices();
 
     if (session != _sessionEpoch) return;
 
@@ -1945,9 +2185,14 @@ class PlatformAdminController with ChangeNotifier {
   /// push service has no token to give: [deviceObstacle] then says which, and
   /// neither is a failure of a call.
   Future<PlatformAdminFailure?> registerThisDevice() async {
-    if (_stage != PlatformAdminStage.signedIn || _registeringDevice || _forgettingDeviceId != null) return null;
+    if (_stage != PlatformAdminStage.signedIn ||
+        _registeringDevice ||
+        _forgettingDeviceId != null) {
+      return null;
+    }
 
-    final PlatformDevicePlatform? platform = PlatformDevicePlatform.ofBuild(_buildPlatform);
+    final PlatformDevicePlatform? platform =
+        PlatformDevicePlatform.ofBuild(_buildPlatform);
     if (platform == null) {
       _deviceObstacle = PlatformDeviceObstacle.notAPhone;
       notifyListeners();
@@ -1972,7 +2217,8 @@ class PlatformAdminController with ChangeNotifier {
     }
 
     final PlatformAdminResult<PlatformDeviceRegistration> result =
-        await platformAdminServiceInterface.registerDevice(platform: platform, pushToken: pushToken.trim());
+        await platformAdminServiceInterface.registerDevice(
+            platform: platform, pushToken: pushToken.trim());
 
     if (session != _sessionEpoch) return result.failure;
 
@@ -1996,14 +2242,19 @@ class PlatformAdminController with ChangeNotifier {
   /// otherwise why it is not. A phone that was already forgotten is gone from the
   /// list as well, so the list is read again either way.
   Future<PlatformAdminFailure?> forgetDevice(int id) async {
-    if (_stage != PlatformAdminStage.signedIn || _forgettingDeviceId != null || _registeringDevice) return null;
+    if (_stage != PlatformAdminStage.signedIn ||
+        _forgettingDeviceId != null ||
+        _registeringDevice) {
+      return null;
+    }
 
     final int session = _sessionEpoch;
     _forgettingDeviceId = id;
     _deviceObstacle = null;
     notifyListeners();
 
-    final PlatformAdminResult<int> result = await platformAdminServiceInterface.forgetDevice(id);
+    final PlatformAdminResult<int> result =
+        await platformAdminServiceInterface.forgetDevice(id);
 
     if (session != _sessionEpoch) return result.failure;
 
@@ -2011,7 +2262,8 @@ class PlatformAdminController with ChangeNotifier {
     if (_endedBy(result.failure)) return result.failure;
 
     final PlatformAdminFailure? failure = result.failure;
-    final bool gone = failure == null || failure.kind == PlatformAdminFailureKind.deviceNotFound;
+    final bool gone = failure == null ||
+        failure.kind == PlatformAdminFailureKind.deviceNotFound;
     if (gone && _thisPhoneId == id) _thisPhoneId = null;
     notifyListeners();
 
@@ -2036,7 +2288,11 @@ class PlatformAdminController with ChangeNotifier {
     // The same rule the orders list follows, for the same reason: a file holds
     // one named market, and the server refuses `all` with a 422 the app can see
     // coming.
-    if (_stage != PlatformAdminStage.signedIn || _exporting || ordersNeedOneMarket) return null;
+    if (_stage != PlatformAdminStage.signedIn ||
+        _exporting ||
+        ordersNeedOneMarket) {
+      return null;
+    }
 
     final int session = _sessionEpoch;
     final String market = _market;
@@ -2047,7 +2303,8 @@ class PlatformAdminController with ChangeNotifier {
     // A file names the window it covers, so both ends are sent and there is no
     // "no window chosen" to send: with none chosen the server's own default goes
     // out, which is the window the list in view is showing.
-    final PlatformAdminResult<PlatformExportFile> result = await platformAdminServiceInterface.exportOrders(
+    final PlatformAdminResult<PlatformExportFile> result =
+        await platformAdminServiceInterface.exportOrders(
       market: market,
       windowDays: _windowDays ?? PlatformWindows.defaultDays,
     );
@@ -2106,14 +2363,19 @@ class PlatformAdminController with ChangeNotifier {
   }
 
   Future<void> loadAuditLog({bool force = false}) async {
-    if (_stage != PlatformAdminStage.signedIn || _loadingAudit || (!force && _auditLines != null)) return;
+    if (_stage != PlatformAdminStage.signedIn ||
+        _loadingAudit ||
+        (!force && _auditLines != null)) {
+      return;
+    }
 
     final int session = _sessionEpoch;
     _loadingAudit = true;
     _auditFailure = null;
     notifyListeners();
 
-    final PlatformAdminResult<PlatformAuditPage> result = await platformAdminServiceInterface.auditLogs(page: 1);
+    final PlatformAdminResult<PlatformAuditPage> result =
+        await platformAdminServiceInterface.auditLogs(page: 1);
 
     if (session != _sessionEpoch) return;
 
@@ -2173,7 +2435,10 @@ class PlatformAdminController with ChangeNotifier {
     }
 
     final String market = _market;
-    if (_loadingSupportIssues || (!force && _supportIssues != null && _supportIssuesMarket == market)) return;
+    if (_loadingSupportIssues ||
+        (!force && _supportIssues != null && _supportIssuesMarket == market)) {
+      return;
+    }
 
     final int session = _sessionEpoch;
     final int marketEpoch = _marketEpoch;
@@ -2182,7 +2447,8 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final PlatformAdminResult<PlatformSupportIssuePage> result =
-        await platformAdminServiceInterface.supportIssues(market: market, page: 1);
+        await platformAdminServiceInterface.supportIssues(
+            market: market, page: 1);
 
     if (session != _sessionEpoch || marketEpoch != _marketEpoch) return;
 
@@ -2206,7 +2472,12 @@ class PlatformAdminController with ChangeNotifier {
   Future<void> loadMoreSupportIssues() async {
     final List<PlatformSupportIssueModel>? issues = _supportIssues;
     final String? market = _supportIssuesMarket;
-    if (issues == null || market == null || !_supportIssuesHaveMore || _loadingMoreSupportIssues) return;
+    if (issues == null ||
+        market == null ||
+        !_supportIssuesHaveMore ||
+        _loadingMoreSupportIssues) {
+      return;
+    }
 
     final int session = _sessionEpoch;
     final int marketEpoch = _marketEpoch;
@@ -2214,7 +2485,8 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final PlatformAdminResult<PlatformSupportIssuePage> result =
-        await platformAdminServiceInterface.supportIssues(market: market, page: _supportIssuesPage + 1);
+        await platformAdminServiceInterface.supportIssues(
+            market: market, page: _supportIssuesPage + 1);
 
     if (session != _sessionEpoch || marketEpoch != _marketEpoch) return;
 
@@ -2242,8 +2514,11 @@ class PlatformAdminController with ChangeNotifier {
   /// refused there and not here. On success the page is read again rather than
   /// the row being edited in place, because what the row now says -- who has it,
   /// and when they took it -- is the server's answer and not this app's guess.
-  Future<PlatformAdminFailure?> assignSupportIssue({required int issueId, required int assigneeId}) async {
-    if (_stage != PlatformAdminStage.signedIn || _assigningIssueId != null) return null;
+  Future<PlatformAdminFailure?> assignSupportIssue(
+      {required int issueId, required int assigneeId}) async {
+    if (_stage != PlatformAdminStage.signedIn || _assigningIssueId != null) {
+      return null;
+    }
 
     final int session = _sessionEpoch;
     _assigningIssueId = issueId;
@@ -2251,7 +2526,8 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final PlatformAdminResult<PlatformSupportAssignment> result =
-        await platformAdminServiceInterface.assignSupportIssue(issueId: issueId, assigneeId: assigneeId);
+        await platformAdminServiceInterface.assignSupportIssue(
+            issueId: issueId, assigneeId: assigneeId);
 
     if (session != _sessionEpoch) return null;
 
@@ -2281,7 +2557,10 @@ class PlatformAdminController with ChangeNotifier {
     }
 
     final String market = _market;
-    if (_loadingStockReviews || (!force && _stockReviews != null && _stockReviewsMarket == market)) return;
+    if (_loadingStockReviews ||
+        (!force && _stockReviews != null && _stockReviewsMarket == market)) {
+      return;
+    }
 
     final int session = _sessionEpoch;
     final int marketEpoch = _marketEpoch;
@@ -2290,7 +2569,8 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final PlatformAdminResult<PlatformStockReviewPage> result =
-        await platformAdminServiceInterface.stockReviews(market: market, page: 1);
+        await platformAdminServiceInterface.stockReviews(
+            market: market, page: 1);
 
     if (session != _sessionEpoch || marketEpoch != _marketEpoch) return;
 
@@ -2314,7 +2594,12 @@ class PlatformAdminController with ChangeNotifier {
   Future<void> loadMoreStockReviews() async {
     final List<PlatformStockReviewModel>? reviews = _stockReviews;
     final String? market = _stockReviewsMarket;
-    if (reviews == null || market == null || !_stockReviewsHaveMore || _loadingMoreStockReviews) return;
+    if (reviews == null ||
+        market == null ||
+        !_stockReviewsHaveMore ||
+        _loadingMoreStockReviews) {
+      return;
+    }
 
     final int session = _sessionEpoch;
     final int marketEpoch = _marketEpoch;
@@ -2322,7 +2607,8 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final PlatformAdminResult<PlatformStockReviewPage> result =
-        await platformAdminServiceInterface.stockReviews(market: market, page: _stockReviewsPage + 1);
+        await platformAdminServiceInterface.stockReviews(
+            market: market, page: _stockReviewsPage + 1);
 
     if (session != _sessionEpoch || marketEpoch != _marketEpoch) return;
 
@@ -2348,8 +2634,12 @@ class PlatformAdminController with ChangeNotifier {
   /// **It writes no stock**, here or on the server. The market is not sent: it is
   /// the product's own. On success the page is read again rather than a row being
   /// made up, because what the list now holds is the server's answer.
-  Future<PlatformAdminFailure?> askForAStockReview({required int productId, String? note}) async {
-    if (_stage != PlatformAdminStage.signedIn || _askingAboutProductId != null) return null;
+  Future<PlatformAdminFailure?> askForAStockReview(
+      {required int productId, String? note}) async {
+    if (_stage != PlatformAdminStage.signedIn ||
+        _askingAboutProductId != null) {
+      return null;
+    }
 
     final int session = _sessionEpoch;
     _askingAboutProductId = productId;
@@ -2357,7 +2647,8 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final PlatformAdminResult<PlatformStockReviewAsked> result =
-        await platformAdminServiceInterface.askStockReview(productId: productId, note: note);
+        await platformAdminServiceInterface.askStockReview(
+            productId: productId, note: note);
 
     if (session != _sessionEpoch) return null;
 
@@ -2384,8 +2675,12 @@ class PlatformAdminController with ChangeNotifier {
   /// sent: the alert's market is the alert's own. On success the list is read
   /// again rather than a row being edited here, because what the list now holds
   /// is the server's answer (L2-3).
-  Future<PlatformAdminFailure?> acknowledgeAlert({required String alertId, String? note}) async {
-    if (_stage != PlatformAdminStage.signedIn || _acknowledgingAlertId != null) return null;
+  Future<PlatformAdminFailure?> acknowledgeAlert(
+      {required String alertId, String? note}) async {
+    if (_stage != PlatformAdminStage.signedIn ||
+        _acknowledgingAlertId != null) {
+      return null;
+    }
 
     final int session = _sessionEpoch;
     _acknowledgingAlertId = alertId;
@@ -2393,7 +2688,8 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final PlatformAdminResult<PlatformAlertAcknowledged> result =
-        await platformAdminServiceInterface.acknowledgeAlert(alertId: alertId, note: note);
+        await platformAdminServiceInterface.acknowledgeAlert(
+            alertId: alertId, note: note);
 
     if (session != _sessionEpoch) return null;
 
@@ -2425,7 +2721,10 @@ class PlatformAdminController with ChangeNotifier {
     }
 
     final String market = _market;
-    if (_loadingMarketNotes || (!force && _marketNotes != null && _marketNotesMarket == market)) return;
+    if (_loadingMarketNotes ||
+        (!force && _marketNotes != null && _marketNotesMarket == market)) {
+      return;
+    }
 
     final int session = _sessionEpoch;
     final int marketEpoch = _marketEpoch;
@@ -2434,7 +2733,8 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final PlatformAdminResult<PlatformMarketNotePage> result =
-        await platformAdminServiceInterface.marketNotes(market: market, page: 1);
+        await platformAdminServiceInterface.marketNotes(
+            market: market, page: 1);
 
     if (session != _sessionEpoch || marketEpoch != _marketEpoch) return;
 
@@ -2458,7 +2758,12 @@ class PlatformAdminController with ChangeNotifier {
   Future<void> loadMoreMarketNotes() async {
     final List<PlatformMarketNoteModel>? notes = _marketNotes;
     final String? market = _marketNotesMarket;
-    if (notes == null || market == null || !_marketNotesHaveMore || _loadingMoreMarketNotes) return;
+    if (notes == null ||
+        market == null ||
+        !_marketNotesHaveMore ||
+        _loadingMoreMarketNotes) {
+      return;
+    }
 
     final int session = _sessionEpoch;
     final int marketEpoch = _marketEpoch;
@@ -2466,7 +2771,8 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final PlatformAdminResult<PlatformMarketNotePage> result =
-        await platformAdminServiceInterface.marketNotes(market: market, page: _marketNotesPage + 1);
+        await platformAdminServiceInterface.marketNotes(
+            market: market, page: _marketNotesPage + 1);
 
     if (session != _sessionEpoch || marketEpoch != _marketEpoch) return;
 
@@ -2493,7 +2799,11 @@ class PlatformAdminController with ChangeNotifier {
   /// gate, not a notification. On success the log is read again rather than a row
   /// being made up, because what the log now holds is the server's answer.
   Future<PlatformAdminFailure?> writeMarketNote({required String note}) async {
-    if (_stage != PlatformAdminStage.signedIn || _writingMarketNote || marketNotesNeedOneMarket) return null;
+    if (_stage != PlatformAdminStage.signedIn ||
+        _writingMarketNote ||
+        marketNotesNeedOneMarket) {
+      return null;
+    }
 
     final int session = _sessionEpoch;
     final String market = _market;
@@ -2502,7 +2812,8 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final PlatformAdminResult<PlatformMarketNoteModel> result =
-        await platformAdminServiceInterface.writeMarketNote(market: market, note: note);
+        await platformAdminServiceInterface.writeMarketNote(
+            market: market, note: note);
 
     if (session != _sessionEpoch) return null;
 
@@ -2533,7 +2844,12 @@ class PlatformAdminController with ChangeNotifier {
     }
 
     final String market = _market;
-    if (_loadingMarketSettings || (!force && _marketSettings != null && _marketSettingsMarket == market)) return;
+    if (_loadingMarketSettings ||
+        (!force &&
+            _marketSettings != null &&
+            _marketSettingsMarket == market)) {
+      return;
+    }
 
     final int session = _sessionEpoch;
     final int marketEpoch = _marketEpoch;
@@ -2565,8 +2881,13 @@ class PlatformAdminController with ChangeNotifier {
   /// alters no tax** -- the server's scope is three keys and it refuses every
   /// other, so a client cannot widen this by naming one (L2-5). On success the
   /// settings are read again rather than a value being patched in here.
-  Future<PlatformAdminFailure?> changeMarketSetting({required String setting, required String? value}) async {
-    if (_stage != PlatformAdminStage.signedIn || _changingSetting != null || marketSettingsNeedOneMarket) return null;
+  Future<PlatformAdminFailure?> changeMarketSetting(
+      {required String setting, required String? value}) async {
+    if (_stage != PlatformAdminStage.signedIn ||
+        _changingSetting != null ||
+        marketSettingsNeedOneMarket) {
+      return null;
+    }
 
     final int session = _sessionEpoch;
     final String market = _market;
@@ -2575,7 +2896,8 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final PlatformAdminResult<PlatformMarketSettingChanged> result =
-        await platformAdminServiceInterface.writeMarketSetting(market: market, setting: setting, value: value);
+        await platformAdminServiceInterface.writeMarketSetting(
+            market: market, setting: setting, value: value);
 
     if (session != _sessionEpoch) return null;
 
@@ -2608,7 +2930,9 @@ class PlatformAdminController with ChangeNotifier {
 
     final String market = _market;
     if (_loadingSellerTaskApprovals ||
-        (!force && _sellerTaskApprovals != null && _sellerTaskApprovalsMarket == market)) {
+        (!force &&
+            _sellerTaskApprovals != null &&
+            _sellerTaskApprovalsMarket == market)) {
       return;
     }
 
@@ -2619,7 +2943,8 @@ class PlatformAdminController with ChangeNotifier {
     notifyListeners();
 
     final PlatformAdminResult<PlatformSellerTaskApprovalPage> result =
-        await platformAdminServiceInterface.sellerTaskApprovals(market: market, page: 1);
+        await platformAdminServiceInterface.sellerTaskApprovals(
+            market: market, page: 1);
 
     if (session != _sessionEpoch || marketEpoch != _marketEpoch) return;
 
@@ -2642,9 +2967,13 @@ class PlatformAdminController with ChangeNotifier {
   }
 
   Future<void> loadMoreSellerTaskApprovals() async {
-    final List<PlatformSellerTaskApprovalModel>? approvals = _sellerTaskApprovals;
+    final List<PlatformSellerTaskApprovalModel>? approvals =
+        _sellerTaskApprovals;
     final String? market = _sellerTaskApprovalsMarket;
-    if (approvals == null || market == null || !_sellerTaskApprovalsHaveMore || _loadingMoreSellerTaskApprovals) {
+    if (approvals == null ||
+        market == null ||
+        !_sellerTaskApprovalsHaveMore ||
+        _loadingMoreSellerTaskApprovals) {
       return;
     }
 
@@ -2653,8 +2982,9 @@ class PlatformAdminController with ChangeNotifier {
     _loadingMoreSellerTaskApprovals = true;
     notifyListeners();
 
-    final PlatformAdminResult<PlatformSellerTaskApprovalPage> result = await platformAdminServiceInterface
-        .sellerTaskApprovals(market: market, page: _sellerTaskApprovalsPage + 1);
+    final PlatformAdminResult<PlatformSellerTaskApprovalPage> result =
+        await platformAdminServiceInterface.sellerTaskApprovals(
+            market: market, page: _sellerTaskApprovalsPage + 1);
 
     if (session != _sessionEpoch || marketEpoch != _marketEpoch) return;
 
@@ -2663,7 +2993,10 @@ class PlatformAdminController with ChangeNotifier {
 
     final PlatformSellerTaskApprovalPage? page = result.value;
     if (page != null && _sellerTaskApprovalsMarket == market) {
-      _sellerTaskApprovals = <PlatformSellerTaskApprovalModel>[...approvals, ...page.approvals];
+      _sellerTaskApprovals = <PlatformSellerTaskApprovalModel>[
+        ...approvals,
+        ...page.approvals
+      ];
       _sellerTaskApprovalScope = page;
       _sellerTaskApprovalsPage = page.page;
       _sellerTaskApprovalsTotal = page.total;
@@ -2688,7 +3021,11 @@ class PlatformAdminController with ChangeNotifier {
     required String decision,
     String? note,
   }) async {
-    if (_stage != PlatformAdminStage.signedIn || _decidingSellerTask || sellerTaskApprovalsNeedOneMarket) return null;
+    if (_stage != PlatformAdminStage.signedIn ||
+        _decidingSellerTask ||
+        sellerTaskApprovalsNeedOneMarket) {
+      return null;
+    }
 
     final int session = _sessionEpoch;
     final String market = _market;
@@ -2696,7 +3033,8 @@ class PlatformAdminController with ChangeNotifier {
     _decideSellerTaskFailure = null;
     notifyListeners();
 
-    final PlatformAdminResult<PlatformSellerTaskDecided> result = await platformAdminServiceInterface.decideSellerTask(
+    final PlatformAdminResult<PlatformSellerTaskDecided> result =
+        await platformAdminServiceInterface.decideSellerTask(
       market: market,
       sellerId: sellerId,
       task: task,
@@ -2790,7 +3128,8 @@ class PlatformAdminController with ChangeNotifier {
 
     final int session = _sessionEpoch;
     _refreshingProfile = true;
-    final PlatformAdminResult<PlatformAdminProfile> result = await platformAdminServiceInterface.profile();
+    final PlatformAdminResult<PlatformAdminProfile> result =
+        await platformAdminServiceInterface.profile();
 
     if (session != _sessionEpoch) return;
 
@@ -2812,14 +3151,16 @@ class PlatformAdminController with ChangeNotifier {
     final DateTime? since = _backgroundedAt;
     _backgroundedAt = null;
 
-    final bool awayLongEnough = since != null && _now().difference(since) >= backgroundGrace;
+    final bool awayLongEnough =
+        since != null && _now().difference(since) >= backgroundGrace;
     if (_stage != PlatformAdminStage.signedIn || !awayLongEnough) return false;
 
     final int session = _sessionEpoch;
     _forgetResponses();
     notifyListeners();
 
-    final PlatformAdminResult<PlatformAdminProfile> result = await platformAdminServiceInterface.profile();
+    final PlatformAdminResult<PlatformAdminProfile> result =
+        await platformAdminServiceInterface.profile();
 
     if (session + 1 != _sessionEpoch) return false;
     if (_endedBy(result.failure)) return false;
@@ -2845,7 +3186,8 @@ class PlatformAdminController with ChangeNotifier {
   /// A session is open. The answer that opened it says who signed in and nothing of what they may do: that is read
   /// from the API now, before anything is shown, so that the shell offers only what the grant includes.
   Future<bool> _enter(PlatformAdminSignIn signIn) async {
-    final PlatformAdminResult<PlatformAdminProfile> result = await platformAdminServiceInterface.profile();
+    final PlatformAdminResult<PlatformAdminProfile> result =
+        await platformAdminServiceInterface.profile();
     if (_disposed) return false;
     if (_endedBy(result.failure)) return false;
 
@@ -2895,7 +3237,9 @@ class PlatformAdminController with ChangeNotifier {
   /// What a part of the shell with a controller of its own was refused is heard here, as every refusal of a call made
   /// here is: a session the server ended is over, and a grant that lost a part is read again.
   Future<void> hear(PlatformAdminFailure? failure) async {
-    if (!_endedBy(failure)) await _readAgainIfRefused(<PlatformAdminFailure?>[failure]);
+    if (!_endedBy(failure)) {
+      await _readAgainIfRefused(<PlatformAdminFailure?>[failure]);
+    }
   }
 
   void _endSession() {
@@ -2906,9 +3250,10 @@ class PlatformAdminController with ChangeNotifier {
   }
 
   /// A refusal for a part of the API the grant leaves out, once, however many calls met it together.
-  Future<void> _readAgainIfRefused(Iterable<PlatformAdminFailure?> failures) async {
-    final bool refused =
-        failures.any((PlatformAdminFailure? failure) => failure?.kind == PlatformAdminFailureKind.capabilityNotAllowed);
+  Future<void> _readAgainIfRefused(
+      Iterable<PlatformAdminFailure?> failures) async {
+    final bool refused = failures.any((PlatformAdminFailure? failure) =>
+        failure?.kind == PlatformAdminFailureKind.capabilityNotAllowed);
     if (refused) await refreshProfile();
   }
 

@@ -50,19 +50,27 @@ const Map<String, Object?> productJson = <String, Object?>{
   'average_review': 0,
 };
 
-ScriptedAnswer oneProduct([Map<String, Object?> product = productJson]) => ScriptedAnswer.json(product);
+ScriptedAnswer oneProduct([Map<String, Object?> product = productJson]) =>
+    ScriptedAnswer.json(product);
 
-ScriptedAnswer ambiguity(List<Map<String, Object?>> candidates, {String message = 'Server words for the ambiguity.'}) =>
+ScriptedAnswer ambiguity(List<Map<String, Object?>> candidates,
+        {String message = 'Server words for the ambiguity.'}) =>
     ScriptedAnswer.json(
       <String, Object?>{
         'errors': <Object?>[
-          <String, Object?>{'code': 'ambiguous_code', 'message': message, 'candidates': candidates},
+          <String, Object?>{
+            'code': 'ambiguous_code',
+            'message': message,
+            'candidates': candidates
+          },
         ],
       },
       status: 409,
     );
 
-ScriptedAnswer countryRefused([String message = 'The country must be one of the configured storefront countries.']) =>
+ScriptedAnswer countryRefused(
+        [String message =
+            'The country must be one of the configured storefront countries.']) =>
     ScriptedAnswer.json(
       <String, Object?>{
         'errors': <Object?>[
@@ -90,8 +98,8 @@ class RecordingCartController extends CartController {
 
 class _UnusedCartService implements CartServiceInterface {
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('the scan does not use ${invocation.memberName}');
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
+      'the scan does not use ${invocation.memberName}');
 }
 
 /// The page the seller lands on when the sheet opens the product list, as far as these tests care.
@@ -100,7 +108,8 @@ const String productListStandIn = 'the product list page';
 /// The scan as the app runs it: the real controller, service and repository, a scripted server instead of the network, and the
 /// app (real themes and language files) around it.
 class ScanFixture {
-  ScanFixture._({required this.adapter, required this.scanner, required this.cart});
+  ScanFixture._(
+      {required this.adapter, required this.scanner, required this.cart});
 
   final ScriptedAdapter adapter;
   final BarcodeScanController scanner;
@@ -127,12 +136,16 @@ class ScanFixture {
     );
     final CartRepository repository = storefrontsEnabled == null
         ? CartRepository(dioClient: client, sharedPreferences: preferences)
-        : CartRepository(dioClient: client, sharedPreferences: preferences, storefrontsEnabled: storefrontsEnabled);
+        : CartRepository(
+            dioClient: client,
+            sharedPreferences: preferences,
+            storefrontsEnabled: storefrontsEnabled);
 
     final RecordingCartController cart = RecordingCartController();
     final BarcodeScanController scanner = BarcodeScanController(
       cartServiceInterface: CartService(cartRepositoryInterface: repository),
-      productListPage: (BuildContext context) => const Scaffold(body: Center(child: Text(productListStandIn))),
+      productListPage: (BuildContext context) =>
+          const Scaffold(body: Center(child: Text(productListStandIn))),
     );
 
     await tester.pumpWidget(await PosScanHarness.app(
@@ -161,7 +174,8 @@ class ScanFixture {
   /// Scans [code] the way the scanner screen does after it reads one, and lets the screen settle on what the seller would see.
   /// A scan that throws fails the test.
   Future<void> scan(WidgetTester tester, String code, {String? country}) async {
-    await tester.runAsync(() => scanner.getProductFromScan(Get.context!, code, country: country));
+    await tester.runAsync(
+        () => scanner.getProductFromScan(Get.context!, code, country: country));
     await _showWhatTheSellerSees(tester);
   }
 

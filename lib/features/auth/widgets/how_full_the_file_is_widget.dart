@@ -30,8 +30,7 @@ class HowFullTheFileIsWidget extends StatelessWidget {
           child: left == 0
               ? Icon(Icons.check_rounded, size: 34, color: palette.success)
               : Text('$filled',
-                  style:
-                      AuraType.figure(34, weight: 400, color: palette.text)),
+                  style: AuraType.figure(34, weight: 400, color: palette.text)),
         ),
         Expanded(
           child: Column(

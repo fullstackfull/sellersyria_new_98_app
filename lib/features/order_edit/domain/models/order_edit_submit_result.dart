@@ -37,7 +37,9 @@ class OrderEditSubmitResult {
     final dynamic message = body?['message'];
     return OrderEditSubmitResult._(
       OrderEditSubmitOutcome.refused,
-      message: message is String && message.trim().isNotEmpty ? message.trim() : null,
+      message: message is String && message.trim().isNotEmpty
+          ? message.trim()
+          : null,
     );
   }
 

@@ -290,8 +290,8 @@ void main() {
       // Three blocks name a currency AND a company -- what was sold, the tax of
       // it, what was settled -- and the fourth names the method instead, so the
       // same caption is drawn three times and is a different figure each time.
-      expect(inCard(find.text('AED \u2014 Aura Emirates DMCC')),
-          findsNWidgets(3));
+      expect(
+          inCard(find.text('AED \u2014 Aura Emirates DMCC')), findsNWidgets(3));
       expect(
           inCard(find.text('USD \u2014 Aura Emirates DMCC')), findsOneWidget);
       expect(inCard(find.text('AED \u2014 Aura Free Zone FZ-LLC')),

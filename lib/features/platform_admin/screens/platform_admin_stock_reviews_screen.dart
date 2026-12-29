@@ -79,9 +79,8 @@ class PlatformAdminStockReviewsScreen extends StatelessWidget {
 
     return <Widget>[
       for (final bool isOpen in const <bool>[true, false])
-        if (reviews.any(
-            (PlatformStockReviewModel review) => review.open == isOpen)) ...<
-            Widget>[
+        if (reviews.any((PlatformStockReviewModel review) =>
+            review.open == isOpen)) ...<Widget>[
           Padding(
             padding: const EdgeInsets.only(top: 6, bottom: 14),
             child: Text(
@@ -134,12 +133,10 @@ class _Question extends StatelessWidget {
                     style: AuraType.words(16, FontWeight.w800, palette.text)
                         .copyWith(height: 1.4)),
                 Text('${getTranslated('seller', context)!} #${review.sellerId}',
-                    style:
-                        AuraType.note.copyWith(color: palette.secondText)),
+                    style: AuraType.note.copyWith(color: palette.secondText)),
                 if (asked != null)
                   Text(PlatformAdminTexts.moment(asked),
-                      style:
-                          AuraType.note.copyWith(color: palette.mutedText)),
+                      style: AuraType.note.copyWith(color: palette.mutedText)),
                 const SizedBox(height: 4),
                 PlatformMarketNameWidget(review.market),
                 if (note.isNotEmpty)
@@ -149,9 +146,9 @@ class _Question extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 11),
                       child: AuraNameText(note,
-                          style: AuraType.words(
-                                  14, FontWeight.w500, palette.text)
-                              .copyWith(height: 1.55)),
+                          style:
+                              AuraType.words(14, FontWeight.w500, palette.text)
+                                  .copyWith(height: 1.55)),
                     ),
                   ),
               ]),

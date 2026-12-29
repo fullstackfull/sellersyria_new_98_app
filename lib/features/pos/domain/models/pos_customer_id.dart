@@ -15,25 +15,31 @@ class PosCustomerId {
 
   static const int _heldWalkInIdRange = 1000000;
 
-  static bool isRegistered(int? customerId) => customerId != null && customerId > 0;
+  static bool isRegistered(int? customerId) =>
+      customerId != null && customerId > 0;
 
   static bool isWalkIn(int? customerId) => !isRegistered(customerId);
 
   /// The id the server is told: the registered customer's own, and 0 for a walk-in whatever the number its held cart carries.
-  static int forServer(int? customerId) => isRegistered(customerId) ? customerId! : 0;
+  static int forServer(int? customerId) =>
+      isRegistered(customerId) ? customerId! : 0;
 
   /// The id of a walk-in cart that is put on hold: negative, so that it is nobody's.
-  static int newHeldWalkInId(Random random) => -(random.nextInt(_heldWalkInIdRange) + 1);
+  static int newHeldWalkInId(Random random) =>
+      -(random.nextInt(_heldWalkInIdRange) + 1);
 
   /// The name of a held walk-in cart: the walk-in's name and the number of the cart.
-  static String heldWalkInName(String? customerName, int heldWalkInId) => '$customerName-${-heldWalkInId}';
+  static String heldWalkInName(String? customerName, int heldWalkInId) =>
+      '$customerName-${-heldWalkInId}';
 
   /// Held carts that an earlier version saved: a walk-in cart carries the random number it was given as its id, and is named after the walk-in and that number. That number belongs
   /// to no customer, so the cart is given the negative id it would have today. A cart of a registered customer is not touched, whatever its name.
   static void markLegacyWalkInCarts(List<TemporaryCartListModel> carts) {
     for (final TemporaryCartListModel cart in carts) {
       final int? userId = cart.userId;
-      if (userId != null && userId > 0 && cart.customerName == '$walkInName-$userId') {
+      if (userId != null &&
+          userId > 0 &&
+          cart.customerName == '$walkInName-$userId') {
         cart.userId = -userId;
       }
     }

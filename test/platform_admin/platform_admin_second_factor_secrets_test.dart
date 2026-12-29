@@ -39,7 +39,8 @@ class _RouteWatcher extends NavigatorObserver {
   final List<Route<dynamic>> pushed = <Route<dynamic>>[];
 
   @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => pushed.add(route);
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      pushed.add(route);
 }
 
 /// The whole of the second step, with the real client, repository, service and controller and nothing but the network scripted:
@@ -68,14 +69,17 @@ void main() {
     log = _Log();
     routes = _RouteWatcher();
 
-    adapter = ScriptedAdapter((RequestOptions options, RecordedRequest request) async {
-      final String route = '${request.method} ${request.uri.path.replaceFirst('/api/platform-admin/v1', '')}';
+    adapter = ScriptedAdapter(
+        (RequestOptions options, RecordedRequest request) async {
+      final String route =
+          '${request.method} ${request.uri.path.replaceFirst('/api/platform-admin/v1', '')}';
       switch (route) {
         case 'POST /auth/login':
           return ScriptedAdapter.reply('login_mfa_required');
         case 'POST /auth/mfa':
           mfaAttempts++;
-          return ScriptedAdapter.reply(mfaAttempts == 1 ? 'mfa_failed' : 'mfa_success_recovery_code');
+          return ScriptedAdapter.reply(
+              mfaAttempts == 1 ? 'mfa_failed' : 'mfa_success_recovery_code');
         case 'GET /me':
           return ScriptedAdapter.reply('me_with_capabilities');
         case 'GET /markets':
@@ -88,7 +92,8 @@ void main() {
           return ScriptedAdapter.reply('error_api_switched_off');
       }
     });
-    client = PlatformAdminApiClient(baseUrl: 'https://pharmacysyria.com', languageCode: () => 'en');
+    client = PlatformAdminApiClient(
+        baseUrl: 'https://pharmacysyria.com', languageCode: () => 'en');
     client.dio.httpClientAdapter = adapter;
     controller = PlatformAdminController(
       platformAdminServiceInterface: PlatformAdminService(
@@ -103,7 +108,8 @@ void main() {
     );
   });
 
-  Finder codeField() => find.descendant(of: find.byType(CustomTextFieldWidget), matching: find.byType(TextField));
+  Finder codeField() => find.descendant(
+      of: find.byType(CustomTextFieldWidget), matching: find.byType(TextField));
 
   /// Walks the admin through the whole thing, in the shell, as a route of its own over a screen that stands for the seller's login.
   Future<void> walkTheFlow(WidgetTester tester) async {
@@ -116,8 +122,10 @@ void main() {
         builder: (BuildContext context) => Scaffold(
           body: TextButton(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => ChangeNotifierProvider<PlatformAdminController>.value(
-                    value: controller, child: const PlatformAdminShellScreen()))),
+                builder: (_) =>
+                    ChangeNotifierProvider<PlatformAdminController>.value(
+                        value: controller,
+                        child: const PlatformAdminShellScreen()))),
             child: const Text('the seller\'s login screen'),
           ),
         ),
@@ -145,7 +153,8 @@ void main() {
   Future<void> walkThrough(WidgetTester tester) async {
     // The test binding wants debugPrint as it found it before it lets the test end, so it is put back here and not in a tear-down.
     final DebugPrintCallback original = debugPrint;
-    debugPrint = (String? message, {int? wrapWidth}) => log.lines.add(message ?? '');
+    debugPrint =
+        (String? message, {int? wrapWidth}) => log.lines.add(message ?? '');
     try {
       await walkTheFlow(tester);
     } finally {
@@ -154,10 +163,18 @@ void main() {
   }
 
   /// Every secret the flow handles, and what it looks like when it is sent.
-  List<String> secrets() =>
-      <String>[_password, fixtureChallenge, _wrongCode, _recoveryCodeAsTyped, _recoveryCodeAsSent, fixtureToken];
+  List<String> secrets() => <String>[
+        _password,
+        fixtureChallenge,
+        _wrongCode,
+        _recoveryCodeAsTyped,
+        _recoveryCodeAsSent,
+        fixtureToken
+      ];
 
-  testWidgets('the flow works, so that what follows is about a flow that happened', (WidgetTester tester) async {
+  testWidgets(
+      'the flow works, so that what follows is about a flow that happened',
+      (WidgetTester tester) async {
     await walkThrough(tester);
 
     expect(find.byType(PlatformAdminHomeScreen), findsOneWidget);
@@ -166,18 +183,22 @@ void main() {
     expect((await SecurePlatformAdminTokenStore().read())!.token, fixtureToken);
   });
 
-  testWidgets('no logger, not print and not debugPrint, ever hears a password, a challenge, a code or the token',
+  testWidgets(
+      'no logger, not print and not debugPrint, ever hears a password, a challenge, a code or the token',
       (WidgetTester tester) async {
     final List<String> printed = <String>[];
     await runZoned(
       () => walkThrough(tester),
-      zoneSpecification:
-          ZoneSpecification(print: (Zone self, ZoneDelegate parent, Zone zone, String line) => printed.add(line)),
+      zoneSpecification: ZoneSpecification(
+          print: (Zone self, ZoneDelegate parent, Zone zone, String line) =>
+              printed.add(line)),
     );
 
     for (final String secret in <String>[...secrets(), _email]) {
-      expect(printed.join('\n'), isNot(contains(secret)), reason: 'print: $secret');
-      expect(log.everything, isNot(contains(secret)), reason: 'debugPrint: $secret');
+      expect(printed.join('\n'), isNot(contains(secret)),
+          reason: 'print: $secret');
+      expect(log.everything, isNot(contains(secret)),
+          reason: 'debugPrint: $secret');
     }
   });
 
@@ -185,11 +206,16 @@ void main() {
       'the client has nothing that logs: no interceptor of the seller\'s, and none at all but the one that Dio itself has',
       (WidgetTester tester) async {
     expect(client.dio.interceptors.whereType<LogInterceptor>(), isEmpty);
-    expect(client.dio.interceptors.map((Interceptor interceptor) => interceptor.runtimeType.toString()).toSet(),
+    expect(
+        client.dio.interceptors
+            .map(
+                (Interceptor interceptor) => interceptor.runtimeType.toString())
+            .toSet(),
         <String>{'ImplyContentTypeInterceptor'});
   });
 
-  testWidgets('no route is opened with an argument, and no name or title of one holds a secret',
+  testWidgets(
+      'no route is opened with an argument, and no name or title of one holds a secret',
       (WidgetTester tester) async {
     await walkThrough(tester);
 
@@ -202,13 +228,16 @@ void main() {
     }
   });
 
-  testWidgets('the storage of the app holds the session and what it needs, and nothing else of the flow',
+  testWidgets(
+      'the storage of the app holds the session and what it needs, and nothing else of the flow',
       (WidgetTester tester) async {
     await walkThrough(tester);
 
     expect(secure.keys, <String>[SecurePlatformAdminTokenStore.sessionKey]);
-    expect(jsonDecode(secure.values.single),
-        <String, dynamic>{'token': fixtureToken, 'expires_at': '2026-11-17T18:00:00.000Z'});
+    expect(jsonDecode(secure.values.single), <String, dynamic>{
+      'token': fixtureToken,
+      'expires_at': '2026-11-17T18:00:00.000Z'
+    });
     for (final String secret in <String>[
       _password,
       fixtureChallenge,
@@ -227,11 +256,17 @@ void main() {
       (WidgetTester tester) async {
     await walkThrough(tester);
 
-    final List<RecordedRequest> steps =
-        adapter.requests.where((RecordedRequest request) => request.uri.path.endsWith('/auth/mfa')).toList();
+    final List<RecordedRequest> steps = adapter.requests
+        .where(
+            (RecordedRequest request) => request.uri.path.endsWith('/auth/mfa'))
+        .toList();
     expect(steps, hasLength(2));
-    expect(steps.first.data, <String, Object?>{'challenge': fixtureChallenge, 'code': _wrongCode});
-    expect(steps.last.data, <String, Object?>{'challenge': fixtureChallenge, 'recovery_code': _recoveryCodeAsSent});
+    expect(steps.first.data,
+        <String, Object?>{'challenge': fixtureChallenge, 'code': _wrongCode});
+    expect(steps.last.data, <String, Object?>{
+      'challenge': fixtureChallenge,
+      'recovery_code': _recoveryCodeAsSent
+    });
 
     for (final RecordedRequest request in adapter.requests) {
       expect(request.uri.toString(), isNot(contains(fixtureChallenge)));
@@ -240,17 +275,22 @@ void main() {
       expect(jsonEncode(request.headers), isNot(contains(_wrongCode)));
       expect(jsonEncode(request.headers), isNot(contains(_recoveryCodeAsSent)));
       if (!request.uri.path.endsWith('/auth/mfa')) {
-        expect(request.everything, isNot(contains(fixtureChallenge)), reason: request.uri.path);
-        expect(request.everything, isNot(contains(_recoveryCodeAsSent)), reason: request.uri.path);
-        expect(request.everything, isNot(contains(_wrongCode)), reason: request.uri.path);
+        expect(request.everything, isNot(contains(fixtureChallenge)),
+            reason: request.uri.path);
+        expect(request.everything, isNot(contains(_recoveryCodeAsSent)),
+            reason: request.uri.path);
+        expect(request.everything, isNot(contains(_wrongCode)),
+            reason: request.uri.path);
       }
       if (!request.uri.path.endsWith('/auth/login')) {
-        expect(request.everything, isNot(contains(_password)), reason: request.uri.path);
+        expect(request.everything, isNot(contains(_password)),
+            reason: request.uri.path);
       }
     }
     expect(
         adapter.requests
-            .where((RecordedRequest request) => request.header('Authorization') != null)
+            .where((RecordedRequest request) =>
+                request.header('Authorization') != null)
             .map((RecordedRequest request) => request.header('Authorization'))
             .toSet(),
         <String>{'Bearer $fixtureToken'});
@@ -265,7 +305,9 @@ void main() {
     }
   });
 
-  testWidgets('nothing the objects of the shell say about themselves holds a secret', (WidgetTester tester) async {
+  testWidgets(
+      'nothing the objects of the shell say about themselves holds a secret',
+      (WidgetTester tester) async {
     await walkThrough(tester);
 
     final String said = <Object?>[
@@ -280,7 +322,9 @@ void main() {
     }
   });
 
-  testWidgets('and what was typed is gone from the fields when the second step is', (WidgetTester tester) async {
+  testWidgets(
+      'and what was typed is gone from the fields when the second step is',
+      (WidgetTester tester) async {
     await walkThrough(tester);
 
     expect(find.byType(CustomTextFieldWidget), findsNothing);

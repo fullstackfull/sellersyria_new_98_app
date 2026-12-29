@@ -143,8 +143,8 @@ class _MessagePicturesWidgetState extends State<MessagePicturesWidget> {
               child: Center(
                 child: Text('+$more',
                     textDirection: TextDirection.ltr,
-                    style: AuraType.figure(26,
-                        weight: 400, color: Colors.white)),
+                    style:
+                        AuraType.figure(26, weight: 400, color: Colors.white)),
               ),
             ),
         ]),

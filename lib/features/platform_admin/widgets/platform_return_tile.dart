@@ -38,8 +38,7 @@ class PlatformReturnTile extends StatelessWidget {
                 children: <Widget>[
                   Text(
                       '${getTranslated('platform_admin_return', context)!} #${request.id}',
-                      style:
-                          AuraType.words(16, FontWeight.w800, palette.text)),
+                      style: AuraType.words(16, FontWeight.w800, palette.text)),
                   if (requestedAt != null)
                     Text(PlatformAdminTexts.moment(requestedAt),
                         style:
@@ -64,8 +63,8 @@ class PlatformReturnTile extends StatelessWidget {
                           if (productId != null)
                             '${PlatformAdminTexts.product(context)} #$productId',
                         ]),
-                        style: AuraType.note
-                            .copyWith(color: palette.secondText)),
+                        style:
+                            AuraType.note.copyWith(color: palette.secondText)),
                 ]),
           ]),
     );

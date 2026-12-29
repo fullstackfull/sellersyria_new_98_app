@@ -25,9 +25,11 @@ class PlatformPaymentHealth {
   /// figure does not fall when the window moves.
   final int reconciliationBreaks;
 
-  const PlatformPaymentHealth({this.stuckAttempts = 0, this.reconciliationBreaks = 0});
+  const PlatformPaymentHealth(
+      {this.stuckAttempts = 0, this.reconciliationBreaks = 0});
 
-  factory PlatformPaymentHealth.fromJson(Map<String, dynamic> json) => PlatformPaymentHealth(
+  factory PlatformPaymentHealth.fromJson(Map<String, dynamic> json) =>
+      PlatformPaymentHealth(
         stuckAttempts: PlatformJson.count(json['stuck_attempts']),
         reconciliationBreaks: PlatformJson.count(json['reconciliation_breaks']),
       );
@@ -53,9 +55,11 @@ class PlatformIssueHealth {
   /// Approval requests nobody has decided.
   final int pendingApprovals;
 
-  const PlatformIssueHealth({this.openShopIssues = 0, this.pendingApprovals = 0});
+  const PlatformIssueHealth(
+      {this.openShopIssues = 0, this.pendingApprovals = 0});
 
-  factory PlatformIssueHealth.fromJson(Map<String, dynamic> json) => PlatformIssueHealth(
+  factory PlatformIssueHealth.fromJson(Map<String, dynamic> json) =>
+      PlatformIssueHealth(
         openShopIssues: PlatformJson.count(json['open_shop_issues']),
         pendingApprovals: PlatformJson.count(json['pending_approvals']),
       );
@@ -77,7 +81,8 @@ class PlatformChannelHealth {
     this.lastSuccessAt,
   });
 
-  factory PlatformChannelHealth.fromJson(Map<String, dynamic> json) => PlatformChannelHealth(
+  factory PlatformChannelHealth.fromJson(Map<String, dynamic> json) =>
+      PlatformChannelHealth(
         accounts: PlatformJson.count(json['accounts']),
         failingResources: PlatformJson.count(json['failing_resources']),
         lateResources: PlatformJson.count(json['late_resources']),
@@ -105,7 +110,8 @@ class PlatformCarrierHealth {
     this.lastSuccessAt,
   });
 
-  factory PlatformCarrierHealth.fromJson(Map<String, dynamic> json) => PlatformCarrierHealth(
+  factory PlatformCarrierHealth.fromJson(Map<String, dynamic> json) =>
+      PlatformCarrierHealth(
         connections: PlatformJson.count(json['connections']),
         failingCapabilities: PlatformJson.count(json['failing_capabilities']),
         lateCapabilities: PlatformJson.count(json['late_capabilities']),
@@ -142,9 +148,11 @@ class PlatformBooksHealth {
     this.lastPostedAt,
   });
 
-  factory PlatformBooksHealth.fromJson(Map<String, dynamic> json) => PlatformBooksHealth(
+  factory PlatformBooksHealth.fromJson(Map<String, dynamic> json) =>
+      PlatformBooksHealth(
         queuedPostings: PlatformJson.count(json['queued_postings']),
-        postingsNeedingAPerson: PlatformJson.count(json['postings_needing_a_person']),
+        postingsNeedingAPerson:
+            PlatformJson.count(json['postings_needing_a_person']),
         overduePostings: PlatformJson.count(json['overdue_postings']),
         lastPostedAt: PlatformJson.moment(json['last_posted_at']),
       );
@@ -172,11 +180,13 @@ class PlatformWebhookHealth {
     this.failedShopDeliveries = 0,
   });
 
-  factory PlatformWebhookHealth.fromJson(Map<String, dynamic> json) => PlatformWebhookHealth(
+  factory PlatformWebhookHealth.fromJson(Map<String, dynamic> json) =>
+      PlatformWebhookHealth(
         failedEvents: PlatformJson.count(json['failed_events']),
         failedCarrierEvents: PlatformJson.count(json['failed_carrier_events']),
         failedPaymentEvents: PlatformJson.count(json['failed_payment_events']),
-        failedShopDeliveries: PlatformJson.count(json['failed_shop_deliveries']),
+        failedShopDeliveries:
+            PlatformJson.count(json['failed_shop_deliveries']),
       );
 
   bool get hasTrouble => failedEvents > 0;
@@ -212,20 +222,27 @@ class PlatformMarketHealth {
     this.reason,
   });
 
-  factory PlatformMarketHealth.fromJson(Map<String, dynamic> json) => PlatformMarketHealth(
+  factory PlatformMarketHealth.fromJson(Map<String, dynamic> json) =>
+      PlatformMarketHealth(
         market: PlatformJson.string(json['market']),
         legalEntity: PlatformJson.string(json['legal_entity']),
-        payments: PlatformPaymentHealth.fromJson(PlatformJson.map(json['payments'])),
-        channels: PlatformChannelHealth.fromJson(PlatformJson.map(PlatformJson.map(json['integrations'])['channels'])),
-        carriers: PlatformCarrierHealth.fromJson(PlatformJson.map(PlatformJson.map(json['integrations'])['carriers'])),
-        books: PlatformBooksHealth.fromJson(PlatformJson.map(PlatformJson.map(json['integrations'])['books'])),
+        payments:
+            PlatformPaymentHealth.fromJson(PlatformJson.map(json['payments'])),
+        channels: PlatformChannelHealth.fromJson(PlatformJson.map(
+            PlatformJson.map(json['integrations'])['channels'])),
+        carriers: PlatformCarrierHealth.fromJson(PlatformJson.map(
+            PlatformJson.map(json['integrations'])['carriers'])),
+        books: PlatformBooksHealth.fromJson(
+            PlatformJson.map(PlatformJson.map(json['integrations'])['books'])),
         issues: PlatformIssueHealth.fromJson(PlatformJson.map(json['issues'])),
-        webhooks: _webhooksOf(PlatformJson.map(json['integrations'])['webhooks']),
+        webhooks:
+            _webhooksOf(PlatformJson.map(json['integrations'])['webhooks']),
         reason: PlatformJson.string(json['reason']),
       );
 
-  static PlatformWebhookHealth? _webhooksOf(Object? value) =>
-      value is Map ? PlatformWebhookHealth.fromJson(PlatformJson.map(value)) : null;
+  static PlatformWebhookHealth? _webhooksOf(Object? value) => value is Map
+      ? PlatformWebhookHealth.fromJson(PlatformJson.map(value))
+      : null;
 
   bool get isUnattributed => market == null;
 
@@ -271,15 +288,23 @@ class PlatformHealthModel {
     this.unattributed,
   });
 
-  factory PlatformHealthModel.fromJson(Map<String, dynamic> json) => PlatformHealthModel(
+  factory PlatformHealthModel.fromJson(Map<String, dynamic> json) =>
+      PlatformHealthModel(
         scope: PlatformScope.parse(json['scope']),
         market: PlatformJson.string(json['market']) ?? PlatformMarketCode.all,
         generatedAt: PlatformJson.moment(json['generated_at']),
-        window: json['window'] is Map ? PlatformWindowModel.fromJson(PlatformJson.map(json['window'])) : null,
-        freshness: PlatformFreshness.fromJson(PlatformJson.map(json['freshness'])),
-        markets: PlatformJson.maps(json['markets']).map(PlatformMarketHealth.fromJson).toList(),
-        unattributed:
-            json['unattributed'] is Map ? PlatformMarketHealth.fromJson(PlatformJson.map(json['unattributed'])) : null,
+        window: json['window'] is Map
+            ? PlatformWindowModel.fromJson(PlatformJson.map(json['window']))
+            : null,
+        freshness:
+            PlatformFreshness.fromJson(PlatformJson.map(json['freshness'])),
+        markets: PlatformJson.maps(json['markets'])
+            .map(PlatformMarketHealth.fromJson)
+            .toList(),
+        unattributed: json['unattributed'] is Map
+            ? PlatformMarketHealth.fromJson(
+                PlatformJson.map(json['unattributed']))
+            : null,
         means: _meansOf(json['means']),
       );
 

@@ -51,8 +51,8 @@ class PlatformDevicePanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(getTranslated('platform_admin_devices', context)!,
-                style: AuraType.title
-                    .copyWith(height: 1.4, color: palette.text)),
+                style:
+                    AuraType.title.copyWith(height: 1.4, color: palette.text)),
             const SizedBox(height: 2),
             Text(
                 getTranslated('platform_admin_devices_server_topics', context)!,
@@ -151,7 +151,8 @@ class PlatformDevicePanel extends StatelessWidget {
     final bool isMeant = await askThePlatformOperator(
       context,
       title: getTranslated('platform_admin_forget_device', context)!,
-      question: getTranslated('platform_admin_forget_device_question', context)!,
+      question:
+          getTranslated('platform_admin_forget_device_question', context)!,
       isGrave: true,
     );
     if (!isMeant || !context.mounted) return;

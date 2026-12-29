@@ -12,19 +12,22 @@ import 'package:syriacosmeticsmanger/features/order_edit/domain/models/order_edi
 /// been saved and the seller never saw why nothing changed.
 ApiResponse _answer(Object? body, {int statusCode = 200}) {
   return ApiResponse.withSuccess(Response<dynamic>(
-    requestOptions: RequestOptions(path: '/api/v3/seller/orders/edit-order-submit'),
+    requestOptions:
+        RequestOptions(path: '/api/v3/seller/orders/edit-order-submit'),
     statusCode: statusCode,
     data: body,
   ));
 }
 
 OrderEditSubmitResult _parse(Object? body, {int statusCode = 200}) {
-  return OrderEditSubmitResult.fromApiResponse(_answer(body, statusCode: statusCode));
+  return OrderEditSubmitResult.fromApiResponse(
+      _answer(body, statusCode: statusCode));
 }
 
 void main() {
   group('order edit submit contract', () {
-    test('a refused edit is not a saved one, and carries the server message', () {
+    test('a refused edit is not a saved one, and carries the server message',
+        () {
       final OrderEditSubmitResult result = _parse(<String, dynamic>{
         'status': 'error',
         'message': 'Out of stock',
@@ -38,20 +41,26 @@ void main() {
 
     test('the status is compared without regard to case or padding', () {
       for (final String status in <String>['ERROR', 'Error', ' error ']) {
-        final OrderEditSubmitResult result = _parse(<String, dynamic>{'status': status, 'message': 'Refused'});
+        final OrderEditSubmitResult result =
+            _parse(<String, dynamic>{'status': status, 'message': 'Refused'});
 
         expect(result.isRefused, isTrue, reason: 'status "$status"');
         expect(result.isSaved, isFalse, reason: 'status "$status"');
       }
     });
 
-    test('a refusal without a usable message is still a refusal, with no message to show', () {
+    test(
+        'a refusal without a usable message is still a refusal, with no message to show',
+        () {
       final List<Map<String, dynamic>> bodies = <Map<String, dynamic>>[
         <String, dynamic>{'status': 'error'},
         <String, dynamic>{'status': 'error', 'message': null},
         <String, dynamic>{'status': 'error', 'message': ''},
         <String, dynamic>{'status': 'error', 'message': '   '},
-        <String, dynamic>{'status': 'error', 'message': <String>['not', 'a', 'string']},
+        <String, dynamic>{
+          'status': 'error',
+          'message': <String>['not', 'a', 'string']
+        },
       ];
 
       for (final Map<String, dynamic> body in bodies) {
@@ -75,7 +84,9 @@ void main() {
       expect(result.message, isNull);
     });
 
-    test('a 200 body with no status, which is what servers before the refusals send, is saved', () {
+    test(
+        'a 200 body with no status, which is what servers before the refusals send, is saved',
+        () {
       final List<Object?> bodies = <Object?>[
         <String, dynamic>{'message': 'Order edited successfully'},
         <String, dynamic>{'status': null},
@@ -90,7 +101,9 @@ void main() {
       }
     });
 
-    test('a body that is not a JSON object never throws, and is treated as it always was: saved', () {
+    test(
+        'a body that is not a JSON object never throws, and is treated as it always was: saved',
+        () {
       final List<Object?> bodies = <Object?>[
         null,
         '',
@@ -107,25 +120,33 @@ void main() {
 
       for (final Object? body in bodies) {
         OrderEditSubmitResult? result;
-        expect(() => result = _parse(body), returnsNormally, reason: 'body: $body');
+        expect(() => result = _parse(body), returnsNormally,
+            reason: 'body: $body');
 
         expect(result?.isSaved, isTrue, reason: 'body: $body');
         expect(result?.isRefused, isFalse, reason: 'body: $body');
       }
     });
 
-    test('a JSON body that arrives as a string, because nothing labelled it JSON, is still read', () {
-      final OrderEditSubmitResult refused = _parse('  {"status":"error","message":"Out of stock"}\n');
+    test(
+        'a JSON body that arrives as a string, because nothing labelled it JSON, is still read',
+        () {
+      final OrderEditSubmitResult refused =
+          _parse('  {"status":"error","message":"Out of stock"}\n');
       expect(refused.isRefused, isTrue);
       expect(refused.message, 'Out of stock');
 
-      final OrderEditSubmitResult saved = _parse('{"status":"success","message":"Order edited successfully"}');
+      final OrderEditSubmitResult saved =
+          _parse('{"status":"success","message":"Order edited successfully"}');
       expect(saved.isSaved, isTrue);
     });
 
-    test('an answer that is not an HTTP 200 is neither saved nor refused, so the usual error handling shows it', () {
+    test(
+        'an answer that is not an HTTP 200 is neither saved nor refused, so the usual error handling shows it',
+        () {
       final List<OrderEditSubmitResult> results = <OrderEditSubmitResult>[
-        OrderEditSubmitResult.fromApiResponse(ApiResponse.withError('no_internet_connection')),
+        OrderEditSubmitResult.fromApiResponse(
+            ApiResponse.withError('no_internet_connection')),
         // Dio throws for 4xx and 5xx; a successful non-200 (201, 204) used to
         // reach the error handler too, and must keep doing so.
         _parse(<String, dynamic>{'status': 'success'}, statusCode: 201),

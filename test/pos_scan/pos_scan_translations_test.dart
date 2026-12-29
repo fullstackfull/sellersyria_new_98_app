@@ -20,7 +20,8 @@ const List<String> _keys = <String>[
 ];
 
 Map<String, dynamic> _language(String code) =>
-    jsonDecode(File('assets/language/$code.json').readAsStringSync()) as Map<String, dynamic>;
+    jsonDecode(File('assets/language/$code.json').readAsStringSync())
+        as Map<String, dynamic>;
 
 String _usedKeysSource() => <String>[
       'lib/features/pos/widgets/ambiguous_code_sheet_widget.dart',
@@ -42,7 +43,9 @@ void main() {
     }
   });
 
-  test('the Arabic is Arabic: it has Arabic letters, no Latin ones, and is not the English text', () {
+  test(
+      'the Arabic is Arabic: it has Arabic letters, no Latin ones, and is not the English text',
+      () {
     for (final String key in _keys) {
       final String text = arabic[key] as String;
       expect(arabicLetter.hasMatch(text), isTrue, reason: key);
@@ -56,8 +59,10 @@ void main() {
   test('the Arabic is the text the reading sheet shows the native reader', () {
     const Map<String, String> onTheSheet = <String, String>{
       'scan_shared_code_title': 'هذا الرمز مشترك بين عدة منتجات',
-      'scan_shared_code_choose_country': 'الرمز نفسه مستخدم في دول مختلفة. اضغط على المنتج الذي تريد إضافته.',
-      'scan_shared_code_open_list': 'لا يمكن للمسح أن يختار بينها. افتح قائمة المنتجات واختر المنتج المناسب.',
+      'scan_shared_code_choose_country':
+          'الرمز نفسه مستخدم في دول مختلفة. اضغط على المنتج الذي تريد إضافته.',
+      'scan_shared_code_open_list':
+          'لا يمكن للمسح أن يختار بينها. افتح قائمة المنتجات واختر المنتج المناسب.',
       'scan_open_product_list': 'فتح قائمة المنتجات',
       'scan_market_unavailable': 'المسح غير متاح لهذا السوق.',
       'scan_country_sa': 'السعودية',
@@ -75,28 +80,39 @@ void main() {
     }
   });
 
-  test('a market has a name for each of the six countries the server configures', () {
-    final Set<String> keysOfMarkets =
-        MarketScope.gccMarkets.map((MarketScope market) => 'scan_country_${market.countryCode!.toLowerCase()}').toSet();
+  test(
+      'a market has a name for each of the six countries the server configures',
+      () {
+    final Set<String> keysOfMarkets = MarketScope.gccMarkets
+        .map((MarketScope market) =>
+            'scan_country_${market.countryCode!.toLowerCase()}')
+        .toSet();
 
     expect(keysOfMarkets, hasLength(6));
-    expect(keysOfMarkets, _keys.where((String key) => key.startsWith('scan_country_')).toSet());
+    expect(keysOfMarkets,
+        _keys.where((String key) => key.startsWith('scan_country_')).toSet());
   });
 
   test('the texts carry no placeholder, because nothing fills one in', () {
     for (final String key in _keys) {
-      for (final Map<String, dynamic> language in <Map<String, dynamic>>[english, arabic]) {
+      for (final Map<String, dynamic> language in <Map<String, dynamic>>[
+        english,
+        arabic
+      ]) {
         expect(language[key], isNot(contains('{')), reason: key);
         expect(language[key], isNot(contains('%')), reason: key);
       }
     }
   });
 
-  test('every key is read through getTranslated with a literal, which is what the translation check can see', () {
+  test(
+      'every key is read through getTranslated with a literal, which is what the translation check can see',
+      () {
     final String source = _usedKeysSource();
 
     for (final String key in _keys) {
-      expect(RegExp("getTranslated\\(\\s*'$key'").hasMatch(source), isTrue, reason: key);
+      expect(RegExp("getTranslated\\(\\s*'$key'").hasMatch(source), isTrue,
+          reason: key);
     }
   });
 }

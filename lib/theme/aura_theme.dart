@@ -21,8 +21,7 @@ ThemeData _make(Brightness brightness, String languageCode) {
   final AuraPalette palette = AuraPalette.inBrightness(brightness);
   final AuraLight light = AuraLight.inBrightness(brightness);
   final bool isDark = brightness == Brightness.dark;
-  final String family =
-      languageCode == 'ar' ? AuraType.arabic : AuraType.latin;
+  final String family = languageCode == 'ar' ? AuraType.arabic : AuraType.latin;
   final RoundedRectangleBorder buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AuraShape.button));
   const Size buttonSize = Size(64, AuraShape.touch);

@@ -21,12 +21,23 @@ Map<String, dynamic> moneyStoreConfig({
       if (decimals != null) 'decimal_point_settings': decimals,
     };
 
-Map<String, dynamic> moneyStoreCurrency(int id, String symbol, String code, num exchangeRate) =>
-    <String, dynamic>{'id': id, 'name': code, 'symbol': symbol, 'code': code, 'exchange_rate': exchangeRate};
+Map<String, dynamic> moneyStoreCurrency(
+        int id, String symbol, String code, num exchangeRate) =>
+    <String, dynamic>{
+      'id': id,
+      'name': code,
+      'symbol': symbol,
+      'code': code,
+      'exchange_rate': exchangeRate
+    };
 
 /// A real [SplashController] that has read [config], with [shownCurrencyCode] as the currency the seller reads amounts in.
-Future<SplashController> loadedSplashController({required Map<String, dynamic> config, required String shownCurrencyCode}) async {
-  final SplashController splash = SplashController(serviceInterface: _FakeSplashService(config: config, shownCurrencyCode: shownCurrencyCode));
+Future<SplashController> loadedSplashController(
+    {required Map<String, dynamic> config,
+    required String shownCurrencyCode}) async {
+  final SplashController splash = SplashController(
+      serviceInterface: _FakeSplashService(
+          config: config, shownCurrencyCode: shownCurrencyCode));
   await splash.initConfig();
   return splash;
 }
@@ -39,7 +50,10 @@ class _FakeSplashService implements SplashServiceInterface {
 
   @override
   Future<dynamic> getConfig() async =>
-      ApiResponse.withSuccess(Response<Map<String, dynamic>>(requestOptions: RequestOptions(path: '/config'), statusCode: 200, data: config));
+      ApiResponse.withSuccess(Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: '/config'),
+          statusCode: 200,
+          data: config));
 
   @override
   String getCurrency() => shownCurrencyCode;
@@ -48,7 +62,8 @@ class _FakeSplashService implements SplashServiceInterface {
   Future<dynamic> getBusinessPages(String type) => throw UnimplementedError();
 
   @override
-  Future<dynamic> getShippingTypeList(BuildContext context, String type) => throw UnimplementedError();
+  Future<dynamic> getShippingTypeList(BuildContext context, String type) =>
+      throw UnimplementedError();
 
   @override
   void initSharedData() => throw UnimplementedError();

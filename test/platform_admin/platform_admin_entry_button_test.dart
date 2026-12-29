@@ -29,7 +29,8 @@ void main() {
   }
 
   Future<void> pumpLoginWith(WidgetTester tester,
-      {required bool enabled, Locale locale = PlatformAdminHarness.english}) async {
+      {required bool enabled,
+      Locale locale = PlatformAdminHarness.english}) async {
     PlatformAdminHarness.useScreen(tester, PlatformAdminHarness.phone);
     await tester.pumpWidget(await PlatformAdminHarness.app(
       tester,
@@ -37,7 +38,8 @@ void main() {
       home: Scaffold(
         body: Column(children: [
           const Text('the seller\'s login screen'),
-          PlatformAdminEntryButton(enabled: enabled, createController: makeController),
+          PlatformAdminEntryButton(
+              enabled: enabled, createController: makeController),
         ]),
       ),
     ));
@@ -45,7 +47,8 @@ void main() {
   }
 
   group('with the flag off', () {
-    testWidgets('there is no entry: not a button, not a word, not a space', (WidgetTester tester) async {
+    testWidgets('there is no entry: not a button, not a word, not a space',
+        (WidgetTester tester) async {
       await pumpLoginWith(tester, enabled: false);
 
       expect(find.byType(TextButton), findsNothing);
@@ -54,7 +57,8 @@ void main() {
       expect(find.text('the seller\'s login screen'), findsOneWidget);
     });
 
-    testWidgets('and no object of the shell is made', (WidgetTester tester) async {
+    testWidgets('and no object of the shell is made',
+        (WidgetTester tester) async {
       await pumpLoginWith(tester, enabled: false);
 
       expect(controllersMade, 0);
@@ -63,20 +67,27 @@ void main() {
   });
 
   group('with the flag on', () {
-    testWidgets('the entry is a discreet text button in the language of the app', (WidgetTester tester) async {
+    testWidgets(
+        'the entry is a discreet text button in the language of the app',
+        (WidgetTester tester) async {
       await pumpLoginWith(tester, enabled: true);
 
-      expect(find.widgetWithText(TextButton, 'Platform admin sign-in'), findsOneWidget);
-      expect(find.byType(ElevatedButton), findsNothing, reason: 'not a call to action');
+      expect(find.widgetWithText(TextButton, 'Platform admin sign-in'),
+          findsOneWidget);
+      expect(find.byType(ElevatedButton), findsNothing,
+          reason: 'not a call to action');
     });
 
     testWidgets('in Arabic too', (WidgetTester tester) async {
-      await pumpLoginWith(tester, enabled: true, locale: PlatformAdminHarness.arabic);
+      await pumpLoginWith(tester,
+          enabled: true, locale: PlatformAdminHarness.arabic);
 
-      expect(find.widgetWithText(TextButton, 'دخول مدير المنصة'), findsOneWidget);
+      expect(
+          find.widgetWithText(TextButton, 'دخول مدير المنصة'), findsOneWidget);
     });
 
-    testWidgets('nothing is made until it is tapped', (WidgetTester tester) async {
+    testWidgets('nothing is made until it is tapped',
+        (WidgetTester tester) async {
       await pumpLoginWith(tester, enabled: true);
 
       expect(controllersMade, 0);
@@ -95,10 +106,12 @@ void main() {
       expect(service.calls, <String>['restore']);
       expect(find.byType(PlatformAdminSignInScreen), findsOneWidget);
       expect(find.text('the seller\'s login screen'), findsNothing,
-          reason: 'the shell is a route of its own, in front of the login screen');
+          reason:
+              'the shell is a route of its own, in front of the login screen');
     });
 
-    testWidgets('leaving the shell with the back button returns to the login screen and lets the controller go',
+    testWidgets(
+        'leaving the shell with the back button returns to the login screen and lets the controller go',
         (WidgetTester tester) async {
       await pumpLoginWith(tester, enabled: true);
       await tester.tap(find.text('Platform admin sign-in'));
@@ -112,7 +125,8 @@ void main() {
       expect(find.byType(PlatformAdminSignInScreen), findsNothing);
     });
 
-    testWidgets('opening the shell twice makes two controllers, so nothing of the first opening is shown in the second',
+    testWidgets(
+        'opening the shell twice makes two controllers, so nothing of the first opening is shown in the second',
         (WidgetTester tester) async {
       await pumpLoginWith(tester, enabled: true);
 
@@ -129,17 +143,22 @@ void main() {
 
   group('the build', () {
     test('has the flag the build was made with, and not one of its own', () {
-      expect(const PlatformAdminEntryButton().enabled, PlatformAdminConfig.enabled);
+      expect(const PlatformAdminEntryButton().enabled,
+          PlatformAdminConfig.enabled);
     });
   });
 
   group('the seller\'s login screen', () {
-    final String login = File('lib/features/auth/screens/login_screen.dart').readAsStringSync();
+    final String login =
+        File('lib/features/auth/screens/login_screen.dart').readAsStringSync();
 
-    test('shows the entry once, and only the entry: nothing else of the platform admin is in it', () {
+    test(
+        'shows the entry once, and only the entry: nothing else of the platform admin is in it',
+        () {
       final List<String> lines = login
           .split('\n')
-          .where((String line) => RegExp('platform_?admin', caseSensitive: false).hasMatch(line))
+          .where((String line) =>
+              RegExp('platform_?admin', caseSensitive: false).hasMatch(line))
           .toList();
 
       expect(lines, hasLength(2), reason: lines.join('\n'));
@@ -147,7 +166,9 @@ void main() {
       expect(lines.last.trim(), 'const PlatformAdminEntryButton(),');
     });
 
-    test('is not given the flag, a controller or a session: whether the entry shows is the entry\'s own business', () {
+    test(
+        'is not given the flag, a controller or a session: whether the entry shows is the entry\'s own business',
+        () {
       expect(login, isNot(contains('PlatformAdminConfig')));
       expect(login, isNot(contains('PlatformAdminController')));
       expect(login, isNot(contains('GetIt')));

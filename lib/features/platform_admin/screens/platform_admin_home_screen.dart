@@ -156,7 +156,8 @@ enum _Tab {
     PlatformAdminLevel.dailyOperations,
   );
 
-  const _Tab(this.icon, this.capability, [this.level = PlatformAdminLevel.monitor]);
+  const _Tab(this.icon, this.capability,
+      [this.level = PlatformAdminLevel.monitor]);
 
   /// The tab that shows where an alert leads. A market is shown by its card, which is on the overview.
   static _Tab ofPlace(PlatformAlertPlace place) => switch (place) {
@@ -197,19 +198,29 @@ enum _Tab {
         _Tab.health => getTranslated('platform_admin_health', context)!,
         _Tab.sessions => getTranslated('sessions', context)!,
         _Tab.auditLog => getTranslated('platform_admin_audit_log', context)!,
-        _Tab.supportIssues => getTranslated('platform_admin_support_issues', context)!,
-        _Tab.stockReviews => getTranslated('platform_admin_stock_reviews', context)!,
-        _Tab.marketNotes => getTranslated('platform_admin_market_notes', context)!,
-        _Tab.marketSettings => getTranslated('platform_admin_market_settings', context)!,
-        _Tab.sellerTaskApprovals => getTranslated('platform_admin_seller_task_approvals', context)!,
-        _Tab.readiness => getTranslated('platform_admin_market_readiness', context)!,
-        _Tab.ownProducts => getTranslated('platform_admin_own_products', context)!,
+        _Tab.supportIssues =>
+          getTranslated('platform_admin_support_issues', context)!,
+        _Tab.stockReviews =>
+          getTranslated('platform_admin_stock_reviews', context)!,
+        _Tab.marketNotes =>
+          getTranslated('platform_admin_market_notes', context)!,
+        _Tab.marketSettings =>
+          getTranslated('platform_admin_market_settings', context)!,
+        _Tab.sellerTaskApprovals =>
+          getTranslated('platform_admin_seller_task_approvals', context)!,
+        _Tab.readiness =>
+          getTranslated('platform_admin_market_readiness', context)!,
+        _Tab.ownProducts =>
+          getTranslated('platform_admin_own_products', context)!,
         _Tab.banners => getTranslated('platform_admin_banners', context)!,
         _Tab.offers => getTranslated('platform_admin_offers', context)!,
         _Tab.coupons => getTranslated('platform_admin_coupons', context)!,
-        _Tab.productSets => getTranslated('platform_admin_product_sets', context)!,
-        _Tab.couponDrafts => getTranslated('platform_admin_coupon_drafts', context)!,
-        _Tab.campaignDrafts => getTranslated('platform_admin_campaign_drafts', context)!,
+        _Tab.productSets =>
+          getTranslated('platform_admin_product_sets', context)!,
+        _Tab.couponDrafts =>
+          getTranslated('platform_admin_coupon_drafts', context)!,
+        _Tab.campaignDrafts =>
+          getTranslated('platform_admin_campaign_drafts', context)!,
         _Tab.themes => getTranslated('platform_admin_themes', context)!,
       };
 }
@@ -254,7 +265,8 @@ enum _Family {
         trade => getTranslated('platform_admin_family_trade', context)!,
         watch => getTranslated('platform_admin_family_watch', context)!,
         daily => getTranslated('platform_admin_family_daily', context)!,
-        shopFront => getTranslated('platform_admin_family_shop_front', context)!,
+        shopFront =>
+          getTranslated('platform_admin_family_shop_front', context)!,
         access => getTranslated('platform_admin_family_access', context)!,
       };
 }
@@ -283,10 +295,12 @@ class PlatformAdminHomeScreen extends StatefulWidget {
   const PlatformAdminHomeScreen({super.key, this.atAlerts = false});
 
   @override
-  State<PlatformAdminHomeScreen> createState() => _PlatformAdminHomeScreenState();
+  State<PlatformAdminHomeScreen> createState() =>
+      _PlatformAdminHomeScreenState();
 }
 
-class _PlatformAdminHomeScreenState extends State<PlatformAdminHomeScreen> with WidgetsBindingObserver {
+class _PlatformAdminHomeScreenState extends State<PlatformAdminHomeScreen>
+    with WidgetsBindingObserver {
   late final PlatformAdminController _controller;
   PlatformAdminParts? _parts;
 
@@ -305,7 +319,8 @@ class _PlatformAdminHomeScreenState extends State<PlatformAdminHomeScreen> with 
   /// The tabs the grant includes, in their order.
   List<_Tab> get _tabs => <_Tab>[
         for (final _Tab tab in _Tab.values)
-          if (_controller.can(tab.capability) && _controller.isAtLeast(tab.level))
+          if (_controller.can(tab.capability) &&
+              _controller.isAtLeast(tab.level))
             if (!tab.isOfTheParts || _parts != null) tab,
       ];
 
@@ -313,13 +328,16 @@ class _PlatformAdminHomeScreenState extends State<PlatformAdminHomeScreen> with 
   void initState() {
     super.initState();
     _controller = Provider.of<PlatformAdminController>(context, listen: false);
-    if (_controller.partServices case final PlatformAdminPartServices services) {
+    if (_controller.partServices
+        case final PlatformAdminPartServices services) {
       _parts = PlatformAdminParts(session: _controller, services: services);
     }
     WidgetsBinding.instance.addObserver(this);
     _seenAccessEpoch = _controller.accessEpoch;
     final List<_Tab> tabs = _tabs;
-    _current = widget.atAlerts && tabs.contains(_Tab.alerts) ? _Tab.alerts : tabs.firstOrNull;
+    _current = widget.atAlerts && tabs.contains(_Tab.alerts)
+        ? _Tab.alerts
+        : tabs.firstOrNull;
     if (_current != null) _opened.add(_current!);
     _controller.addListener(_onControllerChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadCurrent());
@@ -336,7 +354,8 @@ class _PlatformAdminHomeScreenState extends State<PlatformAdminHomeScreen> with 
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) {
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
       _controller.onAppBackgrounded();
     } else if (state == AppLifecycleState.resumed) {
       _resumed();
@@ -493,33 +512,45 @@ class _PlatformAdminHomeScreenState extends State<PlatformAdminHomeScreen> with 
   /// counted where the server has a name for that.
   Map<PlatformWork, VoidCallback> get _doors {
     final String market = _controller.market;
-    final Map<PlatformWork, (_Tab, VoidCallback)> ways = <PlatformWork, (_Tab, VoidCallback)>{
+    final Map<PlatformWork, (_Tab, VoidCallback)> ways =
+        <PlatformWork, (_Tab, VoidCallback)>{
       PlatformWork.alerts: (_Tab.alerts, () => _openAlertsOf(market)),
-      PlatformWork.criticalAlerts: (_Tab.alerts, () => _openAlertsOf(market, severity: PlatformSeverity.critical)),
-      PlatformWork.warnings: (_Tab.alerts, () => _openAlertsOf(market, severity: PlatformSeverity.warning)),
+      PlatformWork.criticalAlerts: (
+        _Tab.alerts,
+        () => _openAlertsOf(market, severity: PlatformSeverity.critical)
+      ),
+      PlatformWork.warnings: (
+        _Tab.alerts,
+        () => _openAlertsOf(market, severity: PlatformSeverity.warning)
+      ),
       PlatformWork.fulfilment: (_Tab.orders, () => _open(_Tab.orders)),
       PlatformWork.refunds: (
         _Tab.returns,
         () => _follow(PlatformDeepLink.ofCounted(
-            place: PlatformAlertPlace.returns, market: market, condition: 'awaiting_approval'))
+            place: PlatformAlertPlace.returns,
+            market: market,
+            condition: 'awaiting_approval'))
       ),
       PlatformWork.soldOut: (
         _Tab.products,
         () => _follow(PlatformDeepLink.ofCounted(
-            place: PlatformAlertPlace.products, market: market, condition: 'zero_stock'))
+            place: PlatformAlertPlace.products,
+            market: market,
+            condition: 'zero_stock'))
       ),
     };
     final List<_Tab> tabs = _tabs;
 
     return <PlatformWork, VoidCallback>{
-      for (final MapEntry<PlatformWork, (_Tab, VoidCallback)> way in ways.entries)
+      for (final MapEntry<PlatformWork, (_Tab, VoidCallback)> way
+          in ways.entries)
         if (tabs.contains(way.value.$1)) way.key: way.value.$2,
     };
   }
 
   Widget _screenOf(_Tab tab) => switch (tab) {
-        _Tab.overview =>
-          PlatformAdminOverviewScreen(onOpenAlerts: _openAlertsOf, trends: _parts?.trends, doors: _doors),
+        _Tab.overview => PlatformAdminOverviewScreen(
+            onOpenAlerts: _openAlertsOf, trends: _parts?.trends, doors: _doors),
         _Tab.orders => const PlatformAdminOrdersScreen(),
         _Tab.returns => const PlatformAdminReturnsScreen(),
         _Tab.products => const PlatformAdminProductsScreen(),
@@ -536,33 +567,48 @@ class _PlatformAdminHomeScreenState extends State<PlatformAdminHomeScreen> with 
         _Tab.stockReviews => const PlatformAdminStockReviewsScreen(),
         _Tab.marketNotes => const PlatformAdminMarketNotesScreen(),
         _Tab.marketSettings => const PlatformAdminMarketSettingsScreen(),
-        _Tab.sellerTaskApprovals => const PlatformAdminSellerTaskApprovalsScreen(),
+        _Tab.sellerTaskApprovals =>
+          const PlatformAdminSellerTaskApprovalsScreen(),
         _Tab.readiness => PlatformAdminReadinessScreen(part: _parts!.readiness),
         _Tab.ownProducts => PlatformAdminOwnProductsScreen(
-            key: ValueKey<String>('ownProducts $_restarts'), part: _parts!.ownProducts, figures: _parts!.figures),
-        _Tab.offers =>
-          PlatformAdminOffersScreen(key: ValueKey<String>('offers $_restarts'), part: _parts!.offers),
-        _Tab.coupons =>
-          PlatformAdminCouponsScreen(key: ValueKey<String>('coupons $_restarts'), part: _parts!.coupons),
-        _Tab.productSets =>
-          PlatformAdminProductSetsScreen(key: ValueKey<String>('productSets $_restarts'), part: _parts!.productSets),
-        _Tab.banners => PlatformAdminBannersScreen(key: ValueKey<String>('banners $_restarts'), part: _parts!.banners),
-        _Tab.couponDrafts =>
-          PlatformAdminCouponDraftsScreen(key: ValueKey<String>('couponDrafts $_restarts'), part: _parts!.couponDrafts),
-        _Tab.campaignDrafts =>
-          PlatformAdminCampaignDraftsScreen(key: ValueKey<String>('campaignDrafts $_restarts'), part: _parts!.campaignDrafts),
-        _Tab.themes => PlatformAdminThemesScreen(key: ValueKey<String>('themes $_restarts'), part: _parts!.themes),
+            key: ValueKey<String>('ownProducts $_restarts'),
+            part: _parts!.ownProducts,
+            figures: _parts!.figures),
+        _Tab.offers => PlatformAdminOffersScreen(
+            key: ValueKey<String>('offers $_restarts'), part: _parts!.offers),
+        _Tab.coupons => PlatformAdminCouponsScreen(
+            key: ValueKey<String>('coupons $_restarts'), part: _parts!.coupons),
+        _Tab.productSets => PlatformAdminProductSetsScreen(
+            key: ValueKey<String>('productSets $_restarts'),
+            part: _parts!.productSets),
+        _Tab.banners => PlatformAdminBannersScreen(
+            key: ValueKey<String>('banners $_restarts'), part: _parts!.banners),
+        _Tab.couponDrafts => PlatformAdminCouponDraftsScreen(
+            key: ValueKey<String>('couponDrafts $_restarts'),
+            part: _parts!.couponDrafts),
+        _Tab.campaignDrafts => PlatformAdminCampaignDraftsScreen(
+            key: ValueKey<String>('campaignDrafts $_restarts'),
+            part: _parts!.campaignDrafts),
+        _Tab.themes => PlatformAdminThemesScreen(
+            key: ValueKey<String>('themes $_restarts'), part: _parts!.themes),
       };
 
   static const int _mostInTheBar = 5;
 
   /// What stands in the bar when the grant holds more parts than it has places for.
-  static const List<_Tab> _daily = <_Tab>[_Tab.overview, _Tab.orders, _Tab.alerts, _Tab.sellers];
+  static const List<_Tab> _daily = <_Tab>[
+    _Tab.overview,
+    _Tab.orders,
+    _Tab.alerts,
+    _Tab.sellers
+  ];
 
   List<_Tab> _inTheBar(List<_Tab> tabs) {
     if (tabs.length <= _mostInTheBar) return tabs;
 
-    return <_Tab>{..._daily.where(tabs.contains), ...tabs}.take(_mostInTheBar - 1).toList();
+    return <_Tab>{..._daily.where(tabs.contains), ...tabs}
+        .take(_mostInTheBar - 1)
+        .toList();
   }
 
   /// How much waits in a part, where the overview has counted it. Of several markets only their alerts are counted together.
@@ -643,7 +689,8 @@ class _PlatformAdminHomeScreenState extends State<PlatformAdminHomeScreen> with 
 
   @override
   Widget build(BuildContext context) {
-    final PlatformAdminController controller = context.watch<PlatformAdminController>();
+    final PlatformAdminController controller =
+        context.watch<PlatformAdminController>();
     final List<_Tab> tabs = _tabs;
     final _Tab? current = tabs.contains(_current) ? _current : tabs.firstOrNull;
     final DateTime? grantEnd = controller.profile?.grantExpiresAt;
@@ -665,10 +712,12 @@ class _PlatformAdminHomeScreenState extends State<PlatformAdminHomeScreen> with 
         child: Scaffold(
           appBar: _bar(tabs, current),
           body: LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints constraints) => Column(children: [
+            builder: (BuildContext context, BoxConstraints constraints) =>
+                Column(children: [
               // What is said above the screens may take no more than two fifths of the room, and scrolls when it would: a large text must not push the screen off the phone.
               ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.4),
+                constraints:
+                    BoxConstraints(maxHeight: constraints.maxHeight * 0.4),
                 child: SingleChildScrollView(
                   child: Column(children: [
                     if (grantEnd != null) _AccessEnds(end: grantEnd),
@@ -676,7 +725,8 @@ class _PlatformAdminHomeScreenState extends State<PlatformAdminHomeScreen> with 
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                         child: PlatformAdminNote(
-                          text: PlatformAdminTexts.recoveryCodesLow(context, recoveryCodesLeft),
+                          text: PlatformAdminTexts.recoveryCodesLow(
+                              context, recoveryCodesLeft),
                           icon: Icons.key_outlined,
                           onDismiss: controller.dismissRecoveryWarning,
                         ),
@@ -690,7 +740,10 @@ class _PlatformAdminHomeScreenState extends State<PlatformAdminHomeScreen> with 
                     : AuraPagesWidget(
                         shown: tabs.indexOf(current),
                         pages: [
-                          for (final _Tab tab in tabs) _opened.contains(tab) ? _screenOf(tab) : const SizedBox.shrink()
+                          for (final _Tab tab in tabs)
+                            _opened.contains(tab)
+                                ? _screenOf(tab)
+                                : const SizedBox.shrink()
                         ],
                       ),
               ),
@@ -700,15 +753,23 @@ class _PlatformAdminHomeScreenState extends State<PlatformAdminHomeScreen> with 
           bottomNavigationBar: tabs.length < 2
               ? null
               : AuraNavBarWidget(
-                  currentIndex: isElsewhere ? bar.length : bar.indexOf(current!),
-                  onTap: (int index) => index < bar.length ? _open(bar[index]) : _chooseAPart(tabs),
+                  currentIndex:
+                      isElsewhere ? bar.length : bar.indexOf(current!),
+                  onTap: (int index) => index < bar.length
+                      ? _open(bar[index])
+                      : _chooseAPart(tabs),
                   places: <AuraNavPlace>[
                     for (final _Tab tab in bar)
                       AuraNavPlace(
                           icon: tab.icon,
                           label: tab.title(context),
-                          count: tab == _Tab.alerts ? controller.overview?.alertsWaiting : null),
-                    if (hasMore) AuraNavPlace(icon: Icons.apps_rounded, label: getTranslated('more', context)!),
+                          count: tab == _Tab.alerts
+                              ? controller.overview?.alertsWaiting
+                              : null),
+                    if (hasMore)
+                      AuraNavPlace(
+                          icon: Icons.apps_rounded,
+                          label: getTranslated('more', context)!),
                   ],
                 ),
         ),

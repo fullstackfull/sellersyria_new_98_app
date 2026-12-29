@@ -18,39 +18,67 @@ import 'package:syriacosmeticsmanger/utill/app_constants.dart';
 /// nowhere and nobody is told -- so the name is pinned here in full rather than built from the same expression the code uses.
 void main() {
   group('the topics of a market', () {
-    test('with storefronts off the list is the one the app has always subscribed to', () {
+    test(
+        'with storefronts off the list is the one the app has always subscribed to',
+        () {
       expect(
-        SellerPushTopics.forMarket(MarketScope.kuwait, storefrontsEnabled: false),
+        SellerPushTopics.forMarket(MarketScope.kuwait,
+            storefrontsEnabled: false),
         <String>[AppConstants.topic, AppConstants.maintenanceModeTopic],
       );
-      expect(SellerPushTopics.maintenanceOf(MarketScope.kuwait, storefrontsEnabled: false), isNull);
+      expect(
+          SellerPushTopics.maintenanceOf(MarketScope.kuwait,
+              storefrontsEnabled: false),
+          isNull);
     });
 
-    test('a market adds its own maintenance topic and keeps the platform-wide ones', () {
+    test(
+        'a market adds its own maintenance topic and keeps the platform-wide ones',
+        () {
       expect(
-        SellerPushTopics.forMarket(MarketScope.kuwait, storefrontsEnabled: true),
-        <String>['six_valley_seller', 'maintenance_mode_start_vendor', 'maintenance_mode_start_vendor_KW'],
-        reason: 'the platform-wide topics still carry what is true of the whole platform',
+        SellerPushTopics.forMarket(MarketScope.kuwait,
+            storefrontsEnabled: true),
+        <String>[
+          'six_valley_seller',
+          'maintenance_mode_start_vendor',
+          'maintenance_mode_start_vendor_KW'
+        ],
+        reason:
+            'the platform-wide topics still carry what is true of the whole platform',
       );
     });
 
-    test('the market topic is the platform topic with the market code appended', () {
-      expect(SellerPushTopics.maintenanceOf(MarketScope.kuwait, storefrontsEnabled: true), 'maintenance_mode_start_vendor_KW');
-      expect(SellerPushTopics.maintenanceOf(MarketScope.bahrain, storefrontsEnabled: true), 'maintenance_mode_start_vendor_BH');
+    test('the market topic is the platform topic with the market code appended',
+        () {
+      expect(
+          SellerPushTopics.maintenanceOf(MarketScope.kuwait,
+              storefrontsEnabled: true),
+          'maintenance_mode_start_vendor_KW');
+      expect(
+          SellerPushTopics.maintenanceOf(MarketScope.bahrain,
+              storefrontsEnabled: true),
+          'maintenance_mode_start_vendor_BH');
     });
 
     test('All Markets names no market, so it adds nothing', () {
-      expect(SellerPushTopics.maintenanceOf(MarketScope.allMarkets, storefrontsEnabled: true), isNull);
       expect(
-        SellerPushTopics.forMarket(MarketScope.allMarkets, storefrontsEnabled: true),
+          SellerPushTopics.maintenanceOf(MarketScope.allMarkets,
+              storefrontsEnabled: true),
+          isNull);
+      expect(
+        SellerPushTopics.forMarket(MarketScope.allMarkets,
+            storefrontsEnabled: true),
         <String>[AppConstants.topic, AppConstants.maintenanceModeTopic],
       );
-      expect(SellerPushTopics.maintenanceOf(null, storefrontsEnabled: true), isNull);
+      expect(SellerPushTopics.maintenanceOf(null, storefrontsEnabled: true),
+          isNull);
     });
   });
 
   group('changing market', () {
-    test('leaves the old market and takes up the new one, and touches nothing else', () {
+    test(
+        'leaves the old market and takes up the new one, and touches nothing else',
+        () {
       final TopicChange change = SellerPushTopics.switching(
         from: MarketScope.saudiArabia,
         to: MarketScope.kuwait,
@@ -69,38 +97,52 @@ void main() {
 
     test('a change to the same market changes nothing', () {
       expect(
-        SellerPushTopics.switching(from: MarketScope.kuwait, to: MarketScope.kuwait, storefrontsEnabled: true).isEmpty,
+        SellerPushTopics.switching(
+                from: MarketScope.kuwait,
+                to: MarketScope.kuwait,
+                storefrontsEnabled: true)
+            .isEmpty,
         isTrue,
       );
     });
 
     test('with storefronts off a change of market changes no subscription', () {
       expect(
-        SellerPushTopics.switching(from: MarketScope.saudiArabia, to: MarketScope.kuwait, storefrontsEnabled: false).isEmpty,
+        SellerPushTopics.switching(
+                from: MarketScope.saudiArabia,
+                to: MarketScope.kuwait,
+                storefrontsEnabled: false)
+            .isEmpty,
         isTrue,
       );
     });
 
-    test('a move from or to All Markets only takes up or leaves the one market', () {
+    test('a move from or to All Markets only takes up or leaves the one market',
+        () {
       final TopicChange intoAMarket = SellerPushTopics.switching(
         from: MarketScope.allMarkets,
         to: MarketScope.kuwait,
         storefrontsEnabled: true,
       );
-      expect(intoAMarket.unsubscribe, isEmpty, reason: 'there was no market topic to leave');
-      expect(intoAMarket.subscribe, <String>['maintenance_mode_start_vendor_KW']);
+      expect(intoAMarket.unsubscribe, isEmpty,
+          reason: 'there was no market topic to leave');
+      expect(
+          intoAMarket.subscribe, <String>['maintenance_mode_start_vendor_KW']);
 
       final TopicChange outOfAMarket = SellerPushTopics.switching(
         from: MarketScope.kuwait,
         to: MarketScope.allMarkets,
         storefrontsEnabled: true,
       );
-      expect(outOfAMarket.unsubscribe, <String>['maintenance_mode_start_vendor_KW']);
+      expect(outOfAMarket.unsubscribe,
+          <String>['maintenance_mode_start_vendor_KW']);
       expect(outOfAMarket.subscribe, isEmpty);
     });
 
-    test('a first sign-in with no previous market takes up the new market only', () {
-      final TopicChange change = SellerPushTopics.switching(from: null, to: MarketScope.bahrain, storefrontsEnabled: true);
+    test('a first sign-in with no previous market takes up the new market only',
+        () {
+      final TopicChange change = SellerPushTopics.switching(
+          from: null, to: MarketScope.bahrain, storefrontsEnabled: true);
 
       expect(change.unsubscribe, isEmpty);
       expect(change.subscribe, <String>['maintenance_mode_start_vendor_BH']);
@@ -122,7 +164,8 @@ void main() {
   group('every topic this app subscribes or unsubscribes', () {
     test('is asked for from exactly the one file that does it', () {
       final Map<String, String> sources = <String, String>{
-        for (final FileSystemEntity entity in Directory('lib').listSync(recursive: true))
+        for (final FileSystemEntity entity
+            in Directory('lib').listSync(recursive: true))
           if (entity is File && entity.path.endsWith('.dart'))
             entity.path: entity
                 .readAsStringSync()
@@ -130,7 +173,8 @@ void main() {
                 .where((String line) => !line.trimLeft().startsWith('//'))
                 .join('\n'),
       };
-      final RegExp call = RegExp(r'(?:un)?subscribeToTopic|unsubscribeFromTopic');
+      final RegExp call =
+          RegExp(r'(?:un)?subscribeToTopic|unsubscribeFromTopic');
 
       expect(
         <String>[
@@ -144,14 +188,20 @@ void main() {
       );
     });
 
-    test('is the list SellerPushTopics answers, and no name written out beside it', () {
-      final String repository = File('lib/features/auth/domain/repositories/auth_repository.dart').readAsStringSync();
+    test(
+        'is the list SellerPushTopics answers, and no name written out beside it',
+        () {
+      final String repository =
+          File('lib/features/auth/domain/repositories/auth_repository.dart')
+              .readAsStringSync();
 
       expect(repository, contains('SellerPushTopics.forMarket'));
       expect(
-        RegExp(r'''(?:un)?subscribe(?:To|From)Topic\(\s*['"]''').hasMatch(repository),
+        RegExp(r'''(?:un)?subscribe(?:To|From)Topic\(\s*['"]''')
+            .hasMatch(repository),
         isFalse,
-        reason: 'a topic name written as a string at the call site is one this app can rename without SellerPushTopics or its tests noticing',
+        reason:
+            'a topic name written as a string at the call site is one this app can rename without SellerPushTopics or its tests noticing',
       );
     });
   });

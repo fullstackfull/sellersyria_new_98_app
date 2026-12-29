@@ -262,8 +262,7 @@ class _Left extends StatelessWidget {
   Widget build(BuildContext context) {
     final AuraPalette palette = AuraPalette.of(context);
     final int left = product.currentStock ?? 0;
-    final Color ink =
-        switch (AuraVesselWidget.stateOf(left, _fewOf(context))) {
+    final Color ink = switch (AuraVesselWidget.stateOf(left, _fewOf(context))) {
       AuraLevel.plenty => palette.text,
       AuraLevel.low || AuraLevel.gone => palette.warning,
     };

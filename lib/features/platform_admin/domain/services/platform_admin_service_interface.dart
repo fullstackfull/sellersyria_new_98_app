@@ -56,31 +56,40 @@ abstract class PlatformAdminServiceInterface {
 
   /// [windowDays] is how many days, ending today, to count; with none the server
   /// counts its own default window.
-  Future<PlatformAdminResult<PlatformOverviewModel>> overview({required String market, int? windowDays});
+  Future<PlatformAdminResult<PlatformOverviewModel>> overview(
+      {required String market, int? windowDays});
 
   /// Operational health per market. [windowDays] is how many days back to look;
   /// with none, the server chooses its own window.
-  Future<PlatformAdminResult<PlatformHealthModel>> health({required String market, int? windowDays});
+  Future<PlatformAdminResult<PlatformHealthModel>> health(
+      {required String market, int? windowDays});
 
-  Future<PlatformAdminResult<PlatformReportState>> reports({required String market, int? windowDays});
+  Future<PlatformAdminResult<PlatformReportState>> reports(
+      {required String market, int? windowDays});
 
-  Future<PlatformAdminResult<PlatformAlertPage>> alerts({required String market, required int page, String? severity});
+  Future<PlatformAdminResult<PlatformAlertPage>> alerts(
+      {required String market, required int page, String? severity});
 
   /// The things behind one alert, as far as this grant may open them: which one it is about, or that there are
   /// several. The market is the alert's own and is not sent.
-  Future<PlatformAdminResult<PlatformAlertEntities>> alertEntities({required String alertId});
+  Future<PlatformAdminResult<PlatformAlertEntities>> alertEntities(
+      {required String alertId});
 
   /// Records that this operator has SEEN one alert. It silences nothing (L2-3).
-  Future<PlatformAdminResult<PlatformAlertAcknowledged>> acknowledgeAlert({required String alertId, String? note});
+  Future<PlatformAdminResult<PlatformAlertAcknowledged>> acknowledgeAlert(
+      {required String alertId, String? note});
 
   /// ONE market's operational log, newest first (L2-4).
-  Future<PlatformAdminResult<PlatformMarketNotePage>> marketNotes({required String market, required int page});
+  Future<PlatformAdminResult<PlatformMarketNotePage>> marketNotes(
+      {required String market, required int page});
 
   /// Writes one note on one market's log. It changes nothing anybody acts on.
-  Future<PlatformAdminResult<PlatformMarketNoteModel>> writeMarketNote({required String market, required String note});
+  Future<PlatformAdminResult<PlatformMarketNoteModel>> writeMarketNote(
+      {required String market, required String note});
 
   /// ONE market's operational settings, with the scope the server declares (L2-5).
-  Future<PlatformAdminResult<PlatformMarketSettingsPage>> marketSettings({required String market});
+  Future<PlatformAdminResult<PlatformMarketSettingsPage>> marketSettings(
+      {required String market});
 
   /// Changes one operational setting of one market. A null [value] CLEARS it.
   Future<PlatformAdminResult<PlatformMarketSettingChanged>> writeMarketSetting({
@@ -90,7 +99,8 @@ abstract class PlatformAdminServiceInterface {
   });
 
   /// ONE market's decisions about its shops' delegated tasks, newest first (L2-6).
-  Future<PlatformAdminResult<PlatformSellerTaskApprovalPage>> sellerTaskApprovals({
+  Future<PlatformAdminResult<PlatformSellerTaskApprovalPage>>
+      sellerTaskApprovals({
     required String market,
     required int page,
   });
@@ -154,11 +164,13 @@ abstract class PlatformAdminServiceInterface {
 
   /// Whether ONE market can get a parcel to a customer, and what its products
   /// would ship with. No page: this answer is a state, not a list.
-  Future<PlatformAdminResult<PlatformLogisticsState>> logistics({required String market});
+  Future<PlatformAdminResult<PlatformLogisticsState>> logistics(
+      {required String market});
 
   /// What ONE market is configured to be: its settings, campaigns, policies,
   /// theme, support and integrations. No page: this answer is a state too.
-  Future<PlatformAdminResult<PlatformConfigurationState>> configuration({required String market});
+  Future<PlatformAdminResult<PlatformConfigurationState>> configuration(
+      {required String market});
 
   Future<PlatformAdminResult<List<PlatformSessionModel>>> sessions();
 
@@ -185,7 +197,8 @@ abstract class PlatformAdminServiceInterface {
   Future<PlatformAdminResult<PlatformAuditPage>> auditLogs({required int page});
 
   /// ONE market's support issues, newest first, a page at a time (GCC-20 level 2).
-  Future<PlatformAdminResult<PlatformSupportIssuePage>> supportIssues({required String market, required int page});
+  Future<PlatformAdminResult<PlatformSupportIssuePage>> supportIssues(
+      {required String market, required int page});
 
   /// Assigns one support issue to one employee (GCC-20 level 2). The market is
   /// the issue's own and is not sent.
@@ -195,11 +208,13 @@ abstract class PlatformAdminServiceInterface {
   });
 
   /// ONE market's stock reviews, a page at a time (GCC-20 level 2, L2-2).
-  Future<PlatformAdminResult<PlatformStockReviewPage>> stockReviews({required String market, required int page});
+  Future<PlatformAdminResult<PlatformStockReviewPage>> stockReviews(
+      {required String market, required int page});
 
   /// Asks the seller of one product to review its stock. The market is the
   /// product's own and is not sent.
-  Future<PlatformAdminResult<PlatformStockReviewAsked>> askStockReview({required int productId, String? note});
+  Future<PlatformAdminResult<PlatformStockReviewAsked>> askStockReview(
+      {required int productId, String? note});
 
   /// ONE market's orders of a window of [windowDays] ending today, as the file
   /// the server streams. Both ends of the window are worked out here, from one

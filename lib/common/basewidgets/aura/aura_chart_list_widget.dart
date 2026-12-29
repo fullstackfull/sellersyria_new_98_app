@@ -46,8 +46,7 @@ class AuraChartListWidget extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(line.name,
-                          style:
-                              AuraType.label.copyWith(color: palette.text)),
+                          style: AuraType.label.copyWith(color: palette.text)),
                       if (line.note != null)
                         Text(line.note!,
                             style: AuraType.note

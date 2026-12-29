@@ -24,7 +24,8 @@ class PlatformAdminEntryButton extends StatelessWidget {
     this.createController = _controllerFromLocator,
   });
 
-  static PlatformAdminController _controllerFromLocator() => GetIt.instance<PlatformAdminController>();
+  static PlatformAdminController _controllerFromLocator() =>
+      GetIt.instance<PlatformAdminController>();
 
   @override
   Widget build(BuildContext context) {

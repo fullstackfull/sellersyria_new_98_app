@@ -52,8 +52,7 @@ class _AuraAnswerWidgetState extends State<AuraAnswerWidget> {
       if (strip == null)
         const AuraSceneWidget(AuraScene.ringsApart, size: 140)
       else
-        AuraSceneLight(
-            size: 160, child: AuraStripWidget(strip, height: 104)),
+        AuraSceneLight(size: 160, child: AuraStripWidget(strip, height: 104)),
       const SizedBox(height: 8),
       Semantics(
         liveRegion: true,
@@ -71,9 +70,8 @@ class _AuraAnswerWidgetState extends State<AuraAnswerWidget> {
               padding: const EdgeInsets.only(top: 6),
               child: Text(widget.note!,
                   textAlign: TextAlign.center,
-                  style:
-                      AuraType.words(14, FontWeight.w500, palette.secondText)
-                          .copyWith(height: 1.55)),
+                  style: AuraType.words(14, FontWeight.w500, palette.secondText)
+                      .copyWith(height: 1.55)),
             ),
         ]),
       ),

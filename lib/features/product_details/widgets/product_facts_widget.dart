@@ -45,8 +45,7 @@ class ProductPriceReceiptWidget extends StatelessWidget {
     return AuraReceiptWidget(
       margin: const EdgeInsets.fromLTRB(16, 22, 16, 0),
       head: Text(getTranslated('price_information', context)!,
-          style:
-              AuraType.title.copyWith(color: AuraPalette.of(context).text)),
+          style: AuraType.title.copyWith(color: AuraPalette.of(context).text)),
       lines: <Widget>[
         AuraFactWidget(
             name: getTranslated('unit_price', context)!,
@@ -91,8 +90,7 @@ class ProductFactsWidget extends StatelessWidget {
       title: getTranslated('general_information', context)!,
       child: Column(children: <Widget>[
         if (brand?.isNotEmpty ?? false)
-          AuraFactWidget(
-              name: getTranslated('brand', context)!, value: brand!),
+          AuraFactWidget(name: getTranslated('brand', context)!, value: brand!),
         if (category?.isNotEmpty ?? false)
           AuraFactWidget(
               name: getTranslated('category', context)!, value: category!),
@@ -173,8 +171,7 @@ class ProductInASearchWidget extends StatelessWidget {
                     AuraNameText(
                         look.metaTitle ??
                             getTranslated('meta_title_not_found', context)!,
-                        style:
-                            AuraType.title.copyWith(color: palette.primary)),
+                        style: AuraType.title.copyWith(color: palette.primary)),
                     const SizedBox(height: 5),
                     AuraNameText(
                         look.metaDescription ??

@@ -65,7 +65,8 @@ class PlatformAuditTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Expanded(
-                    child: Text(PlatformAdminTexts.auditAction(context, line.action),
+                    child: Text(
+                        PlatformAdminTexts.auditAction(context, line.action),
                         style: AuraType.words(
                                 15,
                                 _isALook && !_isRefused
@@ -105,8 +106,8 @@ class PlatformAuditTile extends StatelessWidget {
                   style: about),
             if (line.ip != null || line.userAgent != null)
               Wrap(spacing: 12, children: <Widget>[
-                for (final String from in <String?>[line.ip, line.userAgent]
-                    .nonNulls)
+                for (final String from
+                    in <String?>[line.ip, line.userAgent].nonNulls)
                   Text(from,
                       textDirection: TextDirection.ltr,
                       style: AuraType.axis

@@ -28,12 +28,14 @@ const Map<String, String> _arabic = <String, String>{
 };
 
 Map<String, dynamic> _language(String code) =>
-    jsonDecode(File('assets/language/$code.json').readAsStringSync()) as Map<String, dynamic>;
+    jsonDecode(File('assets/language/$code.json').readAsStringSync())
+        as Map<String, dynamic>;
 
 /// What the seller reads when choosing a market: the six countries by their standard names, and the words around them, in both
 /// languages of the app.
 void main() {
-  test('the language files give the words of the market selector in English', () {
+  test('the language files give the words of the market selector in English',
+      () {
     final Map<String, dynamic> words = _language('en');
 
     for (final MapEntry<String, String> entry in _english.entries) {
@@ -41,7 +43,9 @@ void main() {
     }
   });
 
-  test('the language files give the words of the market selector in Arabic, with the standard names of the six countries', () {
+  test(
+      'the language files give the words of the market selector in Arabic, with the standard names of the six countries',
+      () {
     final Map<String, dynamic> words = _language('ar');
 
     for (final MapEntry<String, String> entry in _arabic.entries) {

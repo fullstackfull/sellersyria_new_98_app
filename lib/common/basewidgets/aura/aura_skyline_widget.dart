@@ -72,11 +72,8 @@ class AuraSkylineWidget extends StatelessWidget {
   }
 }
 
-double _mostOf(List<AuraBar> bars, num? Function(AuraBar bar) of) =>
-    bars.fold(
-        0,
-        (double most, AuraBar bar) =>
-            math.max(most, of(bar)?.toDouble() ?? 0));
+double _mostOf(List<AuraBar> bars, num? Function(AuraBar bar) of) => bars.fold(
+    0, (double most, AuraBar bar) => math.max(most, of(bar)?.toDouble() ?? 0));
 
 /// Of what stands over the line, now and before.
 double _highestOf(List<AuraBar> bars) => math.max(

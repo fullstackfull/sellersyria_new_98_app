@@ -45,8 +45,7 @@ class AuraSwipeHintWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
         valueListenable: AuraSwipesLearnt._learnt,
-        builder: (BuildContext context, _, Widget? sentence) =>
-            AuraGrowWidget(
+        builder: (BuildContext context, _, Widget? sentence) => AuraGrowWidget(
           child: AuraSwipesLearnt.areBoth(list)
               ? const SizedBox(width: double.infinity)
               : sentence,
@@ -60,8 +59,7 @@ class AuraSwipeHintWidget extends StatelessWidget {
             Expanded(
               child: Text(words,
                   style: AuraType.note.copyWith(
-                      height: 1.45,
-                      color: AuraPalette.of(context).secondText)),
+                      height: 1.45, color: AuraPalette.of(context).secondText)),
             ),
           ]),
         ),

@@ -83,8 +83,7 @@ class _PriceStep extends StatelessWidget {
               child: change.isFirstPrice
                   // Not a change from nothing: the first price a product was ever given is a different fact.
                   ? Text(getTranslated('first_price', context)!,
-                      style:
-                          AuraType.label.copyWith(color: palette.secondText))
+                      style: AuraType.label.copyWith(color: palette.secondText))
                   : FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: AlignmentDirectional.centerStart,

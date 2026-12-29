@@ -54,8 +54,7 @@ class PlatformOffersEntryWidget extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(getTranslated('offers_of_the_platform', context) ?? '',
-                    style:
-                        AuraType.words(15.5, FontWeight.w700, palette.text)),
+                    style: AuraType.words(15.5, FontWeight.w700, palette.text)),
                 Text(
                     getTranslated(
                             waiting == 0

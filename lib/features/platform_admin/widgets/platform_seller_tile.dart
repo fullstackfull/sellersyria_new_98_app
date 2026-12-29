@@ -39,7 +39,8 @@ class PlatformSellerTile extends StatelessWidget {
                   style: AuraType.words(16, FontWeight.w800,
                           shopName == null ? palette.mutedText : palette.text)
                       .copyWith(height: 1.35)),
-              Text('${getTranslated('products', context)!}: ${seller.liveProducts}',
+              Text(
+                  '${getTranslated('products', context)!}: ${seller.liveProducts}',
                   style: AuraType.words(14, FontWeight.w700, palette.accent)
                       .copyWith(height: 1.6)),
               Text(
@@ -84,7 +85,8 @@ class _Front extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AuraPalette palette = AuraPalette.of(context);
-    final String letter = (name?.trim().characters.firstOrNull ?? '').toUpperCase();
+    final String letter =
+        (name?.trim().characters.firstOrNull ?? '').toUpperCase();
 
     return ExcludeSemantics(
       child: SizedBox(

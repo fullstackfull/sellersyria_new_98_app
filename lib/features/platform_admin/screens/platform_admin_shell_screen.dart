@@ -25,7 +25,8 @@ class PlatformAdminShellScreen extends StatefulWidget {
   const PlatformAdminShellScreen({super.key, this.atAlerts = false});
 
   @override
-  State<PlatformAdminShellScreen> createState() => _PlatformAdminShellScreenState();
+  State<PlatformAdminShellScreen> createState() =>
+      _PlatformAdminShellScreenState();
 }
 
 class _PlatformAdminShellScreenState extends State<PlatformAdminShellScreen> {
@@ -37,28 +38,40 @@ class _PlatformAdminShellScreenState extends State<PlatformAdminShellScreen> {
 
   /// Looks for the session of an earlier launch, unless whoever opened the shell has found it already.
   void _restoreSession() {
-    final PlatformAdminController controller = Provider.of<PlatformAdminController>(context, listen: false);
-    if (controller.stage != PlatformAdminStage.signedIn) controller.restoreSession();
+    final PlatformAdminController controller =
+        Provider.of<PlatformAdminController>(context, listen: false);
+    if (controller.stage != PlatformAdminStage.signedIn) {
+      controller.restoreSession();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Consumer<PlatformAdminController>(
-      builder: (BuildContext context, PlatformAdminController controller, _) => switch (controller.stage) {
+      builder: (BuildContext context, PlatformAdminController controller, _) =>
+          switch (controller.stage) {
         PlatformAdminStage.restoring => AuraGateWidget(
             plate: getTranslated('platform_admin_title', context),
             title: getTranslated('platform_admin_opening', context)!,
             onBack: () => Navigator.maybePop(context),
             child: const Padding(
-                padding: EdgeInsets.only(top: 12), child: PlatformAdminLoader()),
+                padding: EdgeInsets.only(top: 12),
+                child: PlatformAdminLoader()),
           ),
         PlatformAdminStage.restoreFailed => Scaffold(
-            appBar: CustomAppBarWidget(title: getTranslated('platform_admin_title', context)),
-            body: PlatformAdminFailureView(failure: controller.restoreFailure!, onRetry: controller.restoreSession),
+            appBar: CustomAppBarWidget(
+                title: getTranslated('platform_admin_title', context)),
+            body: PlatformAdminFailureView(
+                failure: controller.restoreFailure!,
+                onRetry: controller.restoreSession),
           ),
-        PlatformAdminStage.signedOut || PlatformAdminStage.signingIn => const PlatformAdminSignInScreen(),
-        PlatformAdminStage.secondFactor => const PlatformAdminSecondFactorScreen(),
-        PlatformAdminStage.signedIn => PlatformAdminHomeScreen(atAlerts: widget.atAlerts),
+        PlatformAdminStage.signedOut ||
+        PlatformAdminStage.signingIn =>
+          const PlatformAdminSignInScreen(),
+        PlatformAdminStage.secondFactor =>
+          const PlatformAdminSecondFactorScreen(),
+        PlatformAdminStage.signedIn =>
+          PlatformAdminHomeScreen(atAlerts: widget.atAlerts),
       },
     );
   }

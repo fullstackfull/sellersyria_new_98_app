@@ -70,7 +70,8 @@ class PlatformAdminSupportIssuesScreen extends StatelessWidget {
         if (issues != null && operations?.refusal != null) operations!.refusal!,
       ],
       chooseOneMarket: controller.supportIssuesNeedOneMarket
-          ? getTranslated('platform_admin_support_issues_choose_market', context)
+          ? getTranslated(
+              'platform_admin_support_issues_choose_market', context)
           : null,
       children: <Widget>[
         if (issues != null && issues.isEmpty)
@@ -150,8 +151,8 @@ class PlatformAdminSupportIssuesScreen extends StatelessWidget {
               controller,
               () => controller.assignSupportIssue(
                   issueId: issue.id, assigneeId: assignee),
-              title:
-                  getTranslated('platform_admin_assign_support_issue', context)),
+              title: getTranslated(
+                  'platform_admin_assign_support_issue', context)),
         ),
       );
 }

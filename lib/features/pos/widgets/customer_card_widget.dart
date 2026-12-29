@@ -77,8 +77,7 @@ class CustomerCardWidget extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textDirection: TextDirection.ltr,
-                      style:
-                          AuraType.note.copyWith(color: palette.secondText))
+                      style: AuraType.note.copyWith(color: palette.secondText))
                   : const _Unwritten(width: 88),
             ),
           ),
@@ -99,8 +98,7 @@ class _Unwritten extends StatelessWidget {
         height: 24,
         decoration: BoxDecoration(
           border: Border(
-              bottom:
-                  BorderSide(color: AuraPalette.of(context).strongBorder)),
+              bottom: BorderSide(color: AuraPalette.of(context).strongBorder)),
         ),
       );
 }

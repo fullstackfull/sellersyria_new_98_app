@@ -39,26 +39,33 @@ class _UnusedCartService extends Fake implements CartServiceInterface {}
 
 class _UnusedOrderService extends Fake implements OrderServiceInterface {}
 
-class _UnusedNotificationService extends Fake implements NotificationServiceInterface {}
+class _UnusedNotificationService extends Fake
+    implements NotificationServiceInterface {}
 
-class _UnusedAnalyticsService extends Fake implements SellerAnalyticsServiceInterface {}
+class _UnusedAnalyticsService extends Fake
+    implements SellerAnalyticsServiceInterface {}
 
-class _UnusedControlTowerService extends Fake implements ControlTowerServiceInterface {}
+class _UnusedControlTowerService extends Fake
+    implements ControlTowerServiceInterface {}
 
-class _UnusedSellerCenterService extends Fake implements SellerCenterServiceInterface {}
+class _UnusedSellerCenterService extends Fake
+    implements SellerCenterServiceInterface {}
 
-class _UnusedActionCenterService extends Fake implements ActionCenterServiceInterface {}
+class _UnusedActionCenterService extends Fake
+    implements ActionCenterServiceInterface {}
 
 class _UnusedProductService extends Fake implements ProductServiceInterface {}
 
 class _UnusedProfileService extends Fake implements ProfileServiceInterface {}
 
-class _UnusedStatementService extends Fake implements StatementServiceInterface {}
+class _UnusedStatementService extends Fake
+    implements StatementServiceInterface {}
 
 class _UnusedBankInfoService extends Fake implements BankInfoServiceInterface {}
 
 class _RecordingCart extends CartController {
-  _RecordingCart(this._calls) : super(cartServiceInterface: _UnusedCartService());
+  _RecordingCart(this._calls)
+      : super(cartServiceInterface: _UnusedCartService());
 
   final List<String> _calls;
 
@@ -69,7 +76,8 @@ class _RecordingCart extends CartController {
   void clearCardForCancel() => _calls.add('cart.clearCardForCancel');
 
   @override
-  void removeModifiedTax({bool isUpdate = false}) => _calls.add('cart.removeModifiedTax');
+  void removeModifiedTax({bool isUpdate = false}) =>
+      _calls.add('cart.removeModifiedTax');
 
   @override
   void resetUserCard() => _calls.add('cart.resetUserCard');
@@ -79,7 +87,8 @@ class _RecordingCart extends CartController {
 }
 
 class _RecordingOrders extends OrderController {
-  _RecordingOrders(this._calls, this._selectedTab) : super(orderServiceInterface: _UnusedOrderService());
+  _RecordingOrders(this._calls, this._selectedTab)
+      : super(orderServiceInterface: _UnusedOrderService());
 
   final List<String> _calls;
   final int _selectedTab;
@@ -88,11 +97,13 @@ class _RecordingOrders extends OrderController {
   int get orderTypeIndex => _selectedTab;
 
   @override
-  void setIndex(BuildContext context, int index, {bool notify = true}) => _calls.add('orders.setIndex($index)');
+  void setIndex(BuildContext context, int index, {bool notify = true}) =>
+      _calls.add('orders.setIndex($index)');
 }
 
 class _RecordingNotifications extends NotificationController {
-  _RecordingNotifications(this._calls, this._answer) : super(notificationServiceInterface: _UnusedNotificationService());
+  _RecordingNotifications(this._calls, this._answer)
+      : super(notificationServiceInterface: _UnusedNotificationService());
 
   final List<String> _calls;
   final Future<void>? _answer;
@@ -108,28 +119,37 @@ class _RecordingNotifications extends NotificationController {
 }
 
 class _RecordingAnalytics extends SellerAnalyticsController {
-  _RecordingAnalytics(this._calls) : super(sellerAnalyticsServiceInterface: _UnusedAnalyticsService());
+  _RecordingAnalytics(this._calls)
+      : super(sellerAnalyticsServiceInterface: _UnusedAnalyticsService());
 
   final List<String> _calls;
 
   @override
-  void setAnalyticsFilterType(int index, {bool notify = true}) => _calls.add('analytics.setAnalyticsFilterType($index)');
+  void setAnalyticsFilterType(int index, {bool notify = true}) =>
+      _calls.add('analytics.setAnalyticsFilterType($index)');
 
   @override
-  void setRevenueFilterType(int index, {bool notify = true}) => _calls.add('analytics.setRevenueFilterType($index)');
+  void setRevenueFilterType(int index, {bool notify = true}) =>
+      _calls.add('analytics.setRevenueFilterType($index)');
 
   @override
-  void clearEarningStatistics() => _calls.add('analytics.clearEarningStatistics');
+  void clearEarningStatistics() =>
+      _calls.add('analytics.clearEarningStatistics');
 
   @override
-  Future<void> getAnalyticsFilterData(String? type) async => _calls.add('analytics.getAnalyticsFilterData($type)');
+  Future<void> getAnalyticsFilterData(String? type) async =>
+      _calls.add('analytics.getAnalyticsFilterData($type)');
 
   @override
-  Future<void> getDashboardRevenueData(String? filterType) async => _calls.add('analytics.getDashboardRevenueData($filterType)');
+  Future<void> getDashboardRevenueData(String? filterType) async =>
+      _calls.add('analytics.getDashboardRevenueData($filterType)');
 }
 
 class _RecordingFigures extends ShopFiguresController {
-  _RecordingFigures(this._calls) : super(analytics: _UnusedAnalyticsService(), controlTower: _UnusedControlTowerService());
+  _RecordingFigures(this._calls)
+      : super(
+            analytics: _UnusedAnalyticsService(),
+            controlTower: _UnusedControlTowerService());
 
   final List<String> _calls;
 
@@ -141,7 +161,8 @@ class _RecordingFigures extends ShopFiguresController {
 }
 
 class _RecordingSellerCenter extends SellerCenterController {
-  _RecordingSellerCenter(this._calls) : super(sellerCenterServiceInterface: _UnusedSellerCenterService());
+  _RecordingSellerCenter(this._calls)
+      : super(sellerCenterServiceInterface: _UnusedSellerCenterService());
 
   final List<String> _calls;
 
@@ -149,14 +170,17 @@ class _RecordingSellerCenter extends SellerCenterController {
   void clearLoadedData() => _calls.add('sellerCenter.clearLoadedData');
 
   @override
-  Future<void> getSellerCenterOverview() async => _calls.add('sellerCenter.getSellerCenterOverview');
+  Future<void> getSellerCenterOverview() async =>
+      _calls.add('sellerCenter.getSellerCenterOverview');
 
   @override
-  Future<void> getActivities() async => _calls.add('sellerCenter.getActivities');
+  Future<void> getActivities() async =>
+      _calls.add('sellerCenter.getActivities');
 }
 
 class _RecordingActionCenter extends ActionCenterController {
-  _RecordingActionCenter(this._calls) : super(actionCenterServiceInterface: _UnusedActionCenterService());
+  _RecordingActionCenter(this._calls)
+      : super(actionCenterServiceInterface: _UnusedActionCenterService());
 
   final List<String> _calls;
 
@@ -164,41 +188,56 @@ class _RecordingActionCenter extends ActionCenterController {
   void clearInsights() => _calls.add('actionCenter.clearInsights');
 
   @override
-  Future<void> getInsights({String? severity, bool clearSeverity = false}) async =>
+  Future<void> getInsights(
+          {String? severity, bool clearSeverity = false}) async =>
       _calls.add('actionCenter.getInsights(clearSeverity: $clearSeverity)');
 }
 
 class _RecordingProducts extends ProductController {
-  _RecordingProducts(this._calls, {required this.posListLoaded, required this.sellerListLoaded})
+  _RecordingProducts(this._calls,
+      {required this.posListLoaded, required this.sellerListLoaded})
       : super(productServiceInterface: _UnusedProductService());
 
   final List<String> _calls;
   final bool posListLoaded;
   final bool sellerListLoaded;
 
-  static ProductModel _loadedList() =>
-      ProductModel.fromJson(<String, dynamic>{'total_size': 0, 'limit': 10, 'offset': 1, 'products': <dynamic>[]});
+  static ProductModel _loadedList() => ProductModel.fromJson(<String, dynamic>{
+        'total_size': 0,
+        'limit': 10,
+        'offset': 1,
+        'products': <dynamic>[]
+      });
 
   @override
   ProductModel? get posProductModel => posListLoaded ? _loadedList() : null;
 
   @override
-  ProductModel? get sellerProductModel => sellerListLoaded ? _loadedList() : null;
+  ProductModel? get sellerProductModel =>
+      sellerListLoaded ? _loadedList() : null;
 
   @override
   List<String> get posSelectedCategoryIds => <String>['7'];
 
   @override
-  Future<void> getStockOutProductList(int offset, String languageCode, {bool reload = false}) async =>
-      _calls.add('products.getStockOutProductList($offset, $languageCode, reload: $reload)');
+  Future<void> getStockOutProductList(int offset, String languageCode,
+          {bool reload = false}) async =>
+      _calls.add(
+          'products.getStockOutProductList($offset, $languageCode, reload: $reload)');
 
   @override
-  Future<void> getTopSellingProductList(int offset, BuildContext context, String languageCode, {bool reload = false}) async =>
-      _calls.add('products.getTopSellingProductList($offset, $languageCode, reload: $reload)');
+  Future<void> getTopSellingProductList(
+          int offset, BuildContext context, String languageCode,
+          {bool reload = false}) async =>
+      _calls.add(
+          'products.getTopSellingProductList($offset, $languageCode, reload: $reload)');
 
   @override
-  Future<void> getMostPopularProductList(int offset, BuildContext context, String languageCode, {bool reload = false}) async =>
-      _calls.add('products.getMostPopularProductList($offset, $languageCode, reload: $reload)');
+  Future<void> getMostPopularProductList(
+          int offset, BuildContext context, String languageCode,
+          {bool reload = false}) async =>
+      _calls.add(
+          'products.getMostPopularProductList($offset, $languageCode, reload: $reload)');
 
   @override
   void clearStockLimitStatus() => _calls.add('products.clearStockLimitStatus');
@@ -207,20 +246,26 @@ class _RecordingProducts extends ProductController {
   void clearPosProducts() => _calls.add('products.clearPosProducts');
 
   @override
-  Future<void> getStockLimitStatus(BuildContext context) async => _calls.add('products.getStockLimitStatus');
+  Future<void> getStockLimitStatus(BuildContext context) async =>
+      _calls.add('products.getStockLimitStatus');
 
   @override
-  Future<void> getPosProductList(int offset, BuildContext context, List<String> id, {bool reload = true}) async =>
+  Future<void> getPosProductList(
+          int offset, BuildContext context, List<String> id,
+          {bool reload = true}) async =>
       _calls.add('products.getPosProductList($offset, $id)');
 
   @override
-  Future<void> getSellerProductList(String sellerId, int offset, String languageCode, String search,
+  Future<void> getSellerProductList(
+          String sellerId, int offset, String languageCode, String search,
           {FilterModel? filterSearchModel}) async =>
-      _calls.add('products.getSellerProductList($sellerId, $offset, $languageCode)');
+      _calls.add(
+          'products.getSellerProductList($sellerId, $offset, $languageCode)');
 }
 
 class _RecordingProfile extends ProfileController {
-  _RecordingProfile(this._calls) : super(profileServiceInterface: _UnusedProfileService());
+  _RecordingProfile(this._calls)
+      : super(profileServiceInterface: _UnusedProfileService());
 
   final List<String> _calls;
 
@@ -228,7 +273,8 @@ class _RecordingProfile extends ProfileController {
   int? get userId => 42;
 
   @override
-  ProfileInfoModel? get userInfoModel => ProfileInfoModel(bankName: reloadedBankName);
+  ProfileInfoModel? get userInfoModel =>
+      ProfileInfoModel(bankName: reloadedBankName);
 
   /// The bank details the profile holds once it has been loaded again.
   static const String reloadedBankName = 'Bank of the market entered';
@@ -241,16 +287,19 @@ class _RecordingProfile extends ProfileController {
 }
 
 class _RecordingBank extends BankInfoController {
-  _RecordingBank(this._calls) : super(bankInfoServiceInterface: _UnusedBankInfoService());
+  _RecordingBank(this._calls)
+      : super(bankInfoServiceInterface: _UnusedBankInfoService());
 
   final List<String> _calls;
 
   @override
-  void setBankInfo(ProfileInfoModel? info) => _calls.add('bank.setBankInfo(${info?.bankName})');
+  void setBankInfo(ProfileInfoModel? info) =>
+      _calls.add('bank.setBankInfo(${info?.bankName})');
 }
 
 class _RecordingStatements extends StatementController {
-  _RecordingStatements(this._calls, {required this.loaded}) : super(statementServiceInterface: _UnusedStatementService());
+  _RecordingStatements(this._calls, {required this.loaded})
+      : super(statementServiceInterface: _UnusedStatementService());
 
   final List<String> _calls;
   final bool loaded;
@@ -277,7 +326,9 @@ class _RecordingStatements extends StatementController {
 /// The queue of sales made offline, with every way of changing it recorded: a switch of market must not touch it.
 class _WatchedOutbox extends OfflineSalesController {
   _WatchedOutbox(this._calls, SharedPreferences preferences)
-      : super(cartServiceInterface: _UnusedCartService(), sharedPreferences: preferences);
+      : super(
+            cartServiceInterface: _UnusedCartService(),
+            sharedPreferences: preferences);
 
   final List<String> _calls;
 
@@ -289,7 +340,11 @@ class _WatchedOutbox extends OfflineSalesController {
     String? idempotencyKey,
   }) async {
     _calls.add('outbox.enqueue');
-    return super.enqueue(orderBody: orderBody, orderAmount: orderAmount, customerName: customerName, idempotencyKey: idempotencyKey);
+    return super.enqueue(
+        orderBody: orderBody,
+        orderAmount: orderAmount,
+        customerName: customerName,
+        idempotencyKey: idempotencyKey);
   }
 
   @override
@@ -331,15 +386,20 @@ class FakeScreens {
     Future<void>? notificationsAnswer,
   }) {
     this.cart = cart ?? _RecordingCart(calls);
-    this.customer = customer ?? CustomerController(cartServiceInterface: _UnusedCartService());
+    this.customer = customer ??
+        CustomerController(cartServiceInterface: _UnusedCartService());
     this.orders = orders ?? _RecordingOrders(calls, selectedOrderTab);
-    this.notifications = notifications ?? _RecordingNotifications(calls, notificationsAnswer);
+    this.notifications =
+        notifications ?? _RecordingNotifications(calls, notificationsAnswer);
     this.analytics = analytics ?? _RecordingAnalytics(calls);
     figures = _RecordingFigures(calls);
     this.sellerCenter = sellerCenter ?? _RecordingSellerCenter(calls);
     this.actionCenter = actionCenter ?? _RecordingActionCenter(calls);
-    this.products = products ?? _RecordingProducts(calls, posListLoaded: posListLoaded, sellerListLoaded: sellerListLoaded);
-    this.statements = statements ?? _RecordingStatements(calls, loaded: statementLoaded);
+    this.products = products ??
+        _RecordingProducts(calls,
+            posListLoaded: posListLoaded, sellerListLoaded: sellerListLoaded);
+    this.statements =
+        statements ?? _RecordingStatements(calls, loaded: statementLoaded);
     this.outbox = outbox ?? _WatchedOutbox(calls, preferences);
   }
 
@@ -367,14 +427,20 @@ class FakeScreens {
         ChangeNotifierProvider<CartController>.value(value: cart),
         ChangeNotifierProvider<CustomerController>.value(value: customer),
         ChangeNotifierProvider<OrderController>.value(value: orders),
-        ChangeNotifierProvider<NotificationController>.value(value: notifications),
-        ChangeNotifierProvider<SellerAnalyticsController>.value(value: analytics),
+        ChangeNotifierProvider<NotificationController>.value(
+            value: notifications),
+        ChangeNotifierProvider<SellerAnalyticsController>.value(
+            value: analytics),
         ChangeNotifierProvider<ShopFiguresController>.value(value: figures),
-        ChangeNotifierProvider<SellerCenterController>.value(value: sellerCenter),
-        ChangeNotifierProvider<ActionCenterController>.value(value: actionCenter),
+        ChangeNotifierProvider<SellerCenterController>.value(
+            value: sellerCenter),
+        ChangeNotifierProvider<ActionCenterController>.value(
+            value: actionCenter),
         ChangeNotifierProvider<ProductController>.value(value: products),
-        ChangeNotifierProvider<ProfileController>.value(value: _RecordingProfile(calls)),
-        ChangeNotifierProvider<BankInfoController>.value(value: _RecordingBank(calls)),
+        ChangeNotifierProvider<ProfileController>.value(
+            value: _RecordingProfile(calls)),
+        ChangeNotifierProvider<BankInfoController>.value(
+            value: _RecordingBank(calls)),
         ChangeNotifierProvider<StatementController>.value(value: statements),
         ChangeNotifierProvider<OfflineSalesController>.value(value: outbox),
       ];
@@ -382,7 +448,8 @@ class FakeScreens {
   /// Mounts the app as `main.dart` does for the code that reaches the controllers through the navigator: the providers above the
   /// navigator, and the navigator under the key the app keeps for it. A refused request shows its refusal in a snackbar, which
   /// needs a screen with a scaffold: [home] is one when the test lets requests fail.
-  Future<void> mount(WidgetTester tester, {Widget home = const SizedBox.shrink()}) {
+  Future<void> mount(WidgetTester tester,
+      {Widget home = const SizedBox.shrink()}) {
     return tester.pumpWidget(
       MultiProvider(
         providers: providers,

@@ -19,7 +19,8 @@ class SellerPermissionSource {
 
   Future<SellerPermissionScope> scope() async {
     try {
-      final Response<dynamic> response = await _client.get(AppConstants.sellerPrincipalUri);
+      final Response<dynamic> response =
+          await _client.get(AppConstants.sellerPrincipalUri);
       final dynamic body = response.data;
 
       return body is Map<String, dynamic>

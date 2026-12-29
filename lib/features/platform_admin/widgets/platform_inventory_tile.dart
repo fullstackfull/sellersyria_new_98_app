@@ -37,8 +37,7 @@ class PlatformInventoryTile extends StatelessWidget {
                 children: <Widget>[
                   Text(
                       '${PlatformAdminTexts.product(context)} #${row.productId}',
-                      style:
-                          AuraType.words(16, FontWeight.w800, palette.text)),
+                      style: AuraType.words(16, FontWeight.w800, palette.text)),
                   // Only a pool that could not give every channel its share is marked.
                   if (row.isShort)
                     PlatformAdminTag(

@@ -188,8 +188,7 @@ class KitSpecimenMore extends StatelessWidget {
                       decoration:
                           AuraShape.paper(context, corner: AuraShape.stage),
                       child: Text('طلب 100259',
-                          style:
-                              AuraType.label.copyWith(color: palette.text)),
+                          style: AuraType.label.copyWith(color: palette.text)),
                     ),
                   ),
                   Wrap(spacing: 8, runSpacing: 8, children: <Widget>[
@@ -218,8 +217,7 @@ class KitSpecimenMore extends StatelessWidget {
                             name: 'المرتجعات',
                             value: '12',
                             color: palette.error),
-                        const AuraFigure(
-                            name: 'متوسط التجهيز', value: 'يومان'),
+                        const AuraFigure(name: 'متوسط التجهيز', value: 'يومان'),
                       ]),
                   const AuraGroupWidget(
                     title: 'المبالغ',

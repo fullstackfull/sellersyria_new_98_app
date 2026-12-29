@@ -97,8 +97,7 @@ class _Market extends StatelessWidget {
                 ),
                 if (_hasRoomToDraw(context)) ...<Widget>[
                   const SizedBox(width: 10),
-                  AuraSparkWidget(
-                      values: orders.perDay, width: 58, height: 26),
+                  AuraSparkWidget(values: orders.perDay, width: 58, height: 26),
                 ],
                 const SizedBox(width: 14),
                 ConstrainedBox(

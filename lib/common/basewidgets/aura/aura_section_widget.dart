@@ -34,8 +34,7 @@ class AuraSectionTitleWidget extends StatelessWidget {
                 Semantics(
                   header: true,
                   child: Text(title,
-                      style:
-                          AuraType.words(19, FontWeight.w800, palette.text)),
+                      style: AuraType.words(19, FontWeight.w800, palette.text)),
                 ),
                 if (note != null)
                   Text(note!,

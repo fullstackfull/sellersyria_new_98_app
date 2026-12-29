@@ -36,8 +36,7 @@ class RiderFaceWidget extends StatelessWidget {
             BoxDecoration(shape: BoxShape.circle, color: palette.background),
         child: Padding(
           padding: const EdgeInsets.all(2.5),
-          child:
-              AuraFaceWidget(name: name, address: address, size: size - 10),
+          child: AuraFaceWidget(name: name, address: address, size: size - 10),
         ),
       ),
     );

@@ -25,7 +25,8 @@ void main() {
     locator = GetIt.asNewInstance();
     secure = <String, String>{};
     FlutterSecureStorage.setMockInitialValues(secure);
-    SharedPreferences.setMockInitialValues(<String, Object>{AppConstants.languageCode: 'ar'});
+    SharedPreferences.setMockInitialValues(
+        <String, Object>{AppConstants.languageCode: 'ar'});
     preferences = await SharedPreferences.getInstance();
     locator.registerLazySingleton<SharedPreferences>(() => preferences);
   });
@@ -49,7 +50,9 @@ void main() {
       ].any((bool isRegistered) => isRegistered);
 
   group('with the flag off', () {
-    test('nothing is registered: no client, no storage, no repository, no service and no controller', () {
+    test(
+        'nothing is registered: no client, no storage, no repository, no service and no controller',
+        () {
       registerPlatformAdminDependencies(locator, enabled: false);
 
       expect(anythingRegistered(locator), isFalse);
@@ -74,15 +77,27 @@ void main() {
       expect(secure, isEmpty);
     });
 
-    test('has one repository for the app, which holds the session, and a new controller each time the shell opens', () {
+    test(
+        'has one repository for the app, which holds the session, and a new controller each time the shell opens',
+        () {
       expect(
-          identical(locator<PlatformAdminRepositoryInterface>(), locator<PlatformAdminRepositoryInterface>()), isTrue);
-      expect(identical(locator<PlatformAdminController>(), locator<PlatformAdminController>()), isFalse);
+          identical(locator<PlatformAdminRepositoryInterface>(),
+              locator<PlatformAdminRepositoryInterface>()),
+          isTrue);
+      expect(
+          identical(locator<PlatformAdminController>(),
+              locator<PlatformAdminController>()),
+          isFalse);
     });
 
-    test('hands the controller the services of the daily management, on the one session there is', () {
+    test(
+        'hands the controller the services of the daily management, on the one session there is',
+        () {
       expect(locator<PlatformAdminController>().partServices, isNotNull);
-      expect(identical(locator<PlatformAdminSessionHolder>(), locator<PlatformAdminRepositoryInterface>()), isTrue);
+      expect(
+          identical(locator<PlatformAdminSessionHolder>(),
+              locator<PlatformAdminRepositoryInterface>()),
+          isTrue);
     });
 
     test(
@@ -96,9 +111,12 @@ void main() {
       await preferences.setString(AppConstants.languageCode, 'en');
       await client.get('/me', bearerToken: 'a-token');
 
-      expect(adapter.requests.first.uri.host, Uri.parse(AppConstants.baseUrl).host);
+      expect(adapter.requests.first.uri.host,
+          Uri.parse(AppConstants.baseUrl).host);
       expect(
-          adapter.requests.map((RecordedRequest request) => request.header('Accept-Language')), <String>['ar', 'en']);
+          adapter.requests.map(
+              (RecordedRequest request) => request.header('Accept-Language')),
+          <String>['ar', 'en']);
     });
 
     test('falls back to English when the app has no language stored', () async {

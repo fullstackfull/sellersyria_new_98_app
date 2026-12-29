@@ -122,8 +122,7 @@ class ShadeArchesWidget extends StatelessWidget {
         const SizedBox(width: 7),
         Flexible(
           child: AuraNameText(name,
-              maxLines: 2,
-              style: AuraType.small.copyWith(color: palette.text)),
+              maxLines: 2, style: AuraType.small.copyWith(color: palette.text)),
         ),
       ]),
     ]);

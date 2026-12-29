@@ -249,8 +249,8 @@ List<String> _amountsIn(Finder part) => find
 
 /// Opens the window that changes the discount of [name], from the menu of its row.
 Future<void> _openTheWindowOf(WidgetTester tester, String name) async {
-  await tester.tap(find.descendant(
-      of: _rowOf(name), matching: find.byType(AuraMoreWidget)));
+  await tester.tap(
+      find.descendant(of: _rowOf(name), matching: find.byType(AuraMoreWidget)));
   await _settle(tester);
   await tester.tap(find.text('edit_discount'));
   await _settle(tester);
@@ -263,8 +263,8 @@ final Finder _field = find.byType(ClearanceProductDiscountTextFieldWidget);
 String _typedIn(WidgetTester tester) =>
     tester.widget<TextFormField>(find.byType(TextFormField)).controller!.text;
 
-Finder _unitsIn(Finder field) => find.descendant(
-    of: field, matching: find.byType(AuraSegmentsWidget<bool>));
+Finder _unitsIn(Finder field) =>
+    find.descendant(of: field, matching: find.byType(AuraSegmentsWidget<bool>));
 
 /// The unit beside the box of a discount: the one of the two that is chosen.
 String _unitOf(WidgetTester tester, Finder field) {

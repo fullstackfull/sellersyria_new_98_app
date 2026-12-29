@@ -162,8 +162,7 @@ class ProductPriceStageWidget extends StatelessWidget {
   // What the helper suggests for the price and the stock.
 
   Widget _pen(BuildContext context) => HelperPenWidget<PricingModel>(
-        head: AuraStageNameWidget(
-            getTranslated('price_of_one_piece', context)!,
+        head: AuraStageNameWidget(getTranslated('price_of_one_piece', context)!,
             buttons: 0),
         about: getTranslated('pricing_and_others', context)!,
         whyNot: draft.whyTheHelperCannotBegin(context),

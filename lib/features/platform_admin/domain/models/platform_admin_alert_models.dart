@@ -60,20 +60,27 @@ class PlatformDeepLink {
   final String market;
   final PlatformListNarrowing narrowing;
 
-  const PlatformDeepLink._({required this.place, required this.market, this.narrowing = (condition: null, id: null)});
+  const PlatformDeepLink._(
+      {required this.place,
+      required this.market,
+      this.narrowing = (condition: null, id: null)});
 
   /// The market itself, which every alert can fall back on.
   PlatformDeepLink.ofMarket(String market)
-      : this._(place: PlatformAlertPlace.market, market: PlatformMarketCode.normalize(market));
+      : this._(
+            place: PlatformAlertPlace.market,
+            market: PlatformMarketCode.normalize(market));
 
   /// The part of a list of [market] that a figure of the overview counts, by the name the server has for it.
-  PlatformDeepLink.ofCounted({required this.place, required String market, required String condition})
+  PlatformDeepLink.ofCounted(
+      {required this.place, required String market, required String condition})
       : market = PlatformMarketCode.normalize(market),
         narrowing = (condition: condition, id: null);
 
   static final RegExp _marketLink = RegExp(r'^markets/([A-Za-z]{2})$');
   static final RegExp _listLink = RegExp(r'^([a-z]+)\?(.+)$');
-  static final RegExp _member = RegExp(r'^(market|condition|id)=([A-Za-z0-9_]+)$');
+  static final RegExp _member =
+      RegExp(r'^(market|condition|id)=([A-Za-z0-9_]+)$');
   static final RegExp _marketCode = RegExp(r'^[A-Za-z]{2}$');
   static final RegExp _conditionWord = RegExp(r'^[a-z][a-z_]*$');
 
@@ -84,11 +91,13 @@ class PlatformDeepLink {
     if (market != null) return PlatformDeepLink.ofMarket(market.group(1)!);
 
     final RegExpMatch? list = _listLink.firstMatch(link);
-    final PlatformAlertPlace? place = list == null ? null : PlatformAlertPlace.ofList(list.group(1)!);
+    final PlatformAlertPlace? place =
+        list == null ? null : PlatformAlertPlace.ofList(list.group(1)!);
     return place == null ? null : _ofList(place, _membersOf(list!.group(2)!));
   }
 
-  static PlatformDeepLink? _ofList(PlatformAlertPlace place, Map<String, String>? members) {
+  static PlatformDeepLink? _ofList(
+      PlatformAlertPlace place, Map<String, String>? members) {
     if (members == null) return null;
 
     final String? market = members['market'];
@@ -127,7 +136,8 @@ class PlatformAlertWay {
 
   const PlatformAlertWay({required this.kind, this.link});
 
-  factory PlatformAlertWay.fromJson(Map<String, dynamic> json) => PlatformAlertWay(
+  factory PlatformAlertWay.fromJson(Map<String, dynamic> json) =>
+      PlatformAlertWay(
         kind: PlatformJson.string(json['kind']) ?? '',
         link: PlatformDeepLink.parse(PlatformJson.string(json['link'])),
       );
@@ -175,7 +185,8 @@ class PlatformAlertModel {
     this.acknowledged,
   });
 
-  factory PlatformAlertModel.fromJson(Map<String, dynamic> json) => PlatformAlertModel(
+  factory PlatformAlertModel.fromJson(Map<String, dynamic> json) =>
+      PlatformAlertModel(
         id: PlatformJson.string(json['id']) ?? '',
         severity: PlatformJson.string(json['severity']) ?? '',
         market: PlatformJson.string(json['market']) ?? '',
@@ -183,10 +194,13 @@ class PlatformAlertModel {
         message: PlatformJson.string(json['message']) ?? '',
         count: PlatformJson.integer(json['count']),
         deepLink: PlatformJson.string(json['deep_link']),
-        leadsTo: PlatformJson.maps(json['leads_to']).map(PlatformAlertWay.fromJson).toList(),
+        leadsTo: PlatformJson.maps(json['leads_to'])
+            .map(PlatformAlertWay.fromJson)
+            .toList(),
         generatedAt: PlatformJson.moment(json['generated_at']),
         acknowledged: json['acknowledged'] is Map
-            ? PlatformAlertAcknowledgementModel.fromJson(PlatformJson.map(json['acknowledged']))
+            ? PlatformAlertAcknowledgementModel.fromJson(
+                PlatformJson.map(json['acknowledged']))
             : null,
       );
 
@@ -202,9 +216,11 @@ class PlatformAlertEntity {
   final String market;
   final PlatformDeepLink? link;
 
-  const PlatformAlertEntity({required this.kind, required this.market, this.id, this.link});
+  const PlatformAlertEntity(
+      {required this.kind, required this.market, this.id, this.link});
 
-  factory PlatformAlertEntity.fromJson(Map<String, dynamic> json) => PlatformAlertEntity(
+  factory PlatformAlertEntity.fromJson(Map<String, dynamic> json) =>
+      PlatformAlertEntity(
         kind: PlatformJson.string(json['kind']) ?? '',
         id: PlatformJson.integer(json['id']),
         market: PlatformJson.string(json['market']) ?? '',
@@ -240,12 +256,16 @@ class PlatformAlertEntities {
     this.withheld = const <String>[],
   });
 
-  factory PlatformAlertEntities.fromJson(Map<String, dynamic> json, Map<String, dynamic> meta) => PlatformAlertEntities(
+  factory PlatformAlertEntities.fromJson(
+          Map<String, dynamic> json, Map<String, dynamic> meta) =>
+      PlatformAlertEntities(
         alertId: PlatformJson.string(json['alert_id']) ?? '',
         alertCode: PlatformJson.string(json['alert_code']) ?? '',
         market: PlatformJson.string(json['market']) ?? '',
         count: PlatformJson.count(json['count']),
-        entities: PlatformJson.maps(json['entities']).map(PlatformAlertEntity.fromJson).toList(),
+        entities: PlatformJson.maps(json['entities'])
+            .map(PlatformAlertEntity.fromJson)
+            .toList(),
         page: PlatformJson.integer(meta['page']) ?? 1,
         total: PlatformJson.count(meta['total']),
         hasMore: PlatformJson.flag(meta['has_more']),
@@ -272,9 +292,12 @@ class PlatformAlertAcknowledgementModel {
   final DateTime? at;
   final String? note;
 
-  const PlatformAlertAcknowledgementModel({required this.id, required this.by, this.at, this.note});
+  const PlatformAlertAcknowledgementModel(
+      {required this.id, required this.by, this.at, this.note});
 
-  factory PlatformAlertAcknowledgementModel.fromJson(Map<String, dynamic> json) => PlatformAlertAcknowledgementModel(
+  factory PlatformAlertAcknowledgementModel.fromJson(
+          Map<String, dynamic> json) =>
+      PlatformAlertAcknowledgementModel(
         id: PlatformJson.integer(json['id']) ?? 0,
         by: PlatformJson.integer(json['by']) ?? 0,
         at: PlatformJson.moment(json['at']),
@@ -298,12 +321,14 @@ class PlatformAlertAcknowledged {
     required this.acknowledged,
   });
 
-  factory PlatformAlertAcknowledged.fromJson(Map<String, dynamic> json) => PlatformAlertAcknowledged(
+  factory PlatformAlertAcknowledged.fromJson(Map<String, dynamic> json) =>
+      PlatformAlertAcknowledged(
         alertId: PlatformJson.string(json['alert_id']) ?? '',
         alertCode: PlatformJson.string(json['alert_code']) ?? '',
         market: PlatformJson.string(json['market']) ?? '',
         severity: PlatformJson.string(json['severity']) ?? '',
-        acknowledged: PlatformAlertAcknowledgementModel.fromJson(PlatformJson.map(json['acknowledged'])),
+        acknowledged: PlatformAlertAcknowledgementModel.fromJson(
+            PlatformJson.map(json['acknowledged'])),
       );
 }
 
@@ -331,7 +356,9 @@ class PlatformAlertPage {
     this.generatedAt,
   });
 
-  factory PlatformAlertPage.fromJson(List<Map<String, dynamic>> rows, Map<String, dynamic> meta) => PlatformAlertPage(
+  factory PlatformAlertPage.fromJson(
+          List<Map<String, dynamic>> rows, Map<String, dynamic> meta) =>
+      PlatformAlertPage(
         alerts: rows.map(PlatformAlertModel.fromJson).toList(),
         scope: PlatformScope.parse(meta['scope']),
         market: PlatformJson.string(meta['market']) ?? PlatformMarketCode.all,

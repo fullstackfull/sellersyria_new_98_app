@@ -87,9 +87,8 @@ class AuraRoundButtonWidget extends StatelessWidget {
                 child: InkWell(
                   customBorder: const CircleBorder(),
                   highlightColor: Colors.transparent,
-                  splashColor: look == AuraRoundLook.lamp
-                      ? Colors.white54
-                      : light.flash,
+                  splashColor:
+                      look == AuraRoundLook.lamp ? Colors.white54 : light.flash,
                   onTap: onTap == null
                       ? null
                       : () {

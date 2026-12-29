@@ -114,8 +114,7 @@ class StockShelfWidget extends StatelessWidget {
                       const SizedBox(height: 4),
                       AuraBottleWidget(
                         height: _bottle,
-                        bottle:
-                            AuraBottle.ofProduct(report.products[place].id),
+                        bottle: AuraBottle.ofProduct(report.products[place].id),
                         level: levelOf(report.products[place].currentStock,
                             limit: report.stockLimit),
                         state: stateOf(report.products[place]),

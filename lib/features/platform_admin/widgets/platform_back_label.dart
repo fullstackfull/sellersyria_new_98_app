@@ -31,11 +31,9 @@ class PlatformBackLabel extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Wrap(spacing: 8, children: <Widget>[
                   Text('$what:',
-                      style:
-                          AuraType.note.copyWith(color: palette.mutedText)),
+                      style: AuraType.note.copyWith(color: palette.mutedText)),
                   Text(value.isEmpty ? '—' : value,
-                      style:
-                          AuraType.words(14, FontWeight.w700, palette.text)),
+                      style: AuraType.words(14, FontWeight.w700, palette.text)),
                 ]),
               ),
             const SizedBox(height: 12),

@@ -119,8 +119,8 @@ class _PlatformAdminProductSetsScreenState
                 Row(children: <Widget>[
                   Expanded(
                     child: AuraNameText(set.name,
-                        style: AuraType.words(17, FontWeight.w800,
-                            AuraPalette.of(context).text)),
+                        style: AuraType.words(
+                            17, FontWeight.w800, AuraPalette.of(context).text)),
                   ),
                   const SizedBox(width: 10),
                   PlatformOnOffTag(row: set),
@@ -188,8 +188,7 @@ class _SetPage extends StatelessWidget {
             if (set.products.isEmpty)
               Text(getTranslated('platform_admin_set_empty', context)!,
                   style: AuraType.note.copyWith(
-                      height: 1.5,
-                      color: AuraPalette.of(context).secondText)),
+                      height: 1.5, color: AuraPalette.of(context).secondText)),
             for (final (int at, String product) in set.products.indexed)
               _Fallen(at: at, name: product),
           ],
@@ -213,8 +212,8 @@ class _SetPage extends StatelessWidget {
                   Expanded(
                     child: Text(
                         getTranslated('platform_admin_set_rules', context)!,
-                        style: AuraType.words(
-                            17, FontWeight.w800, palette.text)),
+                        style:
+                            AuraType.words(17, FontWeight.w800, palette.text)),
                   ),
                   PlatformOnOffTag(row: set),
                 ]),

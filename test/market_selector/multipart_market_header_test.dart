@@ -33,7 +33,11 @@ import 'package:syriacosmeticsmanger/utill/app_constants.dart';
 import 'support/market_support.dart';
 import 'support/recording_adapter.dart';
 
-const Map<String, String> _language = <String, String>{AppConstants.langKey: 'en', 'X-localization': 'en', 'Accept-Language': 'en'};
+const Map<String, String> _language = <String, String>{
+  AppConstants.langKey: 'en',
+  'X-localization': 'en',
+  'Accept-Language': 'en'
+};
 
 const String _token = 'dummy-session-token-for-the-tests';
 
@@ -47,7 +51,8 @@ class _SignedInAuthController extends AuthController {
   String getUserToken() => _token;
 }
 
-typedef _Call = Future<Object?> Function(DioClient client, SharedPreferences preferences);
+typedef _Call = Future<Object?> Function(
+    DioClient client, SharedPreferences preferences);
 
 /// One of the sites that build an upload of their own, with what it sent before the market was named: the credential of the seller,
 /// unless it is the one that is sent before anyone has signed in.
@@ -62,26 +67,39 @@ class _Site {
   String? get authorization => signedIn ? 'Bearer $_token' : null;
 
   /// The names of the headers the site sent before the market was named: the type of the body, and the credential when it has one.
-  Set<String> get namesBefore => <String>{'content-type', if (signedIn) 'authorization'};
+  Set<String> get namesBefore =>
+      <String>{'content-type', if (signedIn) 'authorization'};
 }
 
-Set<String> _namesOf(http.BaseRequest request) => request.headers.keys.map((String name) => name.toLowerCase()).toSet()
-  ..removeAll(_language.keys.map((String name) => name.toLowerCase()));
+Set<String> _namesOf(http.BaseRequest request) =>
+    request.headers.keys.map((String name) => name.toLowerCase()).toSet()
+      ..removeAll(_language.keys.map((String name) => name.toLowerCase()));
 
-final File _picture = File('${Directory.systemTemp.createTempSync('a_picture').path}/product.png')..writeAsBytesSync(<int>[1, 2, 3]);
+final File _picture =
+    File('${Directory.systemTemp.createTempSync('a_picture').path}/product.png')
+      ..writeAsBytesSync(<int>[1, 2, 3]);
 
 final List<_Site> _sites = <_Site>[
   _Site(
     'the bank details',
-    (DioClient client, SharedPreferences preferences) => BankInfoRepository(dioClient: client, sharedPreferences: preferences).updateBank(
-      ProfileInfoModel(bankName: 'Bank', branch: 'Branch', holderName: 'Holder', accountNo: '1', phone: '500000000'),
+    (DioClient client, SharedPreferences preferences) =>
+        BankInfoRepository(dioClient: client, sharedPreferences: preferences)
+            .updateBank(
+      ProfileInfoModel(
+          bankName: 'Bank',
+          branch: 'Branch',
+          holderName: 'Holder',
+          accountNo: '1',
+          phone: '500000000'),
       ProfileBody(fName: 'First', lName: 'Last'),
       _token,
     ),
   ),
   _Site(
     'the registration',
-    (DioClient client, SharedPreferences preferences) => AuthRepository(dioClient: client, sharedPreferences: preferences).registration(
+    (DioClient client, SharedPreferences preferences) =>
+        AuthRepository(dioClient: client, sharedPreferences: preferences)
+            .registration(
       null,
       null,
       null,
@@ -103,7 +121,9 @@ final List<_Site> _sites = <_Site>[
   ),
   _Site(
     'the profile',
-    (DioClient client, SharedPreferences preferences) => ProfileRepository(dioClient: client, sharedPreferences: preferences).updateProfile(
+    (DioClient client, SharedPreferences preferences) =>
+        ProfileRepository(dioClient: client, sharedPreferences: preferences)
+            .updateProfile(
       ProfileInfoModel(fName: 'First', lName: 'Last', phone: '500000000'),
       ProfileBody(),
       null,
@@ -113,7 +133,8 @@ final List<_Site> _sites = <_Site>[
   ),
   _Site(
     'the delivery man',
-    (DioClient client, SharedPreferences preferences) => DeliveryManRepository(dioClient: client).addNewDeliveryMan(
+    (DioClient client, SharedPreferences preferences) =>
+        DeliveryManRepository(dioClient: client).addNewDeliveryMan(
       null,
       <XFile?>[],
       DeliveryManBody(
@@ -133,7 +154,8 @@ final List<_Site> _sites = <_Site>[
   ),
   _Site(
     'the chat message',
-    (DioClient client, SharedPreferences preferences) => ChatRepository(dioClient: client).sendMessage(
+    (DioClient client, SharedPreferences preferences) =>
+        ChatRepository(dioClient: client).sendMessage(
       MessageBody(sellerId: 1, message: 'Hello'),
       'customer',
       <XFile?>[],
@@ -143,11 +165,14 @@ final List<_Site> _sites = <_Site>[
   _Site(
     'the file after a sale',
     (DioClient client, SharedPreferences preferences) =>
-        OrderDetailsRepository(dioClient: client).uploadAfterSellDigitalProduct(null, _token, '100'),
+        OrderDetailsRepository(dioClient: client)
+            .uploadAfterSellDigitalProduct(null, _token, '100'),
   ),
   _Site(
     'the shop',
-    (DioClient client, SharedPreferences preferences) => ShopRepository(dioClient: client, sharedPreferences: preferences).updateShop(
+    (DioClient client, SharedPreferences preferences) =>
+        ShopRepository(dioClient: client, sharedPreferences: preferences)
+            .updateShop(
       ShopModel(name: 'Shop', address: 'Street', contact: '500000000'),
       null,
       null,
@@ -157,7 +182,8 @@ final List<_Site> _sites = <_Site>[
   ),
   _Site(
     'the product image',
-    (DioClient client, SharedPreferences preferences) => AddProductRepository(dioClient: client).addImage(
+    (DioClient client, SharedPreferences preferences) =>
+        AddProductRepository(dioClient: client).addImage(
       Get.context!,
       ImageModel(type: 'main', color: '', image: XFile(_picture.path)),
       false,
@@ -165,7 +191,9 @@ final List<_Site> _sites = <_Site>[
   ),
   _Site(
     'the digital product file',
-    (DioClient client, SharedPreferences preferences) => AddProductRepository(dioClient: client).uploadDigitalProduct(null, _token),
+    (DioClient client, SharedPreferences preferences) =>
+        AddProductRepository(dioClient: client)
+            .uploadDigitalProduct(null, _token),
   ),
 ];
 
@@ -175,13 +203,15 @@ Future<void> _mountApp(WidgetTester tester) {
   return tester.pumpWidget(
     ChangeNotifierProvider<AuthController>(
       create: (_) => _SignedInAuthController(),
-      child: MaterialApp(navigatorKey: navigatorKey, home: const SizedBox.shrink()),
+      child: MaterialApp(
+          navigatorKey: navigatorKey, home: const SizedBox.shrink()),
     ),
   );
 }
 
 /// Runs [call] with package:http answering for itself, and returns the one request it sent.
-Future<http.BaseRequest> _requestSentBy(WidgetTester tester, Future<Object?> Function() call) async {
+Future<http.BaseRequest> _requestSentBy(
+    WidgetTester tester, Future<Object?> Function() call) async {
   final List<http.BaseRequest> sent = <http.BaseRequest>[];
   await tester.runAsync(
     () => http.runWithClient(
@@ -202,8 +232,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('the headers the client makes for an upload', () {
-    test('are the credential and the storefront of the market the seller works in', () async {
-      final SharedPreferences preferences = await preferencesWith(<String, Object>{AppConstants.storefrontCountry: 'KW'});
+    test(
+        'are the credential and the storefront of the market the seller works in',
+        () async {
+      final SharedPreferences preferences = await preferencesWith(
+          <String, Object>{AppConstants.storefrontCountry: 'KW'});
       final DioClient client = clientOn(preferences, RecordingAdapter());
 
       expect(client.multipartHeaders(token: _token), <String, String>{
@@ -213,13 +246,19 @@ void main() {
       });
     });
 
-    test('are the storefront alone for an upload made before anyone has signed in', () async {
-      final DioClient client = clientOn(await preferencesWith(), RecordingAdapter());
+    test(
+        'are the storefront alone for an upload made before anyone has signed in',
+        () async {
+      final DioClient client =
+          clientOn(await preferencesWith(), RecordingAdapter());
 
-      expect(client.multipartHeaders(), <String, String>{..._language, AppConstants.storefrontHeader: 'SA'});
+      expect(client.multipartHeaders(),
+          <String, String>{..._language, AppConstants.storefrontHeader: 'SA'});
     });
 
-    test('name for each of the six markets the market a request of the same client names, from the moment it is chosen', () async {
+    test(
+        'name for each of the six markets the market a request of the same client names, from the moment it is chosen',
+        () async {
       final SharedPreferences preferences = await preferencesWith();
       final RecordingAdapter adapter = RecordingAdapter();
       final DioClient client = clientOn(preferences, adapter);
@@ -229,45 +268,63 @@ void main() {
         await controller.choose(scope);
         await client.get('/api/v3/seller/orders');
 
-        expect(client.multipartHeaders(token: _token)[AppConstants.storefrontHeader], scope.countryCode);
-        expect(adapter.last.header(AppConstants.storefrontHeader), scope.countryCode);
+        expect(
+            client.multipartHeaders(
+                token: _token)[AppConstants.storefrontHeader],
+            scope.countryCode);
+        expect(adapter.last.header(AppConstants.storefrontHeader),
+            scope.countryCode);
       }
     });
 
-    test('are exactly the credential while storefronts are off, and nothing at all without one', () async {
-      final SharedPreferences preferences = await preferencesWith(<String, Object>{AppConstants.storefrontCountry: 'AE'});
-      final DioClient client = clientOn(preferences, RecordingAdapter(), storefrontsEnabled: false);
+    test(
+        'are exactly the credential while storefronts are off, and nothing at all without one',
+        () async {
+      final SharedPreferences preferences = await preferencesWith(
+          <String, Object>{AppConstants.storefrontCountry: 'AE'});
+      final DioClient client =
+          clientOn(preferences, RecordingAdapter(), storefrontsEnabled: false);
 
-      expect(client.multipartHeaders(token: _token), <String, String>{'Authorization': 'Bearer $_token', ..._language});
+      expect(client.multipartHeaders(token: _token),
+          <String, String>{'Authorization': 'Bearer $_token', ..._language});
       expect(client.multipartHeaders(), _language);
     });
   });
 
   group('while storefronts are on, every upload', () {
     for (final _Site site in _sites) {
-      testWidgets('of ${site.name} names the market of the seller and still sends what it sent before', (WidgetTester tester) async {
+      testWidgets(
+          'of ${site.name} names the market of the seller and still sends what it sent before',
+          (WidgetTester tester) async {
         await _mountApp(tester);
-        final SharedPreferences preferences = await preferencesWith(<String, Object>{AppConstants.storefrontCountry: 'AE'});
+        final SharedPreferences preferences = await preferencesWith(
+            <String, Object>{AppConstants.storefrontCountry: 'AE'});
         final DioClient client = clientOn(preferences, RecordingAdapter());
 
-        final http.BaseRequest request = await _requestSentBy(tester, () => site.call(client, preferences));
+        final http.BaseRequest request =
+            await _requestSentBy(tester, () => site.call(client, preferences));
 
         expect(request.headers[AppConstants.storefrontHeader], 'AE');
         expect(request.headers['Authorization'], site.authorization);
-        expect(request.headers[HttpHeaders.contentTypeHeader], startsWith('multipart/form-data'));
-        expect(_namesOf(request), <String>{...site.namesBefore, 'x-storefront'});
+        expect(request.headers[HttpHeaders.contentTypeHeader],
+            startsWith('multipart/form-data'));
+        expect(
+            _namesOf(request), <String>{...site.namesBefore, 'x-storefront'});
       });
     }
 
-    testWidgets('names the market the seller has just moved to', (WidgetTester tester) async {
+    testWidgets('names the market the seller has just moved to',
+        (WidgetTester tester) async {
       await _mountApp(tester);
       final SharedPreferences preferences = await preferencesWith();
       final DioClient client = clientOn(preferences, RecordingAdapter());
       final SellerMarketController controller = controllerOn(preferences);
 
-      final http.BaseRequest before = await _requestSentBy(tester, () => _sites.first.call(client, preferences));
+      final http.BaseRequest before = await _requestSentBy(
+          tester, () => _sites.first.call(client, preferences));
       await tester.runAsync(() => controller.choose(MarketScope.oman));
-      final http.BaseRequest after = await _requestSentBy(tester, () => _sites.first.call(client, preferences));
+      final http.BaseRequest after = await _requestSentBy(
+          tester, () => _sites.first.call(client, preferences));
 
       expect(before.headers[AppConstants.storefrontHeader], 'SA');
       expect(after.headers[AppConstants.storefrontHeader], 'OM');
@@ -276,16 +333,23 @@ void main() {
 
   group('while storefronts are off, every upload', () {
     for (final _Site site in _sites) {
-      testWidgets('of ${site.name} sends what it always sent, and no storefront', (WidgetTester tester) async {
+      testWidgets(
+          'of ${site.name} sends what it always sent, and no storefront',
+          (WidgetTester tester) async {
         await _mountApp(tester);
-        final SharedPreferences preferences = await preferencesWith(<String, Object>{AppConstants.storefrontCountry: 'AE'});
-        final DioClient client = clientOn(preferences, RecordingAdapter(), storefrontsEnabled: false);
+        final SharedPreferences preferences = await preferencesWith(
+            <String, Object>{AppConstants.storefrontCountry: 'AE'});
+        final DioClient client = clientOn(preferences, RecordingAdapter(),
+            storefrontsEnabled: false);
 
-        final http.BaseRequest request = await _requestSentBy(tester, () => site.call(client, preferences));
+        final http.BaseRequest request =
+            await _requestSentBy(tester, () => site.call(client, preferences));
 
-        expect(request.headers.containsKey(AppConstants.storefrontHeader), isFalse);
+        expect(request.headers.containsKey(AppConstants.storefrontHeader),
+            isFalse);
         expect(request.headers['Authorization'], site.authorization);
-        expect(request.headers[HttpHeaders.contentTypeHeader], startsWith('multipart/form-data'));
+        expect(request.headers[HttpHeaders.contentTypeHeader],
+            startsWith('multipart/form-data'));
         expect(_namesOf(request), site.namesBefore);
       });
     }

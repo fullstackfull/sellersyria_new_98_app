@@ -65,8 +65,7 @@ class _OwnCourier extends StatelessWidget {
     final String email = courier.email ?? '';
 
     return Row(children: <Widget>[
-      AuraFaceWidget(
-          name: name, address: courier.imageFullUrl?.path, size: 54),
+      AuraFaceWidget(name: name, address: courier.imageFullUrl?.path, size: 54),
       const SizedBox(width: 14),
       Expanded(
         child: Column(

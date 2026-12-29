@@ -25,11 +25,17 @@ class PlatformAdminOrdersScreen extends StatelessWidget {
   const PlatformAdminOrdersScreen({super.key});
 
   /// Where an order has ended there is no step left to take.
-  static const Set<String> _ended = <String>{'delivered', 'canceled', 'failed', 'returned'};
+  static const Set<String> _ended = <String>{
+    'delivered',
+    'canceled',
+    'failed',
+    'returned'
+  };
 
   @override
   Widget build(BuildContext context) {
-    final PlatformAdminOperationsController? operations = context.read<PlatformAdminParts?>()?.operations;
+    final PlatformAdminOperationsController? operations =
+        context.read<PlatformAdminParts?>()?.operations;
 
     return Consumer<PlatformAdminController>(
       builder: (BuildContext context, PlatformAdminController controller, _) {
@@ -60,12 +66,12 @@ class PlatformAdminOrdersScreen extends StatelessWidget {
             (PlatformOrderModel order, bool isLast) => PlatformOrderTile(
               order: order,
               isLast: isLast,
-              onMove: (operations?.may(PlatformCapability.orderSteps) ??
-                          false) &&
-                      !_ended.contains(order.status)
-                  ? () => showPlatformOrderSteps(context,
-                      part: operations!, orderId: order.id)
-                  : null,
+              onMove:
+                  (operations?.may(PlatformCapability.orderSteps) ?? false) &&
+                          !_ended.contains(order.status)
+                      ? () => showPlatformOrderSteps(context,
+                          part: operations!, orderId: order.id)
+                      : null,
             ),
           ),
         );

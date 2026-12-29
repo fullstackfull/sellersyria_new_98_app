@@ -189,8 +189,8 @@ class ShopFrontWidget extends StatelessWidget {
                               .copyWith(height: 1.3)),
                       if (note?.isNotEmpty ?? false)
                         Text(note!,
-                            style: AuraType.note.copyWith(
-                                color: AuraPalette.dark.secondText)),
+                            style: AuraType.note
+                                .copyWith(color: AuraPalette.dark.secondText)),
                     ],
                   ),
                 ),

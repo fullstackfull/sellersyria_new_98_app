@@ -50,8 +50,7 @@ class _ProductGalleryWidgetState extends State<ProductGalleryWidget> {
   void _touch(int index) => index == _shown
       ? showAuraPhotos(context, widget.urls, at: index)
       : _pages!.animateToPage(index,
-          duration: AuraMotion.of(context).duration,
-          curve: AuraMotion.travel);
+          duration: AuraMotion.of(context).duration, curve: AuraMotion.travel);
 
   @override
   Widget build(BuildContext context) {

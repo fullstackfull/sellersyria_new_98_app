@@ -135,8 +135,8 @@ class _ClaimSheetWidgetState extends State<ClaimSheetWidget> {
                   .copyWith(color: AuraPalette.of(context).mutedText)),
           const SizedBox(height: 18),
           Text(_said('claim_what_are_you'),
-              style: AuraType.label
-                  .copyWith(color: AuraPalette.of(context).text)),
+              style:
+                  AuraType.label.copyWith(color: AuraPalette.of(context).text)),
           const SizedBox(height: 10),
           for (final MapEntry<String, IconData> kind in _kinds.entries)
             _Kind(
@@ -230,11 +230,9 @@ class _Kind extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(name,
-                      style:
-                          AuraType.words(15, FontWeight.w700, palette.text)),
+                      style: AuraType.words(15, FontWeight.w700, palette.text)),
                   Text(note,
-                      style:
-                          AuraType.note.copyWith(color: palette.mutedText)),
+                      style: AuraType.note.copyWith(color: palette.mutedText)),
                 ],
               ),
             ),

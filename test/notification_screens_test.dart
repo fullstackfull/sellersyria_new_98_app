@@ -23,18 +23,23 @@ import 'package:syriacosmeticsmanger/notification/seller_deep_link.dart';
 /// chooses, and a screen that fetches on build would need the whole app behind it to answer that.
 void main() {
   Widget? screenOf(Map<String, dynamic> data, {bool signedIn = true}) =>
-      NotificationScreens.of(NotificationBody.fromJson(data), signedIn: signedIn);
+      NotificationScreens.of(NotificationBody.fromJson(data),
+          signedIn: signedIn);
 
   group('the two cold-start bugs', () {
-    test('an order notice with an order number and no type opens the order', () {
+    test('an order notice with an order number and no type opens the order',
+        () {
       expect(
         screenOf(<String, dynamic>{'order_id': '4242'}),
         isA<OrderDetailsScreen>(),
-        reason: 'the splash used to open the notification list for this, and most order notices look like this',
+        reason:
+            'the splash used to open the notification list for this, and most order notices look like this',
       );
     });
 
-    test('an order notice with a type and no number opens nothing and does not throw', () {
+    test(
+        'an order notice with a type and no number opens nothing and does not throw',
+        () {
       expect(
         () => screenOf(<String, dynamic>{'type': 'order'}),
         returnsNormally,
@@ -46,39 +51,66 @@ void main() {
 
   group('every target has one screen', () {
     test('each type reaches its own screen', () {
-      expect(screenOf(<String, dynamic>{'type': 'chatting'}), isA<InboxScreen>());
-      expect(screenOf(<String, dynamic>{'type': 'Theme'}), isA<NotificationScreen>());
-      expect(screenOf(<String, dynamic>{'type': 'wallet_withdraw'}), isA<WalletScreen>());
-      expect(screenOf(<String, dynamic>{'type': 'product_request_approved_message'}), isA<ProductListMenuScreen>());
-      expect(screenOf(<String, dynamic>{'type': 'refund', 'refund_id': '7'}), isA<RefundDetailsScreen>());
-      expect(screenOf(<String, dynamic>{'order_id': '9'}), isA<OrderDetailsScreen>());
+      expect(
+          screenOf(<String, dynamic>{'type': 'chatting'}), isA<InboxScreen>());
+      expect(screenOf(<String, dynamic>{'type': 'Theme'}),
+          isA<NotificationScreen>());
+      expect(screenOf(<String, dynamic>{'type': 'wallet_withdraw'}),
+          isA<WalletScreen>());
+      expect(
+          screenOf(
+              <String, dynamic>{'type': 'product_request_approved_message'}),
+          isA<ProductListMenuScreen>());
+      expect(screenOf(<String, dynamic>{'type': 'refund', 'refund_id': '7'}),
+          isA<RefundDetailsScreen>());
+      expect(screenOf(<String, dynamic>{'order_id': '9'}),
+          isA<OrderDetailsScreen>());
     });
 
-    test('a payload that names nothing, and a seller who is signed out, open no screen', () {
+    test(
+        'a payload that names nothing, and a seller who is signed out, open no screen',
+        () {
       expect(screenOf(<String, dynamic>{}), isNull);
-      expect(screenOf(<String, dynamic>{'type': 'something-this-build-never-heard-of'}), isNull);
-      expect(screenOf(<String, dynamic>{'order_id': '4242'}, signedIn: false), isNull);
+      expect(
+          screenOf(
+              <String, dynamic>{'type': 'something-this-build-never-heard-of'}),
+          isNull);
+      expect(screenOf(<String, dynamic>{'order_id': '4242'}, signedIn: false),
+          isNull);
       expect(NotificationScreens.of(null, signedIn: true), isNull);
     });
 
-    test('the order number an older server puts in the title key is read when the data names none', () {
-      expect(NotificationScreens.of(null, signedIn: true, legacyOrderKey: '4242'), isA<OrderDetailsScreen>());
+    test(
+        'the order number an older server puts in the title key is read when the data names none',
+        () {
+      expect(
+          NotificationScreens.of(null, signedIn: true, legacyOrderKey: '4242'),
+          isA<OrderDetailsScreen>());
     });
   });
 
-  group('a link reaches the same screen as the push that says the same thing', () {
+  group('a link reaches the same screen as the push that says the same thing',
+      () {
     test('every syriavendor:// link lands on the screen its push lands on', () {
-      const Map<String, Map<String, dynamic>> sameThing = <String, Map<String, dynamic>>{
+      const Map<String, Map<String, dynamic>> sameThing =
+          <String, Map<String, dynamic>>{
         'syriavendor://order/4242': <String, dynamic>{'order_id': '4242'},
-        'syriavendor://refund/77': <String, dynamic>{'type': 'refund', 'refund_id': '77'},
+        'syriavendor://refund/77': <String, dynamic>{
+          'type': 'refund',
+          'refund_id': '77'
+        },
         'syriavendor://chat': <String, dynamic>{'type': 'chatting'},
         'syriavendor://notifications': <String, dynamic>{'type': 'Theme'},
         'syriavendor://wallet': <String, dynamic>{'type': 'wallet_withdraw'},
-        'syriavendor://product-requests': <String, dynamic>{'type': 'product_request_approved_message'},
+        'syriavendor://product-requests': <String, dynamic>{
+          'type': 'product_request_approved_message'
+        },
       };
 
       sameThing.forEach((String link, Map<String, dynamic> pushData) {
-        final Widget? fromLink = NotificationScreens.of(SellerDeepLink.payloadOf(Uri.parse(link)), signedIn: true);
+        final Widget? fromLink = NotificationScreens.of(
+            SellerDeepLink.payloadOf(Uri.parse(link)),
+            signedIn: true);
         final Widget? fromPush = screenOf(pushData);
 
         expect(fromLink, isNotNull, reason: '$link opens nothing');

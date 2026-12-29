@@ -151,8 +151,8 @@ class _PlatformOffersScreenState extends State<PlatformOffersScreen> {
 
   /// Agreeing costs the shop money, so what it comes to is said once more before it is done.
   Future<void> _agree(PlatformOfferModel offer) async {
-    final bool? isAgreed = await showAuraSheet<bool>(
-        context, (_) => _BeforeTheYes(offer: offer));
+    final bool? isAgreed =
+        await showAuraSheet<bool>(context, (_) => _BeforeTheYes(offer: offer));
     if (isAgreed ?? false) await _answer(offer, isAgreed: true);
   }
 

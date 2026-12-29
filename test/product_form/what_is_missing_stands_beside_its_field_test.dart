@@ -16,8 +16,8 @@ void main() {
   }
 
   List<String> faults(WidgetTester tester) => <String>[
-        for (final AuraFaultWidget fault in tester
-            .widgetList<AuraFaultWidget>(find.byType(AuraFaultWidget)))
+        for (final AuraFaultWidget fault
+            in tester.widgetList<AuraFaultWidget>(find.byType(AuraFaultWidget)))
           fault.words,
       ];
 

@@ -106,8 +106,8 @@ class PlatformAlertTile extends StatelessWidget {
         Text(
             PlatformAdminTexts.alertMessage(
                 context, alert.code, alert.count, alert.message),
-            style: AuraType.note
-                .copyWith(height: 1.5, color: palette.secondText)),
+            style:
+                AuraType.note.copyWith(height: 1.5, color: palette.secondText)),
         const SizedBox(height: 9),
         Wrap(
             spacing: 14,
@@ -156,8 +156,7 @@ class PlatformAlertTile extends StatelessWidget {
                   if (seen.at != null) PlatformAdminTexts.moment(seen.at!),
                 ]),
                 style: style.copyWith(fontWeight: FontWeight.w700)),
-            if (seen.note != null)
-              AuraNameText(seen.note!, style: style),
+            if (seen.note != null) AuraNameText(seen.note!, style: style),
           ]),
     );
   }

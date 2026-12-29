@@ -24,7 +24,8 @@ void main() {
 
   setUp(() {
     service = FakePlatformAdminService();
-    controller = PlatformAdminController(platformAdminServiceInterface: service);
+    controller =
+        PlatformAdminController(platformAdminServiceInterface: service);
     FlutterSecureStorage.setMockInitialValues(<String, String>{});
   });
 
@@ -38,8 +39,10 @@ void main() {
         builder: (BuildContext context) => Scaffold(
           body: TextButton(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => ChangeNotifierProvider<PlatformAdminController>.value(
-                    value: controller, child: const PlatformAdminShellScreen()))),
+                builder: (_) =>
+                    ChangeNotifierProvider<PlatformAdminController>.value(
+                        value: controller,
+                        child: const PlatformAdminShellScreen()))),
             child: const Text('the seller\'s login screen'),
           ),
         ),
@@ -51,8 +54,11 @@ void main() {
   }
 
   group('opening the shell', () {
-    testWidgets('looks for a session of an earlier launch, and shows that it is looking', (WidgetTester tester) async {
-      final Gate<PlatformAdminResult<PlatformAdminProfile?>> gate = Gate<PlatformAdminResult<PlatformAdminProfile?>>();
+    testWidgets(
+        'looks for a session of an earlier launch, and shows that it is looking',
+        (WidgetTester tester) async {
+      final Gate<PlatformAdminResult<PlatformAdminProfile?>> gate =
+          Gate<PlatformAdminResult<PlatformAdminProfile?>>();
       service.onRestore = () => gate.future;
 
       await pumpShellOverLogin(tester);
@@ -64,7 +70,8 @@ void main() {
       expect(find.byType(PlatformAdminSignInScreen), findsOneWidget);
     });
 
-    testWidgets('with none, shows the sign-in and nothing of the platform', (WidgetTester tester) async {
+    testWidgets('with none, shows the sign-in and nothing of the platform',
+        (WidgetTester tester) async {
       await pumpShellOverLogin(tester);
       await tester.pumpAndSettle();
 
@@ -76,14 +83,16 @@ void main() {
     testWidgets(
         'with one the server confirms, goes straight to the signed-in screens, and asks who the admin is only once',
         (WidgetTester tester) async {
-      service.onRestore = () async => PlatformAdminResult<PlatformAdminProfile?>.success(ownerProfile());
+      service.onRestore = () async =>
+          PlatformAdminResult<PlatformAdminProfile?>.success(ownerProfile());
 
       await pumpShellOverLogin(tester);
       await tester.pumpAndSettle();
 
       expect(find.byType(PlatformAdminHomeScreen), findsOneWidget);
       expect(find.byType(PlatformAdminSignInScreen), findsNothing);
-      expect(service.calls, <String>['restore', 'markets', 'overview all null']);
+      expect(
+          service.calls, <String>['restore', 'markets', 'overview all null']);
     });
 
     testWidgets(
@@ -96,16 +105,19 @@ void main() {
       expect(find.text('Could not reach the server'), findsOneWidget);
       expect(find.byIcon(Icons.wifi_off_rounded), findsOneWidget);
 
-      service.onRestore = () async => PlatformAdminResult<PlatformAdminProfile?>.success(ownerProfile());
+      service.onRestore = () async =>
+          PlatformAdminResult<PlatformAdminProfile?>.success(ownerProfile());
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
 
       expect(find.byType(PlatformAdminHomeScreen), findsOneWidget);
     });
 
-    testWidgets('with one the server refuses, shows the sign-in and says the session ended, without an alarm',
+    testWidgets(
+        'with one the server refuses, shows the sign-in and says the session ended, without an alarm',
         (WidgetTester tester) async {
-      service.onRestore = () async => refused<PlatformAdminProfile?>('error_unauthenticated');
+      service.onRestore =
+          () async => refused<PlatformAdminProfile?>('error_unauthenticated');
 
       await pumpShellOverLogin(tester);
       await tester.pumpAndSettle();
@@ -115,14 +127,17 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
 
-    testWidgets('an API that is switched off is said as that, not as a connection that failed',
+    testWidgets(
+        'an API that is switched off is said as that, not as a connection that failed',
         (WidgetTester tester) async {
-      service.onRestore = () async => refused<PlatformAdminProfile?>('error_api_switched_off');
+      service.onRestore =
+          () async => refused<PlatformAdminProfile?>('error_api_switched_off');
 
       await pumpShellOverLogin(tester);
       await tester.pumpAndSettle();
 
-      expect(find.text('Platform admin is not available right now.'), findsOneWidget);
+      expect(find.text('Platform admin is not available right now.'),
+          findsOneWidget);
     });
   });
 
@@ -130,23 +145,30 @@ void main() {
     late DateTime now;
 
     setUp(() {
-      service.onSignIn = () async => PlatformAdminResult<PlatformAdminSignInStep>.success(secondFactorWanted());
+      service.onSignIn = () async =>
+          PlatformAdminResult<PlatformAdminSignInStep>.success(
+              secondFactorWanted());
       now = DateTime.utc(2026, 11, 17, 10);
-      controller = PlatformAdminController(platformAdminServiceInterface: service, now: () => now);
+      controller = PlatformAdminController(
+          platformAdminServiceInterface: service, now: () => now);
     });
 
     Future<void> passwordStep(WidgetTester tester) async {
       await pumpShellOverLogin(tester);
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).at(0), 'owner@example.test');
+      await tester.enterText(
+          find.byType(TextField).at(0), 'owner@example.test');
       await tester.enterText(find.byType(TextField).at(1), 'a-password');
       await tester.tap(find.text('Sign in'));
       await tester.pumpAndSettle();
     }
 
-    Finder codeField() => find.descendant(of: find.byType(CustomTextFieldWidget), matching: find.byType(TextField));
+    Finder codeField() => find.descendant(
+        of: find.byType(CustomTextFieldWidget),
+        matching: find.byType(TextField));
 
-    testWidgets('a good password leads to the second step, in the same route, and not to the signed-in screens',
+    testWidgets(
+        'a good password leads to the second step, in the same route, and not to the signed-in screens',
         (WidgetTester tester) async {
       await passwordStep(tester);
 
@@ -156,7 +178,8 @@ void main() {
       expect(controller.stage, PlatformAdminStage.secondFactor);
     });
 
-    testWidgets('a right code leads to the signed-in screens, and the second step is gone',
+    testWidgets(
+        'a right code leads to the signed-in screens, and the second step is gone',
         (WidgetTester tester) async {
       await passwordStep(tester);
 
@@ -168,7 +191,8 @@ void main() {
       expect(find.byType(PlatformAdminSecondFactorScreen), findsNothing);
     });
 
-    testWidgets('going back shows the password step again, with the password gone and no note',
+    testWidgets(
+        'going back shows the password step again, with the password gone and no note',
         (WidgetTester tester) async {
       await passwordStep(tester);
 
@@ -176,13 +200,23 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(PlatformAdminSignInScreen), findsOneWidget);
-      expect(find.text('The sign-in took too long. Enter your password again.'), findsNothing);
-      expect(find.text('Too many wrong codes. Enter your password again.'), findsNothing);
-      expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text, isEmpty);
+      expect(find.text('The sign-in took too long. Enter your password again.'),
+          findsNothing);
+      expect(find.text('Too many wrong codes. Enter your password again.'),
+          findsNothing);
+      expect(
+          tester
+              .widget<TextField>(find.byType(TextField).at(1))
+              .controller!
+              .text,
+          isEmpty);
     });
 
-    testWidgets('five wrong codes show the password step again, with the reason, calmly', (WidgetTester tester) async {
-      service.onSignInWithSecondFactor = () async => refused<PlatformAdminSignIn>('mfa_failed');
+    testWidgets(
+        'five wrong codes show the password step again, with the reason, calmly',
+        (WidgetTester tester) async {
+      service.onSignInWithSecondFactor =
+          () async => refused<PlatformAdminSignIn>('mfa_failed');
       await passwordStep(tester);
 
       for (int attempt = 0; attempt < 5; attempt++) {
@@ -192,7 +226,8 @@ void main() {
       }
 
       expect(find.byType(PlatformAdminSignInScreen), findsOneWidget);
-      expect(find.text('Too many wrong codes. Enter your password again.'), findsOneWidget);
+      expect(find.text('Too many wrong codes. Enter your password again.'),
+          findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
     });
 
@@ -207,13 +242,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(PlatformAdminSignInScreen), findsOneWidget);
-      expect(find.text('The sign-in took too long. Enter your password again.'), findsOneWidget);
+      expect(find.text('The sign-in took too long. Enter your password again.'),
+          findsOneWidget);
       expect(service.count('signInWithSecondFactor'), 0);
     });
 
-    testWidgets('a session that is refused as soon as it is open shows the password step with the note that it ended',
+    testWidgets(
+        'a session that is refused as soon as it is open shows the password step with the note that it ended',
         (WidgetTester tester) async {
-      service.onProfile = () async => refused<PlatformAdminProfile>('error_unauthenticated');
+      service.onProfile =
+          () async => refused<PlatformAdminProfile>('error_unauthenticated');
       await passwordStep(tester);
 
       await tester.enterText(codeField(), '123456');
@@ -226,24 +264,30 @@ void main() {
   });
 
   group('while the admin is in the shell', () {
-    testWidgets('signing in shows the signed-in screens, in the same route', (WidgetTester tester) async {
+    testWidgets('signing in shows the signed-in screens, in the same route',
+        (WidgetTester tester) async {
       await pumpShellOverLogin(tester);
       await tester.pumpAndSettle();
 
-      await controller.signIn(email: 'owner@example.test', password: 'a-password', deviceName: 'Pixel 9');
+      await controller.signIn(
+          email: 'owner@example.test',
+          password: 'a-password',
+          deviceName: 'Pixel 9');
       await tester.pumpAndSettle();
 
       expect(find.byType(PlatformAdminHomeScreen), findsOneWidget);
       expect(find.byType(PlatformAdminSignInScreen), findsNothing);
     });
 
-    testWidgets('a refusal of the token, met by any screen, puts the admin back at the sign-in with a note, silently',
+    testWidgets(
+        'a refusal of the token, met by any screen, puts the admin back at the sign-in with a note, silently',
         (WidgetTester tester) async {
-      service.onRestore = () async => PlatformAdminResult<PlatformAdminProfile?>.success(ownerProfile());
+      service.onRestore = () async =>
+          PlatformAdminResult<PlatformAdminProfile?>.success(ownerProfile());
       await pumpShellOverLogin(tester);
       await tester.pumpAndSettle();
-      service.onOverview =
-          (String market, int? windowDays) async => refused<PlatformOverviewModel>('error_unauthenticated');
+      service.onOverview = (String market, int? windowDays) async =>
+          refused<PlatformOverviewModel>('error_unauthenticated');
 
       await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
       await tester.pump(const Duration(seconds: 1));
@@ -257,15 +301,19 @@ void main() {
       expect(controller.profile, isNull);
     });
 
-    testWidgets('signing out leaves the shell, and the seller\'s login screen is what is in front',
+    testWidgets(
+        'signing out leaves the shell, and the seller\'s login screen is what is in front',
         (WidgetTester tester) async {
-      service.onRestore = () async => PlatformAdminResult<PlatformAdminProfile?>.success(ownerProfile());
+      service.onRestore = () async =>
+          PlatformAdminResult<PlatformAdminProfile?>.success(ownerProfile());
       await pumpShellOverLogin(tester);
       await tester.pumpAndSettle();
-      await tester.tap(find.descendant(of: find.byType(AuraNavBarWidget), matching: find.text('Sessions')));
+      await tester.tap(find.descendant(
+          of: find.byType(AuraNavBarWidget), matching: find.text('Sessions')));
       await tester.pump();
       await tester.pump();
-      await tester.scrollUntilVisible(find.text('Sign out'), 300, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(find.text('Sign out'), 300,
+          scrollable: find.byType(Scrollable).first);
 
       await tester.ensureVisible(find.text('Sign out'));
       await tester.pump();
@@ -281,7 +329,8 @@ void main() {
     testWidgets(
         'leaving with the back button also returns to the login screen, and leaves the session where it was for the next opening',
         (WidgetTester tester) async {
-      service.onRestore = () async => PlatformAdminResult<PlatformAdminProfile?>.success(ownerProfile());
+      service.onRestore = () async =>
+          PlatformAdminResult<PlatformAdminProfile?>.success(ownerProfile());
       await pumpShellOverLogin(tester);
       await tester.pumpAndSettle();
 
@@ -289,7 +338,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('the seller\'s login screen'), findsOneWidget);
-      expect(service.calls, isNot(contains('signOut')), reason: 'leaving is not signing out');
+      expect(service.calls, isNot(contains('signOut')),
+          reason: 'leaving is not signing out');
     });
   });
 }

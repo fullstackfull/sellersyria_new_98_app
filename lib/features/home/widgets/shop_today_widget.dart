@@ -274,8 +274,7 @@ class _MonthSoFar extends StatelessWidget {
               children: <Widget>[
                 Row(children: <Widget>[
                   Text(getTranslated('this_month', context)!,
-                      style:
-                          AuraType.words(16, FontWeight.w800, palette.text)),
+                      style: AuraType.words(16, FontWeight.w800, palette.text)),
                   const SizedBox(width: 16),
                   Expanded(
                     child: FittedBox(

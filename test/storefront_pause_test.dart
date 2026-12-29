@@ -25,7 +25,11 @@ import 'market_selector/support/market_support.dart';
 /// The first tests are the ones that protect what exists: an answer with no per-market block, and a platform whose markets are all selling,
 /// read as no markets stopped, and the notice draws nothing -- so the screen a single-market platform shows is byte for byte what it was.
 void main() {
-  Map<String, dynamic> pauseOf(String country, {String? message, String? mode = 'maintenance', String state = 'paused'}) => <String, dynamic>{
+  Map<String, dynamic> pauseOf(String country,
+          {String? message,
+          String? mode = 'maintenance',
+          String state = 'paused'}) =>
+      <String, dynamic>{
         'country': country,
         'state': state,
         'mode': mode,
@@ -39,14 +43,25 @@ void main() {
       expect(StorefrontPause.mapFromJson(<String, dynamic>{}), isEmpty);
     });
 
-    test('an answer this build cannot read is no markets stopped, and never an exception', () {
+    test(
+        'an answer this build cannot read is no markets stopped, and never an exception',
+        () {
       expect(StorefrontPause.mapFromJson('paused'), isEmpty);
-      expect(StorefrontPause.mapFromJson(<String, dynamic>{'KW': 'paused'}), isEmpty);
-      expect(StorefrontPause.mapFromJson(<String, dynamic>{'KW': <String, dynamic>{'state': 'paused'}}), isEmpty, reason: 'an entry with no country names no market');
+      expect(StorefrontPause.mapFromJson(<String, dynamic>{'KW': 'paused'}),
+          isEmpty);
+      expect(
+          StorefrontPause.mapFromJson(<String, dynamic>{
+            'KW': <String, dynamic>{'state': 'paused'}
+          }),
+          isEmpty,
+          reason: 'an entry with no country names no market');
     });
 
-    test('a stopped market is read with its mode, its message and its country in one case', () {
-      final Map<String, StorefrontPause> stopped = StorefrontPause.mapFromJson(<String, dynamic>{
+    test(
+        'a stopped market is read with its mode, its message and its country in one case',
+        () {
+      final Map<String, StorefrontPause> stopped =
+          StorefrontPause.mapFromJson(<String, dynamic>{
         'kw': pauseOf(' kw ', message: 'Back on Sunday'),
       });
 
@@ -57,14 +72,24 @@ void main() {
       expect(stopped['KW']!.until, isNull);
     });
 
-    test('a message the operator did not write is null and not an empty line', () {
-      expect(StorefrontPause.mapFromJson(<String, dynamic>{'KW': pauseOf('KW', message: '   ')})['KW']!.message, isNull);
-      expect(StorefrontPause.mapFromJson(<String, dynamic>{'KW': pauseOf('KW', mode: null)})['KW']!.mode, isNull);
+    test('a message the operator did not write is null and not an empty line',
+        () {
+      expect(
+          StorefrontPause.mapFromJson(
+                  <String, dynamic>{'KW': pauseOf('KW', message: '   ')})['KW']!
+              .message,
+          isNull);
+      expect(
+          StorefrontPause.mapFromJson(
+                  <String, dynamic>{'KW': pauseOf('KW', mode: null)})['KW']!
+              .mode,
+          isNull);
     });
   });
 
   group('the market the seller is working in', () {
-    final Map<String, StorefrontPause> stopped = StorefrontPause.mapFromJson(<String, dynamic>{'KW': pauseOf('KW')});
+    final Map<String, StorefrontPause> stopped =
+        StorefrontPause.mapFromJson(<String, dynamic>{'KW': pauseOf('KW')});
 
     test('is found when it is the one that stopped', () {
       expect(stopped.ofMarket(MarketScope.kuwait)?.country, 'KW');
@@ -74,7 +99,9 @@ void main() {
       expect(stopped.ofMarket(MarketScope.saudiArabia), isNull);
     });
 
-    test('All Markets is no one market, so it can never be the one that stopped', () {
+    test(
+        'All Markets is no one market, so it can never be the one that stopped',
+        () {
       expect(stopped.ofMarket(MarketScope.allMarkets), isNull);
       expect(stopped.ofMarket(null), isNull);
     });
@@ -88,56 +115,84 @@ void main() {
       preferences = await SharedPreferences.getInstance();
     });
 
-    Future<void> show(WidgetTester tester, {required Map<String, StorefrontPause> stopped, required MarketScope market}) async {
+    Future<void> show(WidgetTester tester,
+        {required Map<String, StorefrontPause> stopped,
+        required MarketScope market}) async {
       final SellerMarketController controller = controllerOn(preferences);
       await controller.choose(market);
 
       await tester.pumpWidget(await MarketHarness.app(
         tester,
-        home: Scaffold(body: Center(child: PausedMarketNotice(marketController: controller, pauses: stopped))),
+        home: Scaffold(
+            body: Center(
+                child: PausedMarketNotice(
+                    marketController: controller, pauses: stopped))),
       ));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('nothing at all when no market is stopped', (WidgetTester tester) async {
-      await show(tester, stopped: const <String, StorefrontPause>{}, market: MarketScope.kuwait);
+    testWidgets('nothing at all when no market is stopped',
+        (WidgetTester tester) async {
+      await show(tester,
+          stopped: const <String, StorefrontPause>{},
+          market: MarketScope.kuwait);
 
       expect(find.byType(Text), findsNothing);
     });
 
-    testWidgets('nothing when the market the seller works in is selling', (WidgetTester tester) async {
-      await show(tester, stopped: StorefrontPause.mapFromJson(<String, dynamic>{'KW': pauseOf('KW')}), market: MarketScope.saudiArabia);
+    testWidgets('nothing when the market the seller works in is selling',
+        (WidgetTester tester) async {
+      await show(tester,
+          stopped: StorefrontPause.mapFromJson(
+              <String, dynamic>{'KW': pauseOf('KW')}),
+          market: MarketScope.saudiArabia);
 
       expect(find.byType(Text), findsNothing);
     });
 
-    testWidgets('the market by name when it is the one that stopped', (WidgetTester tester) async {
-      await show(tester, stopped: StorefrontPause.mapFromJson(<String, dynamic>{'KW': pauseOf('KW')}), market: MarketScope.kuwait);
+    testWidgets('the market by name when it is the one that stopped',
+        (WidgetTester tester) async {
+      await show(tester,
+          stopped: StorefrontPause.mapFromJson(
+              <String, dynamic>{'KW': pauseOf('KW')}),
+          market: MarketScope.kuwait);
 
       expect(find.textContaining('Kuwait'), findsOneWidget);
     });
 
-    testWidgets('and the operator\'s own words about it, when they wrote any', (WidgetTester tester) async {
+    testWidgets('and the operator\'s own words about it, when they wrote any',
+        (WidgetTester tester) async {
       await show(
         tester,
-        stopped: StorefrontPause.mapFromJson(<String, dynamic>{'KW': pauseOf('KW', message: 'Back on Sunday')}),
+        stopped: StorefrontPause.mapFromJson(
+            <String, dynamic>{'KW': pauseOf('KW', message: 'Back on Sunday')}),
         market: MarketScope.kuwait,
       );
 
       expect(find.text('Back on Sunday'), findsOneWidget);
     });
 
-    testWidgets('a market this build was not made for is said by its code when it is the one that stopped', (WidgetTester tester) async {
-      const MarketScope jordan = MarketScope(countryCode: 'JO', currencyCode: 'JOD', decimals: 3);
-      await preferences.setString(
-          AppConstants.storefrontServerMarkets, '[{"country":"JO","currency":"JOD","currency_decimals":3}]');
-      await show(tester, stopped: StorefrontPause.mapFromJson(<String, dynamic>{'JO': pauseOf('JO')}), market: jordan);
+    testWidgets(
+        'a market this build was not made for is said by its code when it is the one that stopped',
+        (WidgetTester tester) async {
+      const MarketScope jordan =
+          MarketScope(countryCode: 'JO', currencyCode: 'JOD', decimals: 3);
+      await preferences.setString(AppConstants.storefrontServerMarkets,
+          '[{"country":"JO","currency":"JOD","currency_decimals":3}]');
+      await show(tester,
+          stopped: StorefrontPause.mapFromJson(
+              <String, dynamic>{'JO': pauseOf('JO')}),
+          market: jordan);
 
       expect(find.textContaining('JO'), findsOneWidget);
     });
 
-    testWidgets('and nothing is said of it to a seller who works in another', (WidgetTester tester) async {
-      await show(tester, stopped: StorefrontPause.mapFromJson(<String, dynamic>{'JO': pauseOf('JO')}), market: MarketScope.kuwait);
+    testWidgets('and nothing is said of it to a seller who works in another',
+        (WidgetTester tester) async {
+      await show(tester,
+          stopped: StorefrontPause.mapFromJson(
+              <String, dynamic>{'JO': pauseOf('JO')}),
+          market: MarketScope.kuwait);
 
       expect(find.byType(Text), findsNothing);
     });
@@ -164,9 +219,11 @@ void main() {
 
     tearDown(GetIt.instance.reset);
 
-    Map<String, dynamic> configNaming(Map<String, dynamic> pauses) => <String, dynamic>{'storefront_pause': pauses};
+    Map<String, dynamic> configNaming(Map<String, dynamic> pauses) =>
+        <String, dynamic>{'storefront_pause': pauses};
 
-    Future<_ServerAnswer> showNotice(WidgetTester tester, {SellerMarketController? market}) async {
+    Future<_ServerAnswer> showNotice(WidgetTester tester,
+        {SellerMarketController? market}) async {
       final _ServerAnswer server = _ServerAnswer();
 
       await tester.pumpWidget(await MarketHarness.app(
@@ -174,29 +231,37 @@ void main() {
         providers: <ChangeNotifierProvider<SplashController>>[
           ChangeNotifierProvider<SplashController>.value(value: server),
         ],
-        home: Scaffold(body: Center(child: PausedMarketNotice(marketController: market))),
+        home: Scaffold(
+            body: Center(child: PausedMarketNotice(marketController: market))),
       ));
       await tester.pumpAndSettle();
 
       return server;
     }
 
-    testWidgets('appears while the seller is looking at the screen, without them going anywhere', (WidgetTester tester) async {
+    testWidgets(
+        'appears while the seller is looking at the screen, without them going anywhere',
+        (WidgetTester tester) async {
       final SellerMarketController market = controllerOn(preferences);
       await market.choose(MarketScope.kuwait);
 
       final _ServerAnswer server = await showNotice(tester, market: market);
 
-      expect(find.byType(Text), findsNothing, reason: 'the market is selling, so the screen is what it was');
+      expect(find.byType(Text), findsNothing,
+          reason: 'the market is selling, so the screen is what it was');
 
-      server.serve(configNaming(<String, dynamic>{'KW': pauseOf('KW', message: 'Back on Sunday')}));
+      server.serve(configNaming(
+          <String, dynamic>{'KW': pauseOf('KW', message: 'Back on Sunday')}));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Kuwait'), findsOneWidget, reason: 'the push re-asked the server, and nobody had to navigate for this');
+      expect(find.textContaining('Kuwait'), findsOneWidget,
+          reason:
+              'the push re-asked the server, and nobody had to navigate for this');
       expect(find.text('Back on Sunday'), findsOneWidget);
     });
 
-    testWidgets('and goes again when that market is selling again', (WidgetTester tester) async {
+    testWidgets('and goes again when that market is selling again',
+        (WidgetTester tester) async {
       final SellerMarketController market = controllerOn(preferences);
       await market.choose(MarketScope.kuwait);
 
@@ -208,10 +273,13 @@ void main() {
       server.serve(configNaming(<String, dynamic>{}));
       await tester.pumpAndSettle();
 
-      expect(find.byType(Text), findsNothing, reason: 'the market is open again and the seller is told nothing');
+      expect(find.byType(Text), findsNothing,
+          reason: 'the market is open again and the seller is told nothing');
     });
 
-    testWidgets('says nothing on a build with storefronts off, whatever the server sends', (WidgetTester tester) async {
+    testWidgets(
+        'says nothing on a build with storefronts off, whatever the server sends',
+        (WidgetTester tester) async {
       final _ServerAnswer server = await showNotice(tester);
 
       server.serve(configNaming(<String, dynamic>{'KW': pauseOf('KW')}));
@@ -220,7 +288,8 @@ void main() {
       expect(
         find.byType(Text),
         findsNothing,
-        reason: 'the container registers no SellerMarketController while storefronts are off, so no market is the sellers and nothing is said',
+        reason:
+            'the container registers no SellerMarketController while storefronts are off, so no market is the sellers and nothing is said',
       );
     });
 
@@ -230,10 +299,16 @@ void main() {
     /// analytics requests from `initState`, and standing all of that up would measure the harness more than the screen. So this asserts
     /// that the screen's source puts the notice in the column it builds, and nothing about how it renders -- the cases above do that. A
     /// placement that was moved or deleted would fail here, which is the regression that would make every case above vacuous again.
-    test('the home screen is where the notice is placed, first in its column', () {
-      final String home = File('lib/features/home/screens/home_page_screen.dart').readAsStringSync();
+    test('the home screen is where the notice is placed, first in its column',
+        () {
+      final String home =
+          File('lib/features/home/screens/home_page_screen.dart')
+              .readAsStringSync();
 
-      expect(home, contains("import 'package:syriacosmeticsmanger/features/storefront/widgets/paused_market_notice.dart';"));
+      expect(
+          home,
+          contains(
+              "import 'package:syriacosmeticsmanger/features/storefront/widgets/paused_market_notice.dart';"));
 
       final RegExp firstInTheColumn = RegExp(
         r'children: \[\s*(//[^\n]*\n\s*)*const Padding\(\s*padding: EdgeInsets\.symmetric\(horizontal: Dimensions\.paddingSizeSmall\),\s*child: PausedMarketNotice\(\),\s*\),',
@@ -242,12 +317,12 @@ void main() {
       expect(
         firstInTheColumn.hasMatch(home),
         isTrue,
-        reason: 'the notice must be the first child of the home screen column: a stopped market outranks everything else on that screen',
+        reason:
+            'the notice must be the first child of the home screen column: a stopped market outranks everything else on that screen',
       );
     });
   });
 }
-
 
 /// A [SplashController] whose config is whatever the test last served, notifying as the real one does when `initConfig()` answers.
 ///
@@ -262,7 +337,8 @@ class _ServerAnswer extends SplashController {
   ConfigModel? get configModel => _answer;
 
   void serve(Map<String, dynamic> json) {
-    _answer = ConfigModel()..storefrontPause = StorefrontPause.mapFromJson(json['storefront_pause']);
+    _answer = ConfigModel()
+      ..storefrontPause = StorefrontPause.mapFromJson(json['storefront_pause']);
     notifyListeners();
   }
 }

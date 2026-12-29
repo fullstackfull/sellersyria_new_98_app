@@ -80,8 +80,8 @@ class _WithoutTerms extends StatelessWidget {
   Widget build(BuildContext context) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
         Text(getTranslated('please_setup_the_configuration_first', context)!,
-            style: AuraType.title
-                .copyWith(color: AuraPalette.of(context).text)),
+            style:
+                AuraType.title.copyWith(color: AuraPalette.of(context).text)),
         const SizedBox(height: 14),
         FilledButton(
             onPressed: onTerms,
@@ -155,10 +155,8 @@ class _Off extends StatelessWidget {
                   isOneForAll ? 'flat_discount' : 'discount', context)!,
               style: AuraType.label.copyWith(color: palette.secondText)),
           if (isOneForAll)
-            AuraCountWidget(
-                '${plainNumber(terms.discountAmount?.toDouble())}%',
-                size: 54,
-                markColor: palette.accentBright)
+            AuraCountWidget('${plainNumber(terms.discountAmount?.toDouble())}%',
+                size: 54, markColor: palette.accentBright)
           else
             Padding(
               padding: const EdgeInsets.only(top: 4),

@@ -14,7 +14,9 @@ int _occurrences(String source, String text) => text.allMatches(source).length;
 /// its name that it reads the source and does not run it.
 void main() {
   group('by reading the source', () {
-    test('every upload built with package:http takes its headers from the client', () {
+    test(
+        'every upload built with package:http takes its headers from the client',
+        () {
       final Map<String, int> sitesWithoutHelper = <String, int>{};
       int sites = 0;
       for (final File file in _dartFilesUnder('lib')) {
@@ -31,44 +33,74 @@ void main() {
       expect(sitesWithoutHelper, isEmpty);
     });
 
-    test('the dashboard builds its title area with the widget that carries the market label, and says nothing of whether it is on', () {
-      final String dashboard = File('lib/features/home/screens/home_page_screen.dart').readAsStringSync();
+    test(
+        'the dashboard builds its title area with the widget that carries the market label, and says nothing of whether it is on',
+        () {
+      final String dashboard =
+          File('lib/features/home/screens/home_page_screen.dart')
+              .readAsStringSync();
 
       expect(dashboard, contains('const HomeAppBarWidget(),'));
       expect(dashboard, isNot(contains('SliverAppBar')));
     });
 
-    test('the title areas of the dashboard and of the order list put the market label in front of their action through the labelled action', () {
-      final String dashboardBar = File('lib/features/home/widgets/home_app_bar_widget.dart').readAsStringSync();
-      final String orderList = File('lib/features/order/screens/order_screen.dart').readAsStringSync();
+    test(
+        'the title areas of the dashboard and of the order list put the market label in front of their action through the labelled action',
+        () {
+      final String dashboardBar =
+          File('lib/features/home/widgets/home_app_bar_widget.dart')
+              .readAsStringSync();
+      final String orderList =
+          File('lib/features/order/screens/order_screen.dart')
+              .readAsStringSync();
 
-      expect(RegExp(r'MarketLabeledAction\(\s*enabled: storefrontsEnabled,').hasMatch(dashboardBar), isTrue);
-      expect(orderList, contains('MarketLabeledAction(enabled: widget.storefrontsEnabled, action: '));
+      expect(
+          RegExp(r'MarketLabeledAction\(\s*enabled: storefrontsEnabled,')
+              .hasMatch(dashboardBar),
+          isTrue);
+      expect(
+          orderList,
+          contains(
+              'MarketLabeledAction(enabled: widget.storefrontsEnabled, action: '));
       for (final String source in <String>[dashboardBar, orderList]) {
         expect(source, isNot(contains('MarketLabel(')));
       }
     });
 
-    test('no screen of the app says whether its market label, its tile or its client is on: all of them follow what the shop said', () {
+    test(
+        'no screen of the app says whether its market label, its tile or its client is on: all of them follow what the shop said',
+        () {
       for (final File file in _dartFilesUnder('lib')) {
         final String source = file.readAsStringSync();
 
         // A helper that TAKES the answer, and goes by the shop's where none is given, may pass its own parameter on -- that is still one
         // answer, the shop's. What the rule forbids is a caller stating an answer of its own, so a file naming a literal is caught either
         // way. `NotificationMarket` and `SellerPushTopics` are written this way: a test drives them both ways, and no screen names it.
-        final bool takesTheFlagItself = source.contains('bool? storefrontsEnabled,') || source.contains('bool? storefrontsEnabled}');
+        final bool takesTheFlagItself =
+            source.contains('bool? storefrontsEnabled,') ||
+                source.contains('bool? storefrontsEnabled}');
 
         if (takesTheFlagItself) {
-          expect(RegExp(r'storefrontsEnabled:\s*(true|false)\b').hasMatch(source), isFalse, reason: file.path);
+          expect(
+              RegExp(r'storefrontsEnabled:\s*(true|false)\b').hasMatch(source),
+              isFalse,
+              reason: file.path);
         } else {
-          expect(source, isNot(contains('storefrontsEnabled:')), reason: file.path);
+          expect(source, isNot(contains('storefrontsEnabled:')),
+              reason: file.path);
         }
 
-        expect(RegExp(r'MarketLabeledAction\(\s*enabled:\s*(true|false)\b').hasMatch(source), isFalse, reason: file.path);
+        expect(
+            RegExp(r'MarketLabeledAction\(\s*enabled:\s*(true|false)\b')
+                .hasMatch(source),
+            isFalse,
+            reason: file.path);
       }
     });
 
-    test('the container registers the market through the storefront registration, which registers nothing while storefronts are off', () {
+    test(
+        'the container registers the market through the storefront registration, which registers nothing while storefronts are off',
+        () {
       final String container = File('lib/di_container.dart').readAsStringSync();
 
       expect(container, contains('registerStorefrontDependencies(sl);'));
@@ -76,7 +108,9 @@ void main() {
       expect(container, isNot(contains('SellerMarketController')));
     });
 
-    test('the app entry makes no provider of the market: its widgets read it from the container', () {
+    test(
+        'the app entry makes no provider of the market: its widgets read it from the container',
+        () {
       final String entry = File('lib/main.dart').readAsStringSync();
 
       expect(entry, isNot(contains('SellerMarketController')));

@@ -118,8 +118,7 @@ class _AuraGlassState extends State<AuraGlass> {
     );
   }
 
-  Color _body(AuraPalette palette, AuraLight light,
-      {required bool isLive}) {
+  Color _body(AuraPalette palette, AuraLight light, {required bool isLive}) {
     if (!_isGlass) {
       return palette.surfaceOver.withValues(alpha: widget.strength);
     }

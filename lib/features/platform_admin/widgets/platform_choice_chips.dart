@@ -34,7 +34,9 @@ class PlatformChipRow<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<Widget> chips = options.map((PlatformChipOption<T> option) => _chip(context, option)).toList();
+    final List<Widget> chips = options
+        .map((PlatformChipOption<T> option) => _chip(context, option))
+        .toList();
 
     return laidOut?.call(chips) ??
         Wrap(spacing: 7, runSpacing: 7, children: chips);
@@ -63,23 +65,24 @@ class PlatformChipRow<T> extends StatelessWidget {
     final AuraPalette palette = AuraPalette.of(context);
 
     return AnimatedContainer(
-          duration: AuraMotion.of(context).duration,
-          curve: AuraMotion.curve,
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          decoration: BoxDecoration(
-            color: isSelected ? palette.text : palette.fill,
-            borderRadius: BorderRadius.circular(AuraShape.button),
-          ),
-          child: Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: Text(
-              label,
-              style: AuraType.words(14.5, FontWeight.w700, isSelected ? palette.surface : palette.secondText)
-                  .copyWith(height: 1.3),
-            ),
-          ),
-        );
+      duration: AuraMotion.of(context).duration,
+      curve: AuraMotion.curve,
+      constraints: const BoxConstraints(minHeight: 44),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: isSelected ? palette.text : palette.fill,
+        borderRadius: BorderRadius.circular(AuraShape.button),
+      ),
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Text(
+          label,
+          style: AuraType.words(14.5, FontWeight.w700,
+                  isSelected ? palette.surface : palette.secondText)
+              .copyWith(height: 1.3),
+        ),
+      ),
+    );
   }
 }

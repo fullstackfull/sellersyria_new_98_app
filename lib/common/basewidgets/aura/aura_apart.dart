@@ -16,6 +16,6 @@ String auraQuotesApart(String sentence) => sentence.replaceAllMapped(
 
 /// The name of a product as it is written on a card: a number at its end keeps to the word before it
 /// and never stands alone on the next line.
-String auraProductName(String? name) =>
-    (name ?? '').trim().replaceFirstMapped(_numberAtTheEnd,
-        (Match number) => '\u00A0${number[1]!.replaceAll(' ', '\u00A0')}');
+String auraProductName(String? name) => (name ?? '').trim().replaceFirstMapped(
+    _numberAtTheEnd,
+    (Match number) => '\u00A0${number[1]!.replaceAll(' ', '\u00A0')}');

@@ -25,7 +25,8 @@ class _AnsweringOrderEditService implements OrderEditServiceInterface {
   final ApiResponse answer;
 
   @override
-  Future<dynamic> editOrderSubmit({required Map<String, dynamic> data}) async => answer;
+  Future<dynamic> editOrderSubmit({required Map<String, dynamic> data}) async =>
+      answer;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -37,7 +38,8 @@ class _UnusedOrderDetailsService implements OrderDetailsServiceInterface {
 }
 
 class _RecordingOrderDetailsController extends OrderDetailsController {
-  _RecordingOrderDetailsController() : super(orderDetailsServiceInterface: _UnusedOrderDetailsService());
+  _RecordingOrderDetailsController()
+      : super(orderDetailsServiceInterface: _UnusedOrderDetailsService());
 
   final List<String> reloadedOrders = <String>[];
 
@@ -50,7 +52,8 @@ class _RecordingOrderDetailsController extends OrderDetailsController {
   Future<void> getOrderBreakdown(String orderID) async {}
 }
 
-class _PreloadedLocalizationDelegate extends LocalizationsDelegate<AppLocalization> {
+class _PreloadedLocalizationDelegate
+    extends LocalizationsDelegate<AppLocalization> {
   const _PreloadedLocalizationDelegate(this.localization);
 
   final AppLocalization localization;
@@ -59,21 +62,27 @@ class _PreloadedLocalizationDelegate extends LocalizationsDelegate<AppLocalizati
   bool isSupported(Locale locale) => true;
 
   @override
-  Future<AppLocalization> load(Locale locale) => SynchronousFuture<AppLocalization>(localization);
+  Future<AppLocalization> load(Locale locale) =>
+      SynchronousFuture<AppLocalization>(localization);
 
   @override
-  bool shouldReload(covariant LocalizationsDelegate<AppLocalization> old) => false;
+  bool shouldReload(covariant LocalizationsDelegate<AppLocalization> old) =>
+      false;
 }
 
 ApiResponse _answered(Object? body) {
   return ApiResponse.withSuccess(Response<dynamic>(
-    requestOptions: RequestOptions(path: '/api/v3/seller/orders/edit-order-submit'),
+    requestOptions:
+        RequestOptions(path: '/api/v3/seller/orders/edit-order-submit'),
     statusCode: 200,
     data: body,
   ));
 }
 
-const Map<String, dynamic> _submission = <String, dynamic>{'order_id': '100123', 'products': '[]'};
+const Map<String, dynamic> _submission = <String, dynamic>{
+  'order_id': '100123',
+  'products': '[]'
+};
 
 void main() {
   late AppLocalization english;
@@ -84,37 +93,50 @@ void main() {
     await english.load();
   });
 
-  Future<({OrderEditController controller, _RecordingOrderDetailsController orderDetails})> openApp(
+  Future<
+      ({
+        OrderEditController controller,
+        _RecordingOrderDetailsController orderDetails
+      })> openApp(
     WidgetTester tester,
     ApiResponse answer,
   ) async {
-    final _RecordingOrderDetailsController orderDetails = _RecordingOrderDetailsController();
+    final _RecordingOrderDetailsController orderDetails =
+        _RecordingOrderDetailsController();
     await tester.pumpWidget(
       ChangeNotifierProvider<OrderDetailsController>.value(
         value: orderDetails,
         child: MaterialApp(
           navigatorKey: navigatorKey,
-          localizationsDelegates: <LocalizationsDelegate<dynamic>>[_PreloadedLocalizationDelegate(english)],
+          localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+            _PreloadedLocalizationDelegate(english)
+          ],
           supportedLocales: const <Locale>[Locale('en')],
           home: const Scaffold(body: SizedBox.expand()),
         ),
       ),
     );
 
-    final OrderEditController controller =
-        OrderEditController(orderEditServiceInterface: _AnsweringOrderEditService(answer));
+    final OrderEditController controller = OrderEditController(
+        orderEditServiceInterface: _AnsweringOrderEditService(answer));
     return (controller: controller, orderDetails: orderDetails);
   }
 
   group('order edit submit flow', () {
-    testWidgets('a refused edit shows the server message, reloads nothing and is not reported as saved',
+    testWidgets(
+        'a refused edit shows the server message, reloads nothing and is not reported as saved',
         (WidgetTester tester) async {
       final app = await openApp(
         tester,
-        _answered(<String, dynamic>{'status': 'error', 'message': 'Out of stock', 'request': _submission}),
+        _answered(<String, dynamic>{
+          'status': 'error',
+          'message': 'Out of stock',
+          'request': _submission
+        }),
       );
 
-      final OrderEditSubmitResult result = await app.controller.editOrderSubmit(_submission);
+      final OrderEditSubmitResult result =
+          await app.controller.editOrderSubmit(_submission);
       await tester.pump();
 
       expect(result.isSaved, isFalse);
@@ -123,28 +145,38 @@ void main() {
       expect(app.controller.isUpdateCartLoading, isFalse);
     });
 
-    testWidgets('a refusal that carries no message still says something, in the active language',
+    testWidgets(
+        'a refusal that carries no message still says something, in the active language',
         (WidgetTester tester) async {
-      final app = await openApp(tester, _answered(<String, dynamic>{'status': 'error'}));
+      final app = await openApp(
+          tester, _answered(<String, dynamic>{'status': 'error'}));
 
-      final OrderEditSubmitResult result = await app.controller.editOrderSubmit(_submission);
+      final OrderEditSubmitResult result =
+          await app.controller.editOrderSubmit(_submission);
       await tester.pump();
 
       final String generic = english.translate('something_went_wrong')!;
-      expect(generic, isNot('something_went_wrong'), reason: 'the key must exist in the language file');
+      expect(generic, isNot('something_went_wrong'),
+          reason: 'the key must exist in the language file');
       expect(result.isSaved, isFalse);
       expect(find.text(generic), findsOneWidget);
       expect(app.orderDetails.reloadedOrders, isEmpty);
       expect(app.controller.isUpdateCartLoading, isFalse);
     });
 
-    testWidgets('a saved edit reloads the order and shows no error', (WidgetTester tester) async {
+    testWidgets('a saved edit reloads the order and shows no error',
+        (WidgetTester tester) async {
       final app = await openApp(
         tester,
-        _answered(<String, dynamic>{'status': 'success', 'message': 'Order edited successfully', 'request': _submission}),
+        _answered(<String, dynamic>{
+          'status': 'success',
+          'message': 'Order edited successfully',
+          'request': _submission
+        }),
       );
 
-      final OrderEditSubmitResult result = await app.controller.editOrderSubmit(_submission);
+      final OrderEditSubmitResult result =
+          await app.controller.editOrderSubmit(_submission);
       await tester.pump();
 
       expect(result.isSaved, isTrue);
@@ -153,15 +185,19 @@ void main() {
       expect(app.controller.isUpdateCartLoading, isFalse);
     });
 
-    testWidgets('an edit that was not answered at all is reported by the usual error handling, not as saved',
+    testWidgets(
+        'an edit that was not answered at all is reported by the usual error handling, not as saved',
         (WidgetTester tester) async {
-      final app = await openApp(tester, ApiResponse.withError('no_internet_connection'));
+      final app = await openApp(
+          tester, ApiResponse.withError('no_internet_connection'));
 
-      final OrderEditSubmitResult result = await app.controller.editOrderSubmit(_submission);
+      final OrderEditSubmitResult result =
+          await app.controller.editOrderSubmit(_submission);
       await tester.pump();
 
       expect(result.isSaved, isFalse);
-      expect(find.text(english.translate('no_internet_connection')!), findsOneWidget);
+      expect(find.text(english.translate('no_internet_connection')!),
+          findsOneWidget);
       expect(app.orderDetails.reloadedOrders, isEmpty);
       expect(app.controller.isUpdateCartLoading, isFalse);
     });

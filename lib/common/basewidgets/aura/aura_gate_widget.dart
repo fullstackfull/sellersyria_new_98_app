@@ -126,8 +126,7 @@ class AuraGateWidget extends StatelessWidget {
               child: IconButton(
                 tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                 onPressed: onBack,
-                icon:
-                    Icon(Icons.arrow_back_ios, color: AuraPalette.dark.text),
+                icon: Icon(Icons.arrow_back_ios, color: AuraPalette.dark.text),
               ),
             ),
         ]),
@@ -181,8 +180,8 @@ class AuraGateWidget extends StatelessWidget {
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(noteUnder!,
                         textDirection: TextDirection.ltr,
-                        style: AuraType.words(
-                            17, FontWeight.w800, palette.text)),
+                        style:
+                            AuraType.words(17, FontWeight.w800, palette.text)),
                   ),
                 const SizedBox(height: 24),
                 child,
@@ -206,8 +205,7 @@ class _Plate extends StatelessWidget {
           gradient: AuraLight.lampOf(AuraLight.sandLamp),
         ),
         child: Text(words,
-            style:
-                AuraType.words(13, FontWeight.w800, AuraLight.onSandLamp)),
+            style: AuraType.words(13, FontWeight.w800, AuraLight.onSandLamp)),
       );
 }
 

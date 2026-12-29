@@ -45,8 +45,7 @@ class AuraStageWidget extends StatelessWidget {
       litBy: litBy,
       sweptBy: sweptBy,
       child: Theme(
-        data:
-            auraTheme(Brightness.dark, languageCode: AuraType.languageCode),
+        data: auraTheme(Brightness.dark, languageCode: AuraType.languageCode),
         child: DefaultTextStyle.merge(
           style: TextStyle(color: AuraPalette.dark.text),
           child: Padding(padding: padding, child: child),

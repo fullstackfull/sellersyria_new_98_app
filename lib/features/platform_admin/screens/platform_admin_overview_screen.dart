@@ -175,8 +175,7 @@ class PlatformAdminOverviewScreen extends StatelessWidget {
             listenable: trends!,
             builder: (BuildContext context, _) =>
                 _marketByMarket(context, controller, overview)),
-      for (final PlatformMarketOverview market
-          in overview.markets) ...<Widget>[
+      for (final PlatformMarketOverview market in overview.markets) ...<Widget>[
         PlatformMarketCard(
           overview: market,
           market: controller.marketInfo(market.market),

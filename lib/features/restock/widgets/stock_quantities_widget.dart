@@ -162,10 +162,8 @@ class _StockQuantitiesWidgetState extends State<StockQuantitiesWidget> {
                 child: AuraFairLineWidget(
                   words: Text(getTranslated('total_quantity', context)!,
                       style: AuraType.label.copyWith(color: palette.text)),
-                  figure: AuraCountWidget(
-                      _restock.totalQuantityController.text,
-                      size: 30,
-                      align: AlignmentDirectional.centerEnd),
+                  figure: AuraCountWidget(_restock.totalQuantityController.text,
+                      size: 30, align: AlignmentDirectional.centerEnd),
                 ),
               ),
             );
@@ -231,8 +229,8 @@ class _Choice extends StatelessWidget {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
                           Text(name,
-                              style: AuraType.label
-                                  .copyWith(color: palette.text)),
+                              style:
+                                  AuraType.label.copyWith(color: palette.text)),
                           if (isAsked)
                             AuraPillWidget(
                                 text: getTranslated(

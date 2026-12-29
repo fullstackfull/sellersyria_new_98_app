@@ -61,13 +61,11 @@ class _TrayOfGoodsWidgetState extends State<TrayOfGoodsWidget> {
             child: Row(children: <Widget>[
               Flexible(
                 child: Text(getTranslated('bulk_selected', context) ?? '',
-                    style:
-                        AuraType.label.copyWith(color: palette.secondText)),
+                    style: AuraType.label.copyWith(color: palette.secondText)),
               ),
               const SizedBox(width: 10),
               Text('${widget.goods.length}',
-                  style:
-                      AuraType.figure(26, weight: 400, color: palette.text)),
+                  style: AuraType.figure(26, weight: 400, color: palette.text)),
             ]),
           ),
           TextButton(

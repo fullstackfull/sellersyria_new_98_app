@@ -43,8 +43,7 @@ class MarketLabel extends StatelessWidget {
             borderRadius: BorderRadius.circular(Dimensions.radiusPill),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-            MarketFlagWidget(
-                code: controller.market.countryCode!, width: 19),
+            MarketFlagWidget(code: controller.market.countryCode!, width: 19),
             Flexible(
               child: Text(
                 name,

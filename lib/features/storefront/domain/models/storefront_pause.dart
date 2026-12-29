@@ -10,7 +10,12 @@ import 'package:syriacosmeticsmanger/features/storefront/domain/models/market_sc
 /// no storefront of its own. A market that is selling is simply not in the map, and the whole key is absent while storefronts are off, so a
 /// build that reads only the global block behaves exactly as before.
 class StorefrontPause {
-  const StorefrontPause({required this.country, required this.state, this.mode, this.message, this.until});
+  const StorefrontPause(
+      {required this.country,
+      required this.state,
+      this.mode,
+      this.message,
+      this.until});
 
   /// The market's two-letter code, as the server writes it.
   final String country;
@@ -32,7 +37,8 @@ class StorefrontPause {
       return null;
     }
 
-    final String country = (json['country'] ?? '').toString().trim().toUpperCase();
+    final String country =
+        (json['country'] ?? '').toString().trim().toUpperCase();
     final String state = (json['state'] ?? '').toString().trim();
 
     if (country.isEmpty || state.isEmpty) {

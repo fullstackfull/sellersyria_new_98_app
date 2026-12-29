@@ -9,7 +9,9 @@ import 'package:syriacosmeticsmanger/features/security/seller_permission_config.
 /// it. The entries a role cannot use are now left out of the screen instead, which is a courtesy and not a boundary: the server
 /// refuses the same requests it always refused.
 class SellerPermissionController extends ChangeNotifier {
-  SellerPermissionController({SellerPermissionSource? source, bool enabled = SellerPermissionConfig.enabled})
+  SellerPermissionController(
+      {SellerPermissionSource? source,
+      bool enabled = SellerPermissionConfig.enabled})
       : _source = source,
         _enabled = enabled;
 

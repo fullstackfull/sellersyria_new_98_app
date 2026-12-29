@@ -207,7 +207,8 @@ void main() {
       expect(repository.inventoryCalls, <String>['KW p1 x50', 'SA p3 x50']);
     });
 
-    test('asks for one market\'s shops a page at a time, and never for a window',
+    test(
+        'asks for one market\'s shops a page at a time, and never for a window',
         () async {
       final PlatformAdminService service = serviceAt(DateTime(2026, 11, 17, 9));
 
@@ -231,7 +232,8 @@ void main() {
       expect(repository.logisticsCalls, <String>['KW', 'SA']);
     });
 
-    test('hands one market\'s configuration on with the market and nothing else',
+    test(
+        'hands one market\'s configuration on with the market and nothing else',
         () async {
       final PlatformAdminService service = serviceAt(DateTime(2026, 11, 17, 9));
 
@@ -248,7 +250,9 @@ void main() {
     // these ran in no test until the branch was repaired, which is how six slices
     // were pushed onto a red branch and called done.
 
-    test('asks for the largest page of support issues the API gives, and never for a window', () async {
+    test(
+        'asks for the largest page of support issues the API gives, and never for a window',
+        () async {
       final PlatformAdminService service = serviceAt(DateTime(2026, 11, 17, 9));
 
       await service.supportIssues(market: 'KW', page: 1);
@@ -259,7 +263,9 @@ void main() {
       expect(repository.supportCalls, <String>['KW p1 x50', 'SA p3 x50']);
     });
 
-    test('hands an assignment over with the issue and the employee, and NO market', () async {
+    test(
+        'hands an assignment over with the issue and the employee, and NO market',
+        () async {
       final PlatformAdminService service = serviceAt(DateTime(2026, 11, 17, 9));
 
       await service.assignSupportIssue(issueId: 42, assigneeId: 7);
@@ -269,7 +275,9 @@ void main() {
       expect(repository.supportCalls, <String>['assign 42 to 7']);
     });
 
-    test('asks for the largest page of stock reviews the API gives, and never for a window', () async {
+    test(
+        'asks for the largest page of stock reviews the API gives, and never for a window',
+        () async {
       final PlatformAdminService service = serviceAt(DateTime(2026, 11, 17, 9));
 
       await service.stockReviews(market: 'AE', page: 2);
@@ -277,23 +285,31 @@ void main() {
       expect(repository.stockReviewCalls, <String>['AE p2 x50']);
     });
 
-    test('asks for a stock review by the product alone, with the note as it was given or absent', () async {
+    test(
+        'asks for a stock review by the product alone, with the note as it was given or absent',
+        () async {
       final PlatformAdminService service = serviceAt(DateTime(2026, 11, 17, 9));
 
-      await service.askStockReview(productId: 11, note: 'the shelf count looks wrong');
+      await service.askStockReview(
+          productId: 11, note: 'the shelf count looks wrong');
       await service.askStockReview(productId: 12);
 
       // An absent reason is not an empty one, so the second call carries null and
       // not '' -- and no market either: it is the product's own (L2-2).
-      expect(repository.stockReviewCalls,
-          <String>['ask 11 note the shelf count looks wrong', 'ask 12 note null']);
+      expect(repository.stockReviewCalls, <String>[
+        'ask 11 note the shelf count looks wrong',
+        'ask 12 note null'
+      ]);
     });
 
-    test('acknowledges an alert by its id, with no market and the note as it was given', () async {
+    test(
+        'acknowledges an alert by its id, with no market and the note as it was given',
+        () async {
       final PlatformAdminService service = serviceAt(DateTime(2026, 11, 17, 9));
 
       await service.acknowledgeAlert(alertId: 'payments.stalled:KW');
-      await service.acknowledgeAlert(alertId: 'payments.stalled:SA', note: 'the gateway was down');
+      await service.acknowledgeAlert(
+          alertId: 'payments.stalled:SA', note: 'the gateway was down');
 
       // The id carries the market the server resolves it in; the app names none.
       expect(repository.alertAcknowledgements, <String>[
@@ -308,7 +324,8 @@ void main() {
       expect(repository.alertCalls, <String>['behind ab12']);
     });
 
-    test('hands on what an alert narrowed a list to, whichever list it is', () async {
+    test('hands on what an alert narrowed a list to, whichever list it is',
+        () async {
       final PlatformAdminService service = serviceAt(DateTime(2026, 11, 17, 9));
       const PlatformListNarrowing narrowing = (condition: 'oversold', id: 7);
 
@@ -325,14 +342,18 @@ void main() {
         ...repository.inventoryCalls,
         ...repository.sellerCalls,
       ], everyElement(endsWith(' only oversold #7')));
-      expect(repository.orderCalls.single, 'KW p1 x50 from null only oversold #7');
+      expect(
+          repository.orderCalls.single, 'KW p1 x50 from null only oversold #7');
     });
 
-    test("asks for the largest page of a market's notes, and writes one with its market", () async {
+    test(
+        "asks for the largest page of a market's notes, and writes one with its market",
+        () async {
       final PlatformAdminService service = serviceAt(DateTime(2026, 11, 17, 9));
 
       await service.marketNotes(market: 'QA', page: 1);
-      await service.writeMarketNote(market: 'QA', note: 'the courier is on holiday until Sunday');
+      await service.writeMarketNote(
+          market: 'QA', note: 'the courier is on holiday until Sunday');
 
       // The write DOES name a market, because a note is ABOUT one and there is no
       // row to take it from -- the opposite call from the three above (L2-4).
@@ -342,12 +363,16 @@ void main() {
       ]);
     });
 
-    test('asks a market for its settings with the market alone, and clears one by sending null', () async {
+    test(
+        'asks a market for its settings with the market alone, and clears one by sending null',
+        () async {
       final PlatformAdminService service = serviceAt(DateTime(2026, 11, 17, 9));
 
       await service.marketSettings(market: 'BH');
-      await service.writeMarketSetting(market: 'BH', setting: 'support_telephone', value: '+973 1700 0000');
-      await service.writeMarketSetting(market: 'BH', setting: 'support_telephone', value: null);
+      await service.writeMarketSetting(
+          market: 'BH', setting: 'support_telephone', value: '+973 1700 0000');
+      await service.writeMarketSetting(
+          market: 'BH', setting: 'support_telephone', value: null);
 
       // Null is how a setting is CLEARED, and it travels as null rather than being
       // left out: an operator who empties the box has decided something (L2-5).
@@ -358,13 +383,23 @@ void main() {
       ]);
     });
 
-    test("asks for the largest page of a market's seller-task decisions, and takes one with its market", () async {
+    test(
+        "asks for the largest page of a market's seller-task decisions, and takes one with its market",
+        () async {
       final PlatformAdminService service = serviceAt(DateTime(2026, 11, 17, 9));
 
       await service.sellerTaskApprovals(market: 'OM', page: 1);
       await service.decideSellerTask(
-          market: 'OM', sellerId: 9, task: 'payouts.request', decision: 'withheld', note: 'awaiting the bank');
-      await service.decideSellerTask(market: 'OM', sellerId: 9, task: 'payouts.request', decision: 'approved');
+          market: 'OM',
+          sellerId: 9,
+          task: 'payouts.request',
+          decision: 'withheld',
+          note: 'awaiting the bank');
+      await service.decideSellerTask(
+          market: 'OM',
+          sellerId: 9,
+          task: 'payouts.request',
+          decision: 'approved');
 
       // The market, because a decision is OF a market; the note only when given.
       expect(repository.sellerTaskCalls, <String>[
@@ -454,8 +489,7 @@ void main() {
     test('hands the method and the code over unchanged', () async {
       final PlatformAdminService service = serviceAt(DateTime(2026, 11, 17, 9));
 
-      await service.stepUp(
-          method: PlatformAdminMfaMethod.totp, code: '123456');
+      await service.stepUp(method: PlatformAdminMfaMethod.totp, code: '123456');
       await service.stepUp(
           method: PlatformAdminMfaMethod.recoveryCode, code: 'abcd-efgh');
 
@@ -469,7 +503,8 @@ void main() {
       ]);
     });
 
-    test('resolves both ends of the export window from one reading of the clock',
+    test(
+        'resolves both ends of the export window from one reading of the clock',
         () async {
       final PlatformAdminService service = serviceAt(DateTime(2026, 11, 17, 9));
 
@@ -588,7 +623,8 @@ class _RecordingRepository implements PlatformAdminRepositoryInterface {
     // call that asks for none reads as it did before the parameter existed and
     // the service's own expectations stay the sentence they were. What a list was
     // narrowed to is recorded in the same way.
-    orderCalls.add('$market p$page x$perPage from $from${legalEntity == null ? '' : ' for $legalEntity'}'
+    orderCalls.add(
+        '$market p$page x$perPage from $from${legalEntity == null ? '' : ' for $legalEntity'}'
         '${_narrowed(narrowing)}');
     return _nothing;
   }
@@ -604,8 +640,8 @@ class _RecordingRepository implements PlatformAdminRepositoryInterface {
     String? from,
     PlatformListNarrowing? narrowing,
   }) async {
-    returnCalls.add(
-        '$market p$page x$perPage from $from${_narrowed(narrowing)}');
+    returnCalls
+        .add('$market p$page x$perPage from $from${_narrowed(narrowing)}');
     return _nothing;
   }
 
@@ -643,13 +679,15 @@ class _RecordingRepository implements PlatformAdminRepositoryInterface {
   }
 
   @override
-  Future<PlatformAdminResult<PlatformLogisticsState>> logistics({required String market}) async {
+  Future<PlatformAdminResult<PlatformLogisticsState>> logistics(
+      {required String market}) async {
     logisticsCalls.add(market);
     return _nothing;
   }
 
   @override
-  Future<PlatformAdminResult<PlatformConfigurationState>> configuration({required String market}) async {
+  Future<PlatformAdminResult<PlatformConfigurationState>> configuration(
+      {required String market}) async {
     configurationCalls.add(market);
     return _nothing;
   }
@@ -845,7 +883,8 @@ class _RecordingRepository implements PlatformAdminRepositoryInterface {
   }
 
   @override
-  Future<PlatformAdminResult<PlatformSellerTaskApprovalPage>> sellerTaskApprovals({
+  Future<PlatformAdminResult<PlatformSellerTaskApprovalPage>>
+      sellerTaskApprovals({
     required String market,
     required int page,
     required int perPage,

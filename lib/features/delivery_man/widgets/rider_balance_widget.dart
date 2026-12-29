@@ -38,8 +38,7 @@ class RiderBalanceWidget extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text(name,
-              style: AuraType.note.copyWith(color: palette.secondText)),
+          Text(name, style: AuraType.note.copyWith(color: palette.secondText)),
           const SizedBox(height: 2),
           AuraFigureText(whole, size: 30),
           const SizedBox(height: 14),
@@ -64,8 +63,8 @@ class RiderBalanceWidget extends StatelessWidget {
                   ),
                   Flexible(
                     child: Text(part.$1,
-                        style: AuraType.note
-                            .copyWith(color: palette.secondText)),
+                        style:
+                            AuraType.note.copyWith(color: palette.secondText)),
                   ),
                 ]),
                 figure: AuraFigureText(part.$3, size: 17),

@@ -25,7 +25,8 @@ void main() {
     final Text latin = tester.widget<Text>(find.text('Aura Trading Co.'));
     expect(latin.textDirection, TextDirection.ltr);
     expect(latin.textAlign, TextAlign.right);
-    final Text arabic = tester.widget<Text>(find.text('شركة سوريا كوزمتكس للتجارة'));
+    final Text arabic =
+        tester.widget<Text>(find.text('شركة سوريا كوزمتكس للتجارة'));
     expect(arabic.textDirection, TextDirection.rtl);
   });
 
@@ -33,7 +34,8 @@ void main() {
       (WidgetTester tester) async {
     await showPart(tester, const AuraNameText('شركة سوريا كوزمتكس للتجارة'));
 
-    final Text arabic = tester.widget<Text>(find.text('شركة سوريا كوزمتكس للتجارة'));
+    final Text arabic =
+        tester.widget<Text>(find.text('شركة سوريا كوزمتكس للتجارة'));
     expect(arabic.textDirection, TextDirection.rtl);
     expect(arabic.textAlign, TextAlign.left);
   });

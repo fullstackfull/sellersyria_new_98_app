@@ -165,8 +165,8 @@ void main() {
 
       expect(shell.sent('GET /theme-starts').single.uri.queryParameters,
           <String, String>{'market': 'QA'});
-      expect(
-          find.text('${AuraIdentity.nameInEnglish} Beauty House'), findsOneWidget);
+      expect(find.text('${AuraIdentity.nameInEnglish} Beauty House'),
+          findsOneWidget);
       expect(find.text('Pages: 18, Sections: 119'), findsOneWidget);
       expect(
           find.byWidgetPredicate((Widget widget) =>

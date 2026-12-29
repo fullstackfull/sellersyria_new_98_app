@@ -279,10 +279,8 @@ final List<_Store> _stores = <_Store>[
         ]),
     shownCurrencyCode: 'KWD',
     checks: <_Check>[
-      _Check(
-          'convertPrice 1.255',
-          (BuildContext c) => PriceConverter.convertPrice(c, 1.255),
-          'KD1.255'),
+      _Check('convertPrice 1.255',
+          (BuildContext c) => PriceConverter.convertPrice(c, 1.255), 'KD1.255'),
       _Check(
           'convertPriceForWithdraw 1234.5699',
           (BuildContext c) =>

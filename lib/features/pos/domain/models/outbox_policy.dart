@@ -48,8 +48,11 @@ class OutboxPolicy {
       now.difference(order.createdAt) >= overdueAfter;
 
   /// The sales that have waited too long, whether or not they have failed.
-  static List<PendingPosOrder> overdueAmong(List<PendingPosOrder> pending, {required DateTime now}) =>
-      pending.where((PendingPosOrder order) => isOverdue(order, now: now)).toList();
+  static List<PendingPosOrder> overdueAmong(List<PendingPosOrder> pending,
+          {required DateTime now}) =>
+      pending
+          .where((PendingPosOrder order) => isOverdue(order, now: now))
+          .toList();
 
   /// How the sale may leave the device without being sent, for the person who is signed in.
   ///
@@ -59,30 +62,47 @@ class OutboxPolicy {
   ///
   /// A server that takes no write-offs leaves the rule as it was before it could: any fresh sale of the shop may be removed, and an
   /// overdue one by nobody.
-  static SaleRemoval removalOf(PendingPosOrder order, {required DateTime now, required UnsentSaleAuthority authority}) {
+  static SaleRemoval removalOf(PendingPosOrder order,
+      {required DateTime now, required UnsentSaleAuthority authority}) {
     final bool overdue = isOverdue(order, now: now);
     if (!authority.serverTakesWriteOffs) {
       return overdue ? SaleRemoval.none : SaleRemoval.byWhoTookIt;
     }
-    if (!overdue && order.takenBy != null && order.takenBy == authority.person) {
+    if (!overdue &&
+        order.takenBy != null &&
+        order.takenBy == authority.person) {
       return SaleRemoval.byWhoTookIt;
     }
 
-    return authority.mayWriteOffIn(order.storefront) ? SaleRemoval.writtenOff : SaleRemoval.none;
+    return authority.mayWriteOffIn(order.storefront)
+        ? SaleRemoval.writtenOff
+        : SaleRemoval.none;
   }
 
   /// Whether the sale has used its attempts: it is shown to the seller as a sale that could not be sent.
   static bool hasFailed(PendingPosOrder order) => order.attempts >= maxAttempts;
 
   /// A sale that has failed is not replayed by every return of the connection; the seller decides.
-  static bool isReplayedAutomatically(PendingPosOrder order) => !hasFailed(order);
+  static bool isReplayedAutomatically(PendingPosOrder order) =>
+      !hasFailed(order);
 
   /// The sales the shop has to look at: those that could not be sent and those that have waited too long, whichever came first.
-  static List<PendingPosOrder> needingAttentionAmong(List<PendingPosOrder> pending, {required DateTime now}) =>
-      pending.where((PendingPosOrder order) => hasFailed(order) || isOverdue(order, now: now)).toList();
+  static List<PendingPosOrder> needingAttentionAmong(
+          List<PendingPosOrder> pending,
+          {required DateTime now}) =>
+      pending
+          .where((PendingPosOrder order) =>
+              hasFailed(order) || isOverdue(order, now: now))
+          .toList();
 
-  static List<PendingPosOrder> failedAmong(List<PendingPosOrder> pending) => pending.where(hasFailed).toList();
+  static List<PendingPosOrder> failedAmong(List<PendingPosOrder> pending) =>
+      pending.where(hasFailed).toList();
 
   /// The queue with every failed sale given its attempts back, so that the next replay tries it again; the others are as they were.
-  static List<PendingPosOrder> withFailedSalesReopened(List<PendingPosOrder> pending) => pending.map((PendingPosOrder order) => hasFailed(order) ? order.copyWith(attempts: 0) : order).toList();
+  static List<PendingPosOrder> withFailedSalesReopened(
+          List<PendingPosOrder> pending) =>
+      pending
+          .map((PendingPosOrder order) =>
+              hasFailed(order) ? order.copyWith(attempts: 0) : order)
+          .toList();
 }

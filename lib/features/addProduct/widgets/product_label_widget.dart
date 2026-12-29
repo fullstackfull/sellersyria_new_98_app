@@ -71,8 +71,7 @@ class ProductLabelWidget extends StatelessWidget {
                 ],
               ),
             ),
-            AuraDottedLineWidget(
-                color: AuraPalette.of(context).strongBorder),
+            AuraDottedLineWidget(color: AuraPalette.of(context).strongBorder),
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
               child: at(ProductPart.code, _code(context)),
@@ -107,8 +106,8 @@ class ProductLabelWidget extends StatelessWidget {
         part: ProductPart.name,
         label: 'product_name',
         texts: draft.form.titleControllerList,
-        style: AuraType.words(
-            21, FontWeight.w800, AuraPalette.of(context).text),
+        style:
+            AuraType.words(21, FontWeight.w800, AuraPalette.of(context).text),
         action: TextInputAction.next,
       ),
     );
@@ -134,8 +133,7 @@ class ProductLabelWidget extends StatelessWidget {
         part: ProductPart.description,
         label: 'product_description',
         texts: draft.form.descriptionControllerList,
-        style: AuraType.words(
-                15, FontWeight.w500, AuraPalette.of(context).text)
+        style: AuraType.words(15, FontWeight.w500, AuraPalette.of(context).text)
             .copyWith(height: 1.55),
         lines: 3,
       ),

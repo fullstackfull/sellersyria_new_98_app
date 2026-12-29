@@ -44,31 +44,39 @@ void registerPlatformAdminDependencies(
 }) {
   if (!enabled) return;
 
-  locator.registerLazySingleton<PlatformAdminTokenStore>(() => SecurePlatformAdminTokenStore());
+  locator.registerLazySingleton<PlatformAdminTokenStore>(
+      () => SecurePlatformAdminTokenStore());
   locator.registerLazySingleton<PlatformAdminApiClient>(
     () => PlatformAdminApiClient(
       baseUrl: AppConstants.baseUrl,
-      languageCode: () => locator<SharedPreferences>().getString(AppConstants.languageCode) ?? 'en',
+      languageCode: () =>
+          locator<SharedPreferences>().getString(AppConstants.languageCode) ??
+          'en',
     ),
   );
   locator.registerLazySingleton<PlatformAdminRepository>(
     () => PlatformAdminRepository(apiClient: locator(), tokenStore: locator()),
   );
-  locator.registerLazySingleton<PlatformAdminRepositoryInterface>(() => locator<PlatformAdminRepository>());
-  locator.registerLazySingleton<PlatformAdminSessionHolder>(() => locator<PlatformAdminRepository>());
+  locator.registerLazySingleton<PlatformAdminRepositoryInterface>(
+      () => locator<PlatformAdminRepository>());
+  locator.registerLazySingleton<PlatformAdminSessionHolder>(
+      () => locator<PlatformAdminRepository>());
   locator.registerLazySingleton<PlatformAdminPartServices>(
     () => PlatformAdminPartServices(
       management: PlatformAdminManagementService(
-        repository: PlatformAdminManagementRepository(apiClient: locator(), session: locator()),
+        repository: PlatformAdminManagementRepository(
+            apiClient: locator(), session: locator()),
         choosePicture: choosePicture,
       ),
       themes: PlatformAdminThemeService(
-        repository: PlatformAdminThemeRepository(apiClient: locator(), session: locator()),
+        repository: PlatformAdminThemeRepository(
+            apiClient: locator(), session: locator()),
         choosePicture: choosePicture,
         openInBrowser: openInBrowser,
       ),
       commerce: PlatformAdminCommerceService(
-        repository: PlatformAdminCommerceRepository(apiClient: locator(), session: locator()),
+        repository: PlatformAdminCommerceRepository(
+            apiClient: locator(), session: locator()),
         choosePicture: choosePicture,
       ),
     ),
@@ -76,8 +84,8 @@ void registerPlatformAdminDependencies(
   locator.registerLazySingleton<PlatformAdminServiceInterface>(
     () => PlatformAdminService(platformAdminRepoInterface: locator()),
   );
-  locator.registerFactory<PlatformAdminController>(
-      () => PlatformAdminController(
+  locator
+      .registerFactory<PlatformAdminController>(() => PlatformAdminController(
             platformAdminServiceInterface: locator(),
             partServices: locator<PlatformAdminPartServices>(),
             readPushToken: readPushToken,
@@ -88,10 +96,17 @@ void registerPlatformAdminDependencies(
 const double _largestSide = 2400;
 
 Future<PlatformPickedPicture?> _pictureOfThePhone() async {
-  final XFile? picked = await ImagePicker()
-      .pickImage(source: ImageSource.gallery, maxWidth: _largestSide, maxHeight: _largestSide, imageQuality: 88);
+  final XFile? picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: _largestSide,
+      maxHeight: _largestSide,
+      imageQuality: 88);
 
-  return picked == null ? null : PlatformPickedPicture(name: picked.name, bytes: await picked.readAsBytes());
+  return picked == null
+      ? null
+      : PlatformPickedPicture(
+          name: picked.name, bytes: await picked.readAsBytes());
 }
 
-Future<bool> _browserOfThePhone(Uri address) => launchUrl(address, mode: LaunchMode.externalApplication);
+Future<bool> _browserOfThePhone(Uri address) =>
+    launchUrl(address, mode: LaunchMode.externalApplication);

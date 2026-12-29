@@ -161,9 +161,8 @@ class _AuraQuantityWidgetState extends State<AuraQuantityWidget>
           width: 132,
           height: 212,
           foot: 26,
-          glow: state == AuraLevel.plenty
-              ? null
-              : AuraPalette.of(context).accent,
+          glow:
+              state == AuraLevel.plenty ? null : AuraPalette.of(context).accent,
           child: Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: AuraBottleWidget(
@@ -186,8 +185,7 @@ class _AuraQuantityWidgetState extends State<AuraQuantityWidget>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(widget.words,
-            style: AuraType.label.copyWith(color: palette.text)),
+        Text(widget.words, style: AuraType.label.copyWith(color: palette.text)),
         const SizedBox(height: 10),
         Container(
           height: 60,
@@ -218,10 +216,8 @@ class _AuraQuantityWidgetState extends State<AuraQuantityWidget>
                   FilteringTextInputFormatter.digitsOnly,
                 ],
                 cursorColor: palette.accent,
-                style: AuraType.figure(
-                    digits > 4 ? 20 : (digits > 2 ? 25 : 31),
-                    weight: 300,
-                    color: palette.text),
+                style: AuraType.figure(digits > 4 ? 20 : (digits > 2 ? 25 : 31),
+                    weight: 300, color: palette.text),
                 decoration: InputDecoration(
                   counterText: '',
                   filled: false,

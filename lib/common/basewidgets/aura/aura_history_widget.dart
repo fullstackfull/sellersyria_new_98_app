@@ -51,8 +51,7 @@ class AuraHistoryWidget extends StatelessWidget {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          for (final (int index, AuraHappening happening)
-              in happenings.indexed)
+          for (final (int index, AuraHappening happening) in happenings.indexed)
             AuraWaysideWidget(
               mark: _Mark(happening),
               on: index == happenings.length - 1

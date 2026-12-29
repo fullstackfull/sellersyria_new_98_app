@@ -90,8 +90,8 @@ void main() {
       await showPart(
           tester,
           journey(0,
-              left: const AuraStep(
-                  icon: Icons.close_rounded, name: 'Cancelled')),
+              left:
+                  const AuraStep(icon: Icons.close_rounded, name: 'Cancelled')),
           isStill: true);
 
       expect(find.text('Taken'), findsNothing);

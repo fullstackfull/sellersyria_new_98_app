@@ -63,8 +63,7 @@ class StatementAccountWidget extends StatelessWidget {
       buttons: <Widget>[
         isExporting
             ? const SizedBox.square(
-                dimension: 46,
-                child: Center(child: AuraRingsWidget(width: 30)))
+                dimension: 46, child: Center(child: AuraRingsWidget(width: 30)))
             : AuraRoundButtonWidget(
                 icon: Icons.download_outlined,
                 label: getTranslated('download_csv', context)!,

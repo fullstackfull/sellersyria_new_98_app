@@ -361,8 +361,8 @@ class _OfferProductRow extends StatelessWidget {
                             ? 'platform_admin_of_the_platform'
                             : 'platform_admin_of_a_shop',
                         context)!,
-                    style: AuraType.words(
-                        13, FontWeight.w500, palette.mutedText)),
+                    style:
+                        AuraType.words(13, FontWeight.w500, palette.mutedText)),
               ]),
         ),
         if (onPressed != null)

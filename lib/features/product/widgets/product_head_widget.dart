@@ -48,8 +48,8 @@ class ProductHeadWidget extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(about,
-                      style: AuraType.note.copyWith(
-                          color: AuraPalette.of(context).mutedText)),
+                      style: AuraType.note
+                          .copyWith(color: AuraPalette.of(context).mutedText)),
                 ),
               const SizedBox(height: 8),
               AuraPriceWidget(now: price, before: oldPrice, isInLine: true),

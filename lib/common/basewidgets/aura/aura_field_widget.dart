@@ -60,8 +60,7 @@ class AuraFieldWidget extends StatelessWidget {
               ]),
             ),
             child,
-            if (fault != null)
-              AuraGrowWidget(child: AuraFaultWidget(fault!)),
+            if (fault != null) AuraGrowWidget(child: AuraFaultWidget(fault!)),
             if (media != null)
               Padding(
                 padding: const EdgeInsetsDirectional.only(start: 4, top: 6),

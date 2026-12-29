@@ -284,8 +284,7 @@ class _OrdersAtState extends State<_OrdersAt> {
       if (widget.narrow == null) return;
       widget.narrow!(orders.filterModel);
       if (widget.isFilterOpen) {
-        showAuraSheet<void>(
-            context, (_) => const OrderListFilterBottomSheet());
+        showAuraSheet<void>(context, (_) => const OrderListFilterBottomSheet());
       } else {
         orders.getOrderList(context, 1, orders.orderType, orders.filterModel);
       }

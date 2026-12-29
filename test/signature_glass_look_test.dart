@@ -76,8 +76,7 @@ void main() {
 
   test('the words on the one lit card of a page are readable', () {
     for (final Color lamplight in AuraLight.sandLamp) {
-      expect(
-          ratio(AuraLight.onSandLamp, lamplight), greaterThanOrEqualTo(4.5));
+      expect(ratio(AuraLight.onSandLamp, lamplight), greaterThanOrEqualTo(4.5));
     }
   });
 

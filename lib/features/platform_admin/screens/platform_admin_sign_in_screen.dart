@@ -22,7 +22,8 @@ abstract final class PlatformAdminDeviceName {
   /// The most the API takes.
   static const int maxLength = 100;
 
-  static String suggested({TargetPlatform? platform}) => '$base (${_label(platform ?? defaultTargetPlatform)})';
+  static String suggested({TargetPlatform? platform}) =>
+      '$base (${_label(platform ?? defaultTargetPlatform)})';
 
   static String _label(TargetPlatform platform) => switch (platform) {
         TargetPlatform.android => 'Android',
@@ -42,13 +43,15 @@ class PlatformAdminSignInScreen extends StatefulWidget {
   const PlatformAdminSignInScreen({super.key});
 
   @override
-  State<PlatformAdminSignInScreen> createState() => _PlatformAdminSignInScreenState();
+  State<PlatformAdminSignInScreen> createState() =>
+      _PlatformAdminSignInScreenState();
 }
 
 class _PlatformAdminSignInScreenState extends State<PlatformAdminSignInScreen> {
   final TextEditingController _email = TextEditingController();
   final TextEditingController _password = TextEditingController();
-  final TextEditingController _deviceName = TextEditingController(text: PlatformAdminDeviceName.suggested());
+  final TextEditingController _deviceName =
+      TextEditingController(text: PlatformAdminDeviceName.suggested());
   final FocusNode _emailFocus = FocusNode();
   final FocusNode _passwordFocus = FocusNode();
   final FocusNode _deviceNameFocus = FocusNode();
@@ -71,8 +74,9 @@ class _PlatformAdminSignInScreenState extends State<PlatformAdminSignInScreen> {
 
   @override
   Widget build(BuildContext context) => Consumer<PlatformAdminController>(
-        builder: (BuildContext context, PlatformAdminController controller, _) =>
-            AuraGateWidget(
+        builder:
+            (BuildContext context, PlatformAdminController controller, _) =>
+                AuraGateWidget(
           plate: getTranslated('platform_admin_title', context),
           title: getTranslated('platform_admin_sign_in_title', context)!,
           note: getTranslated('platform_admin_sign_in_subtitle', context),
@@ -86,7 +90,8 @@ class _PlatformAdminSignInScreenState extends State<PlatformAdminSignInScreen> {
                 const SizedBox(height: 8),
                 CustomButtonWidget(
                   backgroundColor: AuraPalette.of(context).primary,
-                  btnTxt: getTranslated('platform_admin_sign_in_button', context),
+                  btnTxt:
+                      getTranslated('platform_admin_sign_in_button', context),
                   isLoading: controller.stage == PlatformAdminStage.signingIn,
                   onTap: _submit,
                 ),

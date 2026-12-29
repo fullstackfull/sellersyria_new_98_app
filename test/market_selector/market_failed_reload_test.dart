@@ -35,14 +35,25 @@ class _Server {
       return ApiResponse.withError('server_unavailable');
     }
 
-    return ApiResponse.withSuccess(Response<dynamic>(requestOptions: RequestOptions(), statusCode: 200, data: body));
+    return ApiResponse.withSuccess(Response<dynamic>(
+        requestOptions: RequestOptions(), statusCode: 200, data: body));
   }
 }
 
-const Map<String, dynamic> _productPage = <String, dynamic>{'total_size': 0, 'limit': 10, 'offset': 1, 'products': <dynamic>[]};
+const Map<String, dynamic> _productPage = <String, dynamic>{
+  'total_size': 0,
+  'limit': 10,
+  'offset': 1,
+  'products': <dynamic>[]
+};
 
 /// The top selling products are the one list whose page the app reads with its limit and offset as text.
-const Map<String, dynamic> _topSellingPage = <String, dynamic>{'total_size': 0, 'limit': '10', 'offset': '1', 'products': <dynamic>[]};
+const Map<String, dynamic> _topSellingPage = <String, dynamic>{
+  'total_size': 0,
+  'limit': '10',
+  'offset': '1',
+  'products': <dynamic>[]
+};
 
 class _Orders extends Fake implements OrderServiceInterface {
   _Orders(this._server);
@@ -50,8 +61,11 @@ class _Orders extends Fake implements OrderServiceInterface {
   final _Server _server;
 
   @override
-  Future<dynamic> getOrderList(int offset, String status, Object? filter) async => _server.answer(_productPage.map(
-        (String key, dynamic value) => MapEntry<String, dynamic>(key == 'products' ? 'orders' : key, value),
+  Future<dynamic> getOrderList(
+          int offset, String status, Object? filter) async =>
+      _server.answer(_productPage.map(
+        (String key, dynamic value) => MapEntry<String, dynamic>(
+            key == 'products' ? 'orders' : key, value),
       ));
 }
 
@@ -62,7 +76,13 @@ class _Notifications extends Fake implements NotificationServiceInterface {
 
   @override
   Future<dynamic> getNotificationList(int offset) async =>
-      _server.answer(<String, dynamic>{'total_size': 1, 'limit': 10, 'offset': 1, 'new_notification': 3, 'notification': <dynamic>[]});
+      _server.answer(<String, dynamic>{
+        'total_size': 1,
+        'limit': 10,
+        'offset': 1,
+        'new_notification': 3,
+        'notification': <dynamic>[]
+      });
 }
 
 class _Analytics extends Fake implements SellerAnalyticsServiceInterface {
@@ -71,11 +91,15 @@ class _Analytics extends Fake implements SellerAnalyticsServiceInterface {
   final _Server _server;
 
   @override
-  Future<dynamic> getOrderStatistics(String? type) async => _server.answer(<String, dynamic>{'pending': 4, 'delivered': 9});
+  Future<dynamic> getOrderStatistics(String? type) async =>
+      _server.answer(<String, dynamic>{'pending': 4, 'delivered': 9});
 
   @override
   Future<dynamic> getEarningStatistics(String? type) async =>
-      _server.answer(<String, dynamic>{'seller_earn': <dynamic>[10, 20], 'commission_earn': <dynamic>[1, 2]});
+      _server.answer(<String, dynamic>{
+        'seller_earn': <dynamic>[10, 20],
+        'commission_earn': <dynamic>[1, 2]
+      });
 }
 
 class _SellerCenter extends Fake implements SellerCenterServiceInterface {
@@ -90,10 +114,12 @@ class _SellerCenter extends Fake implements SellerCenterServiceInterface {
   Future<dynamic> getActivities() async => _server.answer(<String, dynamic>{});
 
   @override
-  Future<dynamic> getPayouts({int offset = 1}) async => _server.answer(<String, dynamic>{});
+  Future<dynamic> getPayouts({int offset = 1}) async =>
+      _server.answer(<String, dynamic>{});
 
   @override
-  Future<dynamic> getAnalytics({String? range}) async => _server.answer(<String, dynamic>{});
+  Future<dynamic> getAnalytics({String? range}) async =>
+      _server.answer(<String, dynamic>{});
 }
 
 class _ActionCenter extends Fake implements ActionCenterServiceInterface {
@@ -102,7 +128,8 @@ class _ActionCenter extends Fake implements ActionCenterServiceInterface {
   final _Server _server;
 
   @override
-  Future<dynamic> getInsights({String? severity, int limit = 50}) async => _server.answer(<String, dynamic>{});
+  Future<dynamic> getInsights({String? severity, int limit = 50}) async =>
+      _server.answer(<String, dynamic>{});
 }
 
 class _Products extends Fake implements ProductServiceInterface {
@@ -111,19 +138,27 @@ class _Products extends Fake implements ProductServiceInterface {
   final _Server _server;
 
   @override
-  Future<dynamic> getStockLimitStatus() async => _server.answer(<String, dynamic>{'status': 'low', 'product_count': 3});
+  Future<dynamic> getStockLimitStatus() async =>
+      _server.answer(<String, dynamic>{'status': 'low', 'product_count': 3});
 
   @override
-  Future<dynamic> getPosProductList(int offset, List<String> ids) async => _server.answer(_productPage);
+  Future<dynamic> getPosProductList(int offset, List<String> ids) async =>
+      _server.answer(_productPage);
 
   @override
-  Future<dynamic> getStockLimitedProductList(int offset, String languageCode) async => _server.answer(_productPage);
+  Future<dynamic> getStockLimitedProductList(
+          int offset, String languageCode) async =>
+      _server.answer(_productPage);
 
   @override
-  Future<dynamic> getMostPopularProductList(int offset, String languageCode) async => _server.answer(_productPage);
+  Future<dynamic> getMostPopularProductList(
+          int offset, String languageCode) async =>
+      _server.answer(_productPage);
 
   @override
-  Future<dynamic> getTopSellingProductList(int offset, String languageCode) async => _server.answer(_topSellingPage);
+  Future<dynamic> getTopSellingProductList(
+          int offset, String languageCode) async =>
+      _server.answer(_topSellingPage);
 
   @override
   Future<dynamic> getSellerProductList({
@@ -142,7 +177,12 @@ class _Statements extends Fake implements StatementServiceInterface {
   final _Server _server;
 
   @override
-  Future<dynamic> getStatement({String? entryType, String? status, String? from, String? to, int offset = 1}) async =>
+  Future<dynamic> getStatement(
+          {String? entryType,
+          String? status,
+          String? from,
+          String? to,
+          int offset = 1}) async =>
       _server.answer(<String, dynamic>{});
 }
 
@@ -152,15 +192,24 @@ class _Statements extends Fake implements StatementServiceInterface {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('leaves no figure of the market left on any screen when the reload is refused', (WidgetTester tester) async {
+  testWidgets(
+      'leaves no figure of the market left on any screen when the reload is refused',
+      (WidgetTester tester) async {
     final _Server server = _Server();
-    final OrderController orders = OrderController(orderServiceInterface: _Orders(server));
-    final NotificationController notifications = NotificationController(notificationServiceInterface: _Notifications(server));
-    final SellerAnalyticsController analytics = SellerAnalyticsController(sellerAnalyticsServiceInterface: _Analytics(server));
-    final SellerCenterController sellerCenter = SellerCenterController(sellerCenterServiceInterface: _SellerCenter(server));
-    final ActionCenterController actionCenter = ActionCenterController(actionCenterServiceInterface: _ActionCenter(server));
-    final ProductController products = ProductController(productServiceInterface: _Products(server));
-    final StatementController statements = StatementController(statementServiceInterface: _Statements(server));
+    final OrderController orders =
+        OrderController(orderServiceInterface: _Orders(server));
+    final NotificationController notifications = NotificationController(
+        notificationServiceInterface: _Notifications(server));
+    final SellerAnalyticsController analytics = SellerAnalyticsController(
+        sellerAnalyticsServiceInterface: _Analytics(server));
+    final SellerCenterController sellerCenter = SellerCenterController(
+        sellerCenterServiceInterface: _SellerCenter(server));
+    final ActionCenterController actionCenter = ActionCenterController(
+        actionCenterServiceInterface: _ActionCenter(server));
+    final ProductController products =
+        ProductController(productServiceInterface: _Products(server));
+    final StatementController statements =
+        StatementController(statementServiceInterface: _Statements(server));
     final FakeScreens screens = FakeScreens(
       await preferencesWith(),
       orders: orders,
@@ -173,7 +222,8 @@ void main() {
     );
     await screens.mount(tester, home: const Scaffold(body: SizedBox.shrink()));
     final BuildContext context = Get.context!;
-    final SellerMarketController market = controllerOn(screens.preferences, onMarketSwitched: reloadMarketScopedState);
+    final SellerMarketController market = controllerOn(screens.preferences,
+        onMarketSwitched: reloadMarketScopedState);
 
     await tester.runAsync(() async {
       await orders.getOrderList(context, 1, 'all', null);
@@ -235,14 +285,22 @@ void main() {
     expect(statements.statement, isNull);
   });
 
-  testWidgets('loads the figures of the market entered where the server answers', (WidgetTester tester) async {
+  testWidgets(
+      'loads the figures of the market entered where the server answers',
+      (WidgetTester tester) async {
     final _Server server = _Server();
-    final NotificationController notifications = NotificationController(notificationServiceInterface: _Notifications(server));
-    final SellerAnalyticsController analytics = SellerAnalyticsController(sellerAnalyticsServiceInterface: _Analytics(server));
-    final SellerCenterController sellerCenter = SellerCenterController(sellerCenterServiceInterface: _SellerCenter(server));
-    final ActionCenterController actionCenter = ActionCenterController(actionCenterServiceInterface: _ActionCenter(server));
-    final ProductController products = ProductController(productServiceInterface: _Products(server));
-    final StatementController statements = StatementController(statementServiceInterface: _Statements(server));
+    final NotificationController notifications = NotificationController(
+        notificationServiceInterface: _Notifications(server));
+    final SellerAnalyticsController analytics = SellerAnalyticsController(
+        sellerAnalyticsServiceInterface: _Analytics(server));
+    final SellerCenterController sellerCenter = SellerCenterController(
+        sellerCenterServiceInterface: _SellerCenter(server));
+    final ActionCenterController actionCenter = ActionCenterController(
+        actionCenterServiceInterface: _ActionCenter(server));
+    final ProductController products =
+        ProductController(productServiceInterface: _Products(server));
+    final StatementController statements =
+        StatementController(statementServiceInterface: _Statements(server));
     final FakeScreens screens = FakeScreens(
       await preferencesWith(),
       notifications: notifications,
@@ -253,7 +311,8 @@ void main() {
       statements: statements,
     );
     await screens.mount(tester);
-    final SellerMarketController market = controllerOn(screens.preferences, onMarketSwitched: reloadMarketScopedState);
+    final SellerMarketController market = controllerOn(screens.preferences,
+        onMarketSwitched: reloadMarketScopedState);
 
     await tester.runAsync(() => market.choose(MarketScope.kuwait));
 

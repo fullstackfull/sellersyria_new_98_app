@@ -63,9 +63,8 @@ class PlatformBeginningProduct extends StatelessWidget {
                   children: <Widget>[
                     AuraNameText(name,
                         maxLines: 3,
-                        style:
-                            AuraType.words(17, FontWeight.w800, palette.text)
-                                .copyWith(height: 1.35)),
+                        style: AuraType.words(17, FontWeight.w800, palette.text)
+                            .copyWith(height: 1.35)),
                     if (code.isNotEmpty)
                       Text(code,
                           textDirection: TextDirection.ltr,

@@ -36,14 +36,18 @@ import 'package:syriacosmeticsmanger/features/platform_admin/domain/repositories
 /// A token the server refuses is dropped on the spot, here, so that no path of
 /// the app can go on using a session that is over. Nothing is sent without a
 /// token except the sign-in.
-class PlatformAdminRepository implements PlatformAdminRepositoryInterface, PlatformAdminSessionHolder {
+class PlatformAdminRepository
+    implements PlatformAdminRepositoryInterface, PlatformAdminSessionHolder {
   final PlatformAdminApiClient apiClient;
   final PlatformAdminTokenStore tokenStore;
   final DateTime Function() _now;
 
   String? _token;
 
-  PlatformAdminRepository({required this.apiClient, required this.tokenStore, DateTime Function()? now})
+  PlatformAdminRepository(
+      {required this.apiClient,
+      required this.tokenStore,
+      DateTime Function()? now})
       : _now = now ?? DateTime.now;
 
   @override
@@ -54,10 +58,17 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
   }) async {
     final PlatformAdminResult<PlatformAdminReply> result = await apiClient.post(
       '/auth/login',
-      body: <String, Object?>{'email': email, 'password': password, 'device_name': deviceName},
+      body: <String, Object?>{
+        'email': email,
+        'password': password,
+        'device_name': deviceName
+      },
     );
-    final PlatformAdminResult<PlatformAdminSignInStep> shaped = _shaped(result, (PlatformAdminReply reply) {
-      return reply.data is Map ? PlatformAdminSignInStep.fromJson(PlatformJson.map(reply.data)) : null;
+    final PlatformAdminResult<PlatformAdminSignInStep> shaped =
+        _shaped(result, (PlatformAdminReply reply) {
+      return reply.data is Map
+          ? PlatformAdminSignInStep.fromJson(PlatformJson.map(reply.data))
+          : null;
     });
     final PlatformAdminSignInStep? step = shaped.value;
 
@@ -65,7 +76,9 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
     if (step is! PlatformAdminSessionOpened) return shaped;
 
     final PlatformAdminFailure? failure = await _open(step.signIn);
-    return failure == null ? shaped : PlatformAdminResult<PlatformAdminSignInStep>.failure(failure);
+    return failure == null
+        ? shaped
+        : PlatformAdminResult<PlatformAdminSignInStep>.failure(failure);
   }
 
   @override
@@ -84,14 +97,19 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
         }: code,
       },
     );
-    final PlatformAdminResult<PlatformAdminSignIn> shaped = _shaped(result, (PlatformAdminReply reply) {
-      return reply.data is Map ? PlatformAdminSignIn.fromJson(PlatformJson.map(reply.data)) : null;
+    final PlatformAdminResult<PlatformAdminSignIn> shaped =
+        _shaped(result, (PlatformAdminReply reply) {
+      return reply.data is Map
+          ? PlatformAdminSignIn.fromJson(PlatformJson.map(reply.data))
+          : null;
     });
     final PlatformAdminSignIn? signIn = shaped.value;
     if (signIn == null) return shaped;
 
     final PlatformAdminFailure? failure = await _open(signIn);
-    return failure == null ? shaped : PlatformAdminResult<PlatformAdminSignIn>.failure(failure);
+    return failure == null
+        ? shaped
+        : PlatformAdminResult<PlatformAdminSignIn>.failure(failure);
   }
 
   @override
@@ -112,8 +130,9 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
             }: code,
           },
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformStepUp.fromJson(PlatformJson.map(reply.data)) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformStepUp.fromJson(PlatformJson.map(reply.data))
+            : null,
         // A wrong, replayed or mistyped code is answered with the SAME
         // `401 platform_admin_auth` a dead token is, because the server does not
         // say which failed -- and the token cannot be the one that failed here,
@@ -127,12 +146,15 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
   @override
   Future<PlatformAdminResult<PlatformAdminProfile?>> restore() async {
     final StoredPlatformSession? stored = await tokenStore.read();
-    if (stored == null) return const PlatformAdminResult<PlatformAdminProfile?>.success(null);
+    if (stored == null) {
+      return const PlatformAdminResult<PlatformAdminProfile?>.success(null);
+    }
 
     final DateTime? expiresAt = stored.expiresAt;
     if (expiresAt != null && !expiresAt.isAfter(_now())) {
       await _forget();
-      return const PlatformAdminResult<PlatformAdminProfile?>.failure(PlatformAdminFailure.unauthenticated());
+      return const PlatformAdminResult<PlatformAdminProfile?>.failure(
+          PlatformAdminFailure.unauthenticated());
     }
 
     _token = stored.token;
@@ -142,7 +164,9 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
 
   @override
   Future<PlatformAdminResult<PlatformAdminProfile>> profile() =>
-      _authenticated<PlatformAdminProfile>((String token) => apiClient.get('/me', bearerToken: token), _profileOf);
+      _authenticated<PlatformAdminProfile>(
+          (String token) => apiClient.get('/me', bearerToken: token),
+          _profileOf);
 
   @override
   Future<void> signOut() async {
@@ -152,38 +176,51 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
   }
 
   @override
-  Future<PlatformAdminResult<PlatformMarketDirectory>> markets() => _authenticated<PlatformMarketDirectory>(
+  Future<PlatformAdminResult<PlatformMarketDirectory>> markets() =>
+      _authenticated<PlatformMarketDirectory>(
         (String token) => apiClient.get('/markets', bearerToken: token),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformMarketDirectory.fromJson(PlatformJson.map(reply.data)) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformMarketDirectory.fromJson(PlatformJson.map(reply.data))
+            : null,
       );
 
   @override
-  Future<PlatformAdminResult<PlatformOverviewModel>> overview({required String market, String? from}) =>
+  Future<PlatformAdminResult<PlatformOverviewModel>> overview(
+          {required String market, String? from}) =>
       _authenticated<PlatformOverviewModel>(
         (String token) => apiClient.get(
           '/overview',
           bearerToken: token,
-          query: <String, String>{'market': market, if (from != null) 'from': from},
+          query: <String, String>{
+            'market': market,
+            if (from != null) 'from': from
+          },
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformOverviewModel.fromJson(PlatformJson.map(reply.data)) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformOverviewModel.fromJson(PlatformJson.map(reply.data))
+            : null,
       );
 
   @override
-  Future<PlatformAdminResult<PlatformHealthModel>> health({required String market, String? from}) =>
+  Future<PlatformAdminResult<PlatformHealthModel>> health(
+          {required String market, String? from}) =>
       _authenticated<PlatformHealthModel>(
         (String token) => apiClient.get(
           '/health',
           bearerToken: token,
-          query: <String, String>{'market': market, if (from != null) 'from': from},
+          query: <String, String>{
+            'market': market,
+            if (from != null) 'from': from
+          },
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformHealthModel.fromJson(PlatformJson.map(reply.data)) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformHealthModel.fromJson(PlatformJson.map(reply.data))
+            : null,
       );
 
   @override
-  Future<PlatformAdminResult<PlatformReportState>> reports({required String market, String? from}) =>
+  Future<PlatformAdminResult<PlatformReportState>> reports(
+          {required String market, String? from}) =>
       _authenticated<PlatformReportState>(
         (String token) => apiClient.get(
           '/reports',
@@ -192,10 +229,14 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
           // market are asked for: the LAST day is the server's, because the day
           // a report ends on is the day in the zone the platform stamps its rows
           // in, and this phone's is not always that zone.
-          query: <String, String>{'market': market, if (from != null) 'from': from},
+          query: <String, String>{
+            'market': market,
+            if (from != null) 'from': from
+          },
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformReportState.fromJson(PlatformJson.map(reply.data)) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformReportState.fromJson(PlatformJson.map(reply.data))
+            : null,
       );
 
   @override
@@ -216,16 +257,21 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
             if (severity != null) 'severity': severity,
           },
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is List ? PlatformAlertPage.fromJson(PlatformJson.maps(reply.data), reply.meta) : null,
+        (PlatformAdminReply reply) => reply.data is List
+            ? PlatformAlertPage.fromJson(
+                PlatformJson.maps(reply.data), reply.meta)
+            : null,
       );
 
   @override
-  Future<PlatformAdminResult<PlatformAlertEntities>> alertEntities({required String alertId}) =>
+  Future<PlatformAdminResult<PlatformAlertEntities>> alertEntities(
+          {required String alertId}) =>
       _authenticated<PlatformAlertEntities>(
         (String token) => apiClient.get('/alerts/$alertId', bearerToken: token),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformAlertEntities.fromJson(PlatformJson.map(reply.data), reply.meta) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformAlertEntities.fromJson(
+                PlatformJson.map(reply.data), reply.meta)
+            : null,
       );
 
   @override
@@ -240,10 +286,13 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
           // No market: the alert's market is the alert's own. A client that could
           // name one could name another's (L2-3). The note is left out entirely
           // when there is none, rather than sent as an empty string.
-          body: <String, Object?>{if (note != null && note.isNotEmpty) 'note': note},
+          body: <String, Object?>{
+            if (note != null && note.isNotEmpty) 'note': note
+          },
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformAlertAcknowledged.fromJson(PlatformJson.map(reply.data)) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformAlertAcknowledged.fromJson(PlatformJson.map(reply.data))
+            : null,
       );
 
   @override
@@ -256,10 +305,16 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
         (String token) => apiClient.get(
           '/market-notes',
           bearerToken: token,
-          query: <String, String>{'market': market, 'page': '$page', 'per_page': '$perPage'},
+          query: <String, String>{
+            'market': market,
+            'page': '$page',
+            'per_page': '$perPage'
+          },
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is List ? PlatformMarketNotePage.fromJson(PlatformJson.maps(reply.data), reply.meta) : null,
+        (PlatformAdminReply reply) => reply.data is List
+            ? PlatformMarketNotePage.fromJson(
+                PlatformJson.maps(reply.data), reply.meta)
+            : null,
       );
 
   @override
@@ -274,16 +329,20 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
           query: <String, String>{'market': market},
           body: <String, Object?>{'note': note},
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformMarketNoteModel.fromJson(PlatformJson.map(reply.data)) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformMarketNoteModel.fromJson(PlatformJson.map(reply.data))
+            : null,
       );
 
   @override
-  Future<PlatformAdminResult<PlatformMarketSettingsPage>> marketSettings({required String market}) =>
+  Future<PlatformAdminResult<PlatformMarketSettingsPage>> marketSettings(
+          {required String market}) =>
       _authenticated<PlatformMarketSettingsPage>(
-        (String token) => apiClient.get('/market-settings', bearerToken: token, query: <String, String>{'market': market}),
+        (String token) => apiClient.get('/market-settings',
+            bearerToken: token, query: <String, String>{'market': market}),
         (PlatformAdminReply reply) => reply.data is List
-            ? PlatformMarketSettingsPage.fromJson(PlatformJson.maps(reply.data), reply.meta)
+            ? PlatformMarketSettingsPage.fromJson(
+                PlatformJson.maps(reply.data), reply.meta)
             : null,
       );
 
@@ -302,26 +361,34 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
           // which is a decision and not an omission (L2-5).
           body: <String, Object?>{'setting': setting, 'value': value},
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformMarketSettingChanged.fromJson(PlatformJson.map(reply.data)) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformMarketSettingChanged.fromJson(
+                PlatformJson.map(reply.data))
+            : null,
       );
 
   @override
-  Future<PlatformAdminResult<PlatformSellerTaskApprovalPage>> sellerTaskApprovals({
+  Future<PlatformAdminResult<PlatformSellerTaskApprovalPage>>
+      sellerTaskApprovals({
     required String market,
     required int page,
     required int perPage,
   }) =>
-      _authenticated<PlatformSellerTaskApprovalPage>(
-        (String token) => apiClient.get(
-          '/seller-task-approvals',
-          bearerToken: token,
-          query: <String, String>{'market': market, 'page': '$page', 'per_page': '$perPage'},
-        ),
-        (PlatformAdminReply reply) => reply.data is List
-            ? PlatformSellerTaskApprovalPage.fromJson(PlatformJson.maps(reply.data), reply.meta)
-            : null,
-      );
+          _authenticated<PlatformSellerTaskApprovalPage>(
+            (String token) => apiClient.get(
+              '/seller-task-approvals',
+              bearerToken: token,
+              query: <String, String>{
+                'market': market,
+                'page': '$page',
+                'per_page': '$perPage'
+              },
+            ),
+            (PlatformAdminReply reply) => reply.data is List
+                ? PlatformSellerTaskApprovalPage.fromJson(
+                    PlatformJson.maps(reply.data), reply.meta)
+                : null,
+          );
 
   @override
   Future<PlatformAdminResult<PlatformSellerTaskDecided>> decideSellerTask({
@@ -346,36 +413,45 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
             if (note != null && note.isNotEmpty) 'note': note,
           },
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformSellerTaskDecided.fromJson(PlatformJson.map(reply.data)) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformSellerTaskDecided.fromJson(PlatformJson.map(reply.data))
+            : null,
       );
 
   @override
-  Future<PlatformAdminResult<List<PlatformSessionModel>>> sessions() => _authenticated<List<PlatformSessionModel>>(
+  Future<PlatformAdminResult<List<PlatformSessionModel>>> sessions() =>
+      _authenticated<List<PlatformSessionModel>>(
         (String token) => apiClient.get('/sessions', bearerToken: token),
-        (PlatformAdminReply reply) =>
-            reply.data is List ? PlatformJson.maps(reply.data).map(PlatformSessionModel.fromJson).toList() : null,
+        (PlatformAdminReply reply) => reply.data is List
+            ? PlatformJson.maps(reply.data)
+                .map(PlatformSessionModel.fromJson)
+                .toList()
+            : null,
       );
 
   @override
   Future<PlatformAdminResult<int>> endSession(int id) => _authenticated<int>(
         (String token) => apiClient.delete('/sessions/$id', bearerToken: token),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformJson.integer(PlatformJson.map(reply.data)['id']) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformJson.integer(PlatformJson.map(reply.data)['id'])
+            : null,
       );
 
   @override
   Future<PlatformAdminResult<int>> endOtherSessions() => _authenticated<int>(
         (String token) => apiClient.delete('/sessions', bearerToken: token),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformJson.integer(PlatformJson.map(reply.data)['ended']) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformJson.integer(PlatformJson.map(reply.data)['ended'])
+            : null,
       );
 
   @override
-  Future<PlatformAdminResult<PlatformDeviceList>> devices() => _authenticated<PlatformDeviceList>(
+  Future<PlatformAdminResult<PlatformDeviceList>> devices() =>
+      _authenticated<PlatformDeviceList>(
         (String token) => apiClient.get('/devices', bearerToken: token),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformDeviceList.fromJson(PlatformJson.map(reply.data)) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformDeviceList.fromJson(PlatformJson.map(reply.data))
+            : null,
       );
 
   @override
@@ -389,10 +465,14 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
           bearerToken: token,
           // The platform and the token, and NO topics: a device cannot ask for
           // one. What it was subscribed to is in the answer.
-          body: <String, Object?>{'platform': platform.wire, 'push_token': pushToken},
+          body: <String, Object?>{
+            'platform': platform.wire,
+            'push_token': pushToken
+          },
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformDeviceRegistration.fromJson(PlatformJson.map(reply.data)) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformDeviceRegistration.fromJson(PlatformJson.map(reply.data))
+            : null,
       );
 
   @override
@@ -400,7 +480,10 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
         (String token) => apiClient.delete('/devices/$id', bearerToken: token),
         // The answer is `removed`, so the id is this call's own and not the
         // server's: there is nothing else for a success to be.
-        (PlatformAdminReply reply) => PlatformJson.flag(PlatformJson.map(reply.data)['removed']) ? id : null,
+        (PlatformAdminReply reply) =>
+            PlatformJson.flag(PlatformJson.map(reply.data)['removed'])
+                ? id
+                : null,
       );
 
   @override
@@ -413,25 +496,35 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
         (String token) => apiClient.get(
           '/stock-reviews',
           bearerToken: token,
-          query: <String, String>{'market': market, 'page': '$page', 'per_page': '$perPage'},
+          query: <String, String>{
+            'market': market,
+            'page': '$page',
+            'per_page': '$perPage'
+          },
         ),
         (PlatformAdminReply reply) => reply.data is List
-            ? PlatformStockReviewPage.fromJson(PlatformJson.maps(reply.data), reply.meta)
+            ? PlatformStockReviewPage.fromJson(
+                PlatformJson.maps(reply.data), reply.meta)
             : null,
       );
 
   @override
-  Future<PlatformAdminResult<PlatformStockReviewAsked>> askStockReview({required int productId, String? note}) =>
+  Future<PlatformAdminResult<PlatformStockReviewAsked>> askStockReview(
+          {required int productId, String? note}) =>
       _authenticated<PlatformStockReviewAsked>(
         (String token) => apiClient.post(
           '/stock-reviews',
           bearerToken: token,
           // The note is left out when there is none, and never sent empty: the
           // server reads an empty value as a field that was sent, and refuses it.
-          body: <String, Object?>{'product_id': productId, if (note != null && note.isNotEmpty) 'note': note},
+          body: <String, Object?>{
+            'product_id': productId,
+            if (note != null && note.isNotEmpty) 'note': note
+          },
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformStockReviewAsked.fromJson(PlatformJson.map(reply.data)) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformStockReviewAsked.fromJson(PlatformJson.map(reply.data))
+            : null,
       );
 
   @override
@@ -444,12 +537,17 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
         (String token) => apiClient.get(
           '/support-issues',
           bearerToken: token,
-          query: <String, String>{'market': market, 'page': '$page', 'per_page': '$perPage'},
+          query: <String, String>{
+            'market': market,
+            'page': '$page',
+            'per_page': '$perPage'
+          },
         ),
         // The rows are in `data` and the envelope -- the market, the moment and the
         // paging -- is in `meta`, which is the shape every list of this API has.
         (PlatformAdminReply reply) => reply.data is List
-            ? PlatformSupportIssuePage.fromJson(PlatformJson.maps(reply.data), reply.meta)
+            ? PlatformSupportIssuePage.fromJson(
+                PlatformJson.maps(reply.data), reply.meta)
             : null,
       );
 
@@ -464,20 +562,24 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
           bearerToken: token,
           body: <String, Object?>{'assignee_id': assigneeId},
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformSupportAssignment.fromJson(PlatformJson.map(reply.data)) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformSupportAssignment.fromJson(PlatformJson.map(reply.data))
+            : null,
       );
 
   @override
-  Future<PlatformAdminResult<PlatformAuditPage>> auditLogs({required int page, required int perPage}) =>
+  Future<PlatformAdminResult<PlatformAuditPage>> auditLogs(
+          {required int page, required int perPage}) =>
       _authenticated<PlatformAuditPage>(
         (String token) => apiClient.get(
           '/audit-logs',
           bearerToken: token,
           query: <String, String>{'page': '$page', 'per_page': '$perPage'},
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is List ? PlatformAuditPage.fromJson(PlatformJson.maps(reply.data), reply.meta) : null,
+        (PlatformAdminReply reply) => reply.data is List
+            ? PlatformAuditPage.fromJson(
+                PlatformJson.maps(reply.data), reply.meta)
+            : null,
       );
 
   @override
@@ -508,8 +610,10 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
         // The envelope of this answer is in `data`, not in `meta`: the market it is
         // of, the window it covers and the moment it was worked out are beside the
         // rows, and `meta` holds the paging alone.
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformOrderPage.fromJson(PlatformJson.map(reply.data), reply.meta) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformOrderPage.fromJson(
+                PlatformJson.map(reply.data), reply.meta)
+            : null,
       );
 
   @override
@@ -532,8 +636,10 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
             ..._narrowed(narrowing),
           },
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformReturnPage.fromJson(PlatformJson.map(reply.data), reply.meta) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformReturnPage.fromJson(
+                PlatformJson.map(reply.data), reply.meta)
+            : null,
       );
 
   @override
@@ -555,8 +661,10 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
             ..._narrowed(narrowing),
           },
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformProductPage.fromJson(PlatformJson.map(reply.data), reply.meta) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformProductPage.fromJson(
+                PlatformJson.map(reply.data), reply.meta)
+            : null,
       );
 
   @override
@@ -578,8 +686,10 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
             ..._narrowed(narrowing),
           },
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformInventoryPage.fromJson(PlatformJson.map(reply.data), reply.meta) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformInventoryPage.fromJson(
+                PlatformJson.map(reply.data), reply.meta)
+            : null,
       );
 
   @override
@@ -601,12 +711,15 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
             ..._narrowed(narrowing),
           },
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformSellerPage.fromJson(PlatformJson.map(reply.data), reply.meta) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformSellerPage.fromJson(
+                PlatformJson.map(reply.data), reply.meta)
+            : null,
       );
 
   @override
-  Future<PlatformAdminResult<PlatformLogisticsState>> logistics({required String market}) =>
+  Future<PlatformAdminResult<PlatformLogisticsState>> logistics(
+          {required String market}) =>
       _authenticated<PlatformLogisticsState>(
         (String token) => apiClient.get(
           '/logistics',
@@ -615,12 +728,14 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
           // is a state, and the server takes neither.
           query: <String, String>{'market': market},
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformLogisticsState.fromJson(PlatformJson.map(reply.data)) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformLogisticsState.fromJson(PlatformJson.map(reply.data))
+            : null,
       );
 
   @override
-  Future<PlatformAdminResult<PlatformConfigurationState>> configuration({required String market}) =>
+  Future<PlatformAdminResult<PlatformConfigurationState>> configuration(
+          {required String market}) =>
       _authenticated<PlatformConfigurationState>(
         (String token) => apiClient.get(
           '/configuration',
@@ -629,8 +744,9 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
           // how a market is set up is a state.
           query: <String, String>{'market': market},
         ),
-        (PlatformAdminReply reply) =>
-            reply.data is Map ? PlatformConfigurationState.fromJson(PlatformJson.map(reply.data)) : null,
+        (PlatformAdminReply reply) => reply.data is Map
+            ? PlatformConfigurationState.fromJson(PlatformJson.map(reply.data))
+            : null,
       );
 
   @override
@@ -649,18 +765,22 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
           // operator never asked for.
           query: <String, String>{'market': market, 'from': from, 'to': to},
         ),
-        (PlatformAdminFileReply reply) => PlatformExportFile(name: reply.name, text: reply.text),
+        (PlatformAdminFileReply reply) =>
+            PlatformExportFile(name: reply.name, text: reply.text),
       );
 
   /// What a list is asked beside its market and its page, when an alert led to it. Nothing is sent for a member that
   /// says nothing.
-  Map<String, String> _narrowed(PlatformListNarrowing? narrowing) => <String, String>{
+  Map<String, String> _narrowed(PlatformListNarrowing? narrowing) =>
+      <String, String>{
         if (narrowing?.condition != null) 'condition': narrowing!.condition!,
         if (narrowing?.id != null) 'id': '${narrowing!.id}',
       };
 
   PlatformAdminProfile? _profileOf(PlatformAdminReply reply) =>
-      reply.data is Map ? PlatformAdminProfile.fromJson(PlatformJson.map(reply.data)) : null;
+      reply.data is Map
+          ? PlatformAdminProfile.fromJson(PlatformJson.map(reply.data))
+          : null;
 
   @override
   Future<PlatformAdminResult<T>> asTheOperator<T>(
@@ -677,10 +797,15 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
     bool endsSessionOnRefusal = true,
   }) async {
     final String? token = _token;
-    if (token == null) return PlatformAdminResult<T>.failure(const PlatformAdminFailure.unauthenticated());
+    if (token == null) {
+      return PlatformAdminResult<T>.failure(
+          const PlatformAdminFailure.unauthenticated());
+    }
 
     final PlatformAdminResult<PlatformAdminReply> result = await call(token);
-    if (endsSessionOnRefusal) await _dropSessionIfRefused(result.failure, token);
+    if (endsSessionOnRefusal) {
+      await _dropSessionIfRefused(result.failure, token);
+    }
     return _shaped(result, parse);
   }
 
@@ -689,13 +814,18 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
   /// every call site of the first name the shape of its own answer. What happens
   /// to the session is in one place all the same.
   Future<PlatformAdminResult<T>> _authenticatedFile<T>(
-    Future<PlatformAdminResult<PlatformAdminFileReply>> Function(String token) call,
+    Future<PlatformAdminResult<PlatformAdminFileReply>> Function(String token)
+        call,
     T? Function(PlatformAdminFileReply reply) parse,
   ) async {
     final String? token = _token;
-    if (token == null) return PlatformAdminResult<T>.failure(const PlatformAdminFailure.unauthenticated());
+    if (token == null) {
+      return PlatformAdminResult<T>.failure(
+          const PlatformAdminFailure.unauthenticated());
+    }
 
-    final PlatformAdminResult<PlatformAdminFileReply> result = await call(token);
+    final PlatformAdminResult<PlatformAdminFileReply> result =
+        await call(token);
     await _dropSessionIfRefused(result.failure, token);
 
     final PlatformAdminFileReply? reply = result.value;
@@ -709,12 +839,17 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
 
   /// Only the session that asked is dropped: an answer that arrives after the
   /// admin has signed out and in again must not end the new one.
-  Future<void> _dropSessionIfRefused(PlatformAdminFailure? failure, String token) async {
-    if (failure?.kind == PlatformAdminFailureKind.unauthenticated && token == _token) await _forget();
+  Future<void> _dropSessionIfRefused(
+      PlatformAdminFailure? failure, String token) async {
+    if (failure?.kind == PlatformAdminFailureKind.unauthenticated &&
+        token == _token) {
+      await _forget();
+    }
   }
 
   PlatformAdminResult<T> _shaped<T>(
-      PlatformAdminResult<PlatformAdminReply> result, T? Function(PlatformAdminReply reply) parse) {
+      PlatformAdminResult<PlatformAdminReply> result,
+      T? Function(PlatformAdminReply reply) parse) {
     final PlatformAdminReply? reply = result.value;
     if (reply == null) return PlatformAdminResult<T>.failure(result.failure!);
 
@@ -730,7 +865,8 @@ class PlatformAdminRepository implements PlatformAdminRepositoryInterface, Platf
     if (signIn.token.isEmpty) return const PlatformAdminFailure.malformed();
 
     _token = signIn.token;
-    await tokenStore.write(StoredPlatformSession(token: signIn.token, expiresAt: signIn.expiresAt));
+    await tokenStore.write(StoredPlatformSession(
+        token: signIn.token, expiresAt: signIn.expiresAt));
     return null;
   }
 

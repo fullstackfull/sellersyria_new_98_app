@@ -113,8 +113,7 @@ class PlatformReadyPart extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Text(ready.name,
-              style: AuraType.title.copyWith(color: palette.text)),
+          Text(ready.name, style: AuraType.title.copyWith(color: palette.text)),
           const SizedBox(height: 2),
           Text(ready.about,
               style: AuraType.note

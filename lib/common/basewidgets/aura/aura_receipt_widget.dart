@@ -73,8 +73,8 @@ class _AuraReceiptWidgetState extends State<AuraReceiptWidget>
               animation: _printed,
               builder: (BuildContext context, Widget? paper) =>
                   FractionalTranslation(
-                translation: Offset(
-                    0, AuraMotion.travel.transform(_printed.value) - 1),
+                translation:
+                    Offset(0, AuraMotion.travel.transform(_printed.value) - 1),
                 child: paper,
               ),
               child: AuraPaneWidget(

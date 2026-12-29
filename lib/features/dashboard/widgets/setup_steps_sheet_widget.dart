@@ -77,8 +77,7 @@ class SetupStepsSheetWidget extends StatelessWidget {
               const SizedBox(height: 7),
               ExcludeSemantics(
                 child: Text(done,
-                    style:
-                        AuraType.small.copyWith(color: palette.secondText)),
+                    style: AuraType.small.copyWith(color: palette.secondText)),
               ),
               const SizedBox(height: 12),
             ],

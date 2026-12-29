@@ -11,16 +11,27 @@ import 'package:syriacosmeticsmanger/utill/dimensions.dart';
 import 'support/harness.dart';
 
 /// The sheet a seller sees when the code they scanned belongs to more than one of their products.
-const ScanCandidateModel _serumSaudi = ScanCandidateModel(id: 1, name: 'Rose Serum 30 ml', country: 'SA');
-const ScanCandidateModel _serumKuwait = ScanCandidateModel(id: 2, name: 'Rose Serum 50 ml', country: 'KW');
-const ScanCandidateModel _serumSaudiTwin = ScanCandidateModel(id: 3, name: 'Rose Serum 30 ml (new box)', country: 'SA');
+const ScanCandidateModel _serumSaudi =
+    ScanCandidateModel(id: 1, name: 'Rose Serum 30 ml', country: 'SA');
+const ScanCandidateModel _serumKuwait =
+    ScanCandidateModel(id: 2, name: 'Rose Serum 50 ml', country: 'KW');
+const ScanCandidateModel _serumSaudiTwin = ScanCandidateModel(
+    id: 3, name: 'Rose Serum 30 ml (new box)', country: 'SA');
 
-const List<ScanCandidateModel> _sameCountry = <ScanCandidateModel>[_serumSaudi, _serumSaudiTwin];
-const List<ScanCandidateModel> _differentCountries = <ScanCandidateModel>[_serumSaudi, _serumKuwait];
+const List<ScanCandidateModel> _sameCountry = <ScanCandidateModel>[
+  _serumSaudi,
+  _serumSaudiTwin
+];
+const List<ScanCandidateModel> _differentCountries = <ScanCandidateModel>[
+  _serumSaudi,
+  _serumKuwait
+];
 
 const String _enTitle = 'Several products share this code';
-const String _enChooseCountry = 'The same code is used in different countries. Tap the product you want to add.';
-const String _enOpenListText = 'A scan cannot choose between them. Open your product list and pick the right product.';
+const String _enChooseCountry =
+    'The same code is used in different countries. Tap the product you want to add.';
+const String _enOpenListText =
+    'A scan cannot choose between them. Open your product list and pick the right product.';
 const String _enOpenListButton = 'Open product list';
 const String _arTitle = 'هذا الرمز مشترك بين عدة منتجات';
 const String _arOpenListButton = 'فتح قائمة المنتجات';
@@ -74,10 +85,12 @@ Future<_Taps> _open(
 Finder get _sheet => find.byType(AmbiguousCodeSheetWidget);
 
 /// The button of the sheet, not the one of the screen underneath it.
-Finder get _sheetButton => find.descendant(of: _sheet, matching: find.byType(FilledButton));
+Finder get _sheetButton =>
+    find.descendant(of: _sheet, matching: find.byType(FilledButton));
 
 /// The rows of the sheet that answer to a tap. They are read under the head of the sheet, whose closing button is measured by its own room and not by its ink.
-Finder get _tappableRows => find.ancestor(of: find.byIcon(Icons.chevron_right), matching: find.byType(InkWell));
+Finder get _tappableRows => find.ancestor(
+    of: find.byIcon(Icons.chevron_right), matching: find.byType(InkWell));
 
 /// The surface of the row that holds [productName]: the one with the rounded corners of a row, not the sheet's own.
 Material _rowSurface(WidgetTester tester, String productName) {
@@ -87,7 +100,8 @@ Material _rowSurface(WidgetTester tester, String productName) {
       (Widget widget) =>
           widget is Material &&
           widget.shape is RoundedRectangleBorder &&
-          (widget.shape! as RoundedRectangleBorder).borderRadius == BorderRadius.circular(Dimensions.radiusDefault),
+          (widget.shape! as RoundedRectangleBorder).borderRadius ==
+              BorderRadius.circular(Dimensions.radiusDefault),
     ),
   );
 
@@ -99,12 +113,14 @@ double _contrast(Color text, Color background) {
   final double textLuminance = text.computeLuminance();
   final double backgroundLuminance = background.computeLuminance();
 
-  return (math.max(textLuminance, backgroundLuminance) + 0.05) / (math.min(textLuminance, backgroundLuminance) + 0.05);
+  return (math.max(textLuminance, backgroundLuminance) + 0.05) /
+      (math.min(textLuminance, backgroundLuminance) + 0.05);
 }
 
 void main() {
   group('several products share the code inside one country', () {
-    testWidgets('says so plainly, names the products with their country, and offers the product list',
+    testWidgets(
+        'says so plainly, names the products with their country, and offers the product list',
         (WidgetTester tester) async {
       await _open(tester, candidates: _sameCountry, canChooseCountry: false);
 
@@ -117,9 +133,11 @@ void main() {
       expect(find.text(_enChooseCountry), findsNothing);
     });
 
-    testWidgets('does not turn the products into choices: no row answers a tap, none is marked as one',
+    testWidgets(
+        'does not turn the products into choices: no row answers a tap, none is marked as one',
         (WidgetTester tester) async {
-      final _Taps taps = await _open(tester, candidates: _sameCountry, canChooseCountry: false);
+      final _Taps taps = await _open(tester,
+          candidates: _sameCountry, canChooseCountry: false);
 
       await tester.tap(find.text('Rose Serum 30 ml'));
       await tester.pumpAndSettle();
@@ -129,8 +147,10 @@ void main() {
       expect(find.byIcon(Icons.chevron_right), findsNothing);
     });
 
-    testWidgets('the button closes the sheet and opens the product list once', (WidgetTester tester) async {
-      final _Taps taps = await _open(tester, candidates: _sameCountry, canChooseCountry: false);
+    testWidgets('the button closes the sheet and opens the product list once',
+        (WidgetTester tester) async {
+      final _Taps taps = await _open(tester,
+          candidates: _sameCountry, canChooseCountry: false);
 
       await tester.tap(find.text(_enOpenListButton));
       await tester.pumpAndSettle();
@@ -140,9 +160,11 @@ void main() {
       expect(taps.chosenCountries, isEmpty);
     });
 
-    testWidgets('a refusal with nobody to list still explains itself and still offers the product list',
+    testWidgets(
+        'a refusal with nobody to list still explains itself and still offers the product list',
         (WidgetTester tester) async {
-      final _Taps taps = await _open(tester, candidates: const <ScanCandidateModel>[], canChooseCountry: false);
+      final _Taps taps = await _open(tester,
+          candidates: const <ScanCandidateModel>[], canChooseCountry: false);
 
       expect(find.text(_enTitle), findsOneWidget);
       expect(find.text(_enOpenListText), findsOneWidget);
@@ -153,9 +175,11 @@ void main() {
       expect(taps.productListOpened, 1);
     });
 
-    testWidgets('is the same sheet when two countries are listed but the seller already chose one',
+    testWidgets(
+        'is the same sheet when two countries are listed but the seller already chose one',
         (WidgetTester tester) async {
-      await _open(tester, candidates: _differentCountries, canChooseCountry: false);
+      await _open(tester,
+          candidates: _differentCountries, canChooseCountry: false);
 
       expect(find.text(_enOpenListButton), findsOneWidget);
       expect(find.byIcon(Icons.chevron_right), findsNothing);
@@ -163,9 +187,11 @@ void main() {
   });
 
   group('the products sit in different countries', () {
-    testWidgets('asks the seller to choose, with every product a choice and no product list button',
+    testWidgets(
+        'asks the seller to choose, with every product a choice and no product list button',
         (WidgetTester tester) async {
-      await _open(tester, candidates: _differentCountries, canChooseCountry: true);
+      await _open(tester,
+          candidates: _differentCountries, canChooseCountry: true);
 
       expect(find.text(_enTitle), findsOneWidget);
       expect(find.text(_enChooseCountry), findsOneWidget);
@@ -178,9 +204,11 @@ void main() {
       expect(find.text(_enOpenListText), findsNothing);
     });
 
-    testWidgets('a tap on a product closes the sheet and asks again for that product\'s country, once',
+    testWidgets(
+        'a tap on a product closes the sheet and asks again for that product\'s country, once',
         (WidgetTester tester) async {
-      final _Taps taps = await _open(tester, candidates: _differentCountries, canChooseCountry: true);
+      final _Taps taps = await _open(tester,
+          candidates: _differentCountries, canChooseCountry: true);
 
       await tester.tap(find.text('Rose Serum 50 ml'));
       await tester.pumpAndSettle();
@@ -190,7 +218,9 @@ void main() {
       expect(taps.productListOpened, 0);
     });
 
-    testWidgets('asks for the country in upper case whatever way the server spelled it', (WidgetTester tester) async {
+    testWidgets(
+        'asks for the country in upper case whatever way the server spelled it',
+        (WidgetTester tester) async {
       final _Taps taps = await _open(
         tester,
         candidates: const <ScanCandidateModel>[
@@ -207,7 +237,8 @@ void main() {
       expect(find.text('UAE'), findsNothing, reason: 'the sheet is closed');
     });
 
-    testWidgets('a product whose country is no country code is shown as the server wrote it and cannot be chosen',
+    testWidgets(
+        'a product whose country is no country code is shown as the server wrote it and cannot be chosen',
         (WidgetTester tester) async {
       final _Taps taps = await _open(
         tester,
@@ -231,7 +262,8 @@ void main() {
       expect(taps.chosenCountries, isEmpty);
     });
 
-    testWidgets('names all six markets in English', (WidgetTester tester) async {
+    testWidgets('names all six markets in English',
+        (WidgetTester tester) async {
       await _open(
         tester,
         candidates: const <ScanCandidateModel>[
@@ -246,28 +278,43 @@ void main() {
         screen: PosScanHarness.phone,
       );
 
-      for (final String name in <String>['Saudi Arabia', 'UAE', 'Kuwait', 'Qatar', 'Bahrain', 'Oman']) {
+      for (final String name in <String>[
+        'Saudi Arabia',
+        'UAE',
+        'Kuwait',
+        'Qatar',
+        'Bahrain',
+        'Oman'
+      ]) {
         expect(find.text(name), findsOneWidget, reason: name);
       }
     });
   });
 
   group('the size of the sheet', () {
-    testWidgets('follows the list: two products make a short sheet, not a screen', (WidgetTester tester) async {
+    testWidgets(
+        'follows the list: two products make a short sheet, not a screen',
+        (WidgetTester tester) async {
       await _open(tester, candidates: _sameCountry, canChooseCountry: false);
 
-      expect(tester.getSize(_sheet).height, lessThan(PosScanHarness.phone.height * 0.6));
+      expect(tester.getSize(_sheet).height,
+          lessThan(PosScanHarness.phone.height * 0.6));
     });
 
-    testWidgets('a short sheet sits at the bottom of the screen, as a sheet does', (WidgetTester tester) async {
-      await _open(tester, candidates: _differentCountries, canChooseCountry: true);
+    testWidgets(
+        'a short sheet sits at the bottom of the screen, as a sheet does',
+        (WidgetTester tester) async {
+      await _open(tester,
+          candidates: _differentCountries, canChooseCountry: true);
 
-      expect(tester.getRect(_sheet).bottom, PosScanHarness.phone.height - AuraSheetShell.inset);
+      expect(tester.getRect(_sheet).bottom,
+          PosScanHarness.phone.height - AuraSheetShell.inset);
     });
   });
 
   group('how it looks', () {
-    testWidgets('a product that can be chosen is outlined, one that cannot is flat and tinted',
+    testWidgets(
+        'a product that can be chosen is outlined, one that cannot is flat and tinted',
         (WidgetTester tester) async {
       await _open(
         tester,
@@ -283,9 +330,11 @@ void main() {
       final Material choice = _rowSurface(tester, 'Rose Serum 30 ml');
       final Material notAChoice = _rowSurface(tester, 'Strange Serum');
 
-      expect((choice.shape! as RoundedRectangleBorder).side, isNot(BorderSide.none));
+      expect((choice.shape! as RoundedRectangleBorder).side,
+          isNot(BorderSide.none));
       expect(choice.color, card);
-      expect((notAChoice.shape! as RoundedRectangleBorder).side, BorderSide.none);
+      expect(
+          (notAChoice.shape! as RoundedRectangleBorder).side, BorderSide.none);
       expect(notAChoice.color, isNot(card));
     });
 
@@ -305,9 +354,11 @@ void main() {
         );
         final ThemeData theme = Theme.of(tester.element(_sheet));
         final Color card = theme.cardColor;
-        final Color flatRow = Color.alphaBlend(theme.hintColor.withValues(alpha: 0.08), card);
+        final Color flatRow =
+            Color.alphaBlend(theme.hintColor.withValues(alpha: 0.08), card);
         final Finder texts = find.descendant(
-          of: find.descendant(of: _sheet, matching: find.byType(SingleChildScrollView)),
+          of: find.descendant(
+              of: _sheet, matching: find.byType(SingleChildScrollView)),
           matching: find.byType(Text),
         );
 
@@ -315,15 +366,18 @@ void main() {
         for (final Text text in tester.widgetList<Text>(texts)) {
           final Color color = text.style!.color!;
 
-          expect(_contrast(color, card), greaterThanOrEqualTo(4.5), reason: '"${text.data}" on the card');
-          expect(_contrast(color, flatRow), greaterThanOrEqualTo(4.5), reason: '"${text.data}" on a flat row');
+          expect(_contrast(color, card), greaterThanOrEqualTo(4.5),
+              reason: '"${text.data}" on the card');
+          expect(_contrast(color, flatRow), greaterThanOrEqualTo(4.5),
+              reason: '"${text.data}" on a flat row');
         }
       });
     }
   });
 
   group('a product that has no name', () {
-    testWidgets('is shown by its number, or by a dash when it has none either', (WidgetTester tester) async {
+    testWidgets('is shown by its number, or by a dash when it has none either',
+        (WidgetTester tester) async {
       await _open(
         tester,
         candidates: const <ScanCandidateModel>[
@@ -339,7 +393,8 @@ void main() {
   });
 
   group('in Arabic', () {
-    testWidgets('reads in Arabic, from the right, with the chevron pointing the way the language reads',
+    testWidgets(
+        'reads in Arabic, from the right, with the chevron pointing the way the language reads',
         (WidgetTester tester) async {
       await _open(
         tester,
@@ -355,22 +410,33 @@ void main() {
       expect(Directionality.of(tester.element(_sheet)), TextDirection.rtl);
 
       // The title starts at the right edge of the sheet's padding, the first product's chevron at the left edge of its row.
-      expect(tester.getTopRight(find.text(_arTitle)).dx, closeTo(320 - 20 - AuraSheetShell.inset, 0.5));
-      final Rect row =
-          tester.getRect(find.ancestor(of: find.text('Rose Serum 30 ml'), matching: find.byType(InkWell)).first);
-      final Rect chevron = tester.getRect(find.byIcon(Icons.chevron_right).first);
+      expect(tester.getTopRight(find.text(_arTitle)).dx,
+          closeTo(320 - 20 - AuraSheetShell.inset, 0.5));
+      final Rect row = tester.getRect(find
+          .ancestor(
+              of: find.text('Rose Serum 30 ml'), matching: find.byType(InkWell))
+          .first);
+      final Rect chevron =
+          tester.getRect(find.byIcon(Icons.chevron_right).first);
       expect(chevron.center.dx, lessThan(row.center.dx));
-      final Icon chevronIcon = tester.widget<Icon>(find.byIcon(Icons.chevron_right).first);
+      final Icon chevronIcon =
+          tester.widget<Icon>(find.byIcon(Icons.chevron_right).first);
       expect(chevronIcon.icon!.matchTextDirection, isTrue);
     });
 
-    testWidgets('the same sheet in English starts at the left edge', (WidgetTester tester) async {
-      await _open(tester, candidates: _differentCountries, canChooseCountry: true, screen: PosScanHarness.narrowPhone);
+    testWidgets('the same sheet in English starts at the left edge',
+        (WidgetTester tester) async {
+      await _open(tester,
+          candidates: _differentCountries,
+          canChooseCountry: true,
+          screen: PosScanHarness.narrowPhone);
 
-      expect(tester.getTopLeft(find.text(_enTitle)).dx, closeTo(20 + AuraSheetShell.inset, 0.5));
+      expect(tester.getTopLeft(find.text(_enTitle)).dx,
+          closeTo(20 + AuraSheetShell.inset, 0.5));
     });
 
-    testWidgets('offers the product list in Arabic', (WidgetTester tester) async {
+    testWidgets('offers the product list in Arabic',
+        (WidgetTester tester) async {
       final _Taps taps = await _open(
         tester,
         candidates: _sameCountry,
@@ -399,7 +465,14 @@ void main() {
         locale: PosScanHarness.arabic,
       );
 
-      for (final String name in <String>['السعودية', 'الإمارات', 'الكويت', 'قطر', 'البحرين', 'عُمان']) {
+      for (final String name in <String>[
+        'السعودية',
+        'الإمارات',
+        'الكويت',
+        'قطر',
+        'البحرين',
+        'عُمان'
+      ]) {
         expect(find.text(name), findsOneWidget, reason: name);
       }
     });
@@ -418,15 +491,29 @@ void main() {
         ),
     ];
 
-    for (final Locale locale in <Locale>[PosScanHarness.english, PosScanHarness.arabic]) {
+    for (final Locale locale in <Locale>[
+      PosScanHarness.english,
+      PosScanHarness.arabic
+    ]) {
       for (final bool darkTheme in <bool>[false, true]) {
-        for (final ({String label, Size screen, double scale}) setting in <({String label, Size screen, double scale})>[
-          (label: '320x640 at 2x text', screen: PosScanHarness.narrowPhone, scale: 2.0),
-          (label: '390x844 at 1x text', screen: PosScanHarness.phone, scale: 1.0),
+        for (final ({String label, Size screen, double scale}) setting
+            in <({String label, Size screen, double scale})>[
+          (
+            label: '320x640 at 2x text',
+            screen: PosScanHarness.narrowPhone,
+            scale: 2.0
+          ),
+          (
+            label: '390x844 at 1x text',
+            screen: PosScanHarness.phone,
+            scale: 1.0
+          ),
         ]) {
-          final String where = '${locale.languageCode}, ${darkTheme ? 'dark' : 'light'}, ${setting.label}';
+          final String where =
+              '${locale.languageCode}, ${darkTheme ? 'dark' : 'light'}, ${setting.label}';
 
-          testWidgets('holds together with the product list button: $where', (WidgetTester tester) async {
+          testWidgets('holds together with the product list button: $where',
+              (WidgetTester tester) async {
             await _open(
               tester,
               candidates: manyProducts,
@@ -439,7 +526,8 @@ void main() {
 
             expect(tester.takeException(), isNull);
             final Rect sheet = tester.getRect(_sheet);
-            expect(sheet.height, lessThanOrEqualTo(setting.screen.height * 0.85 + 0.5));
+            expect(sheet.height,
+                lessThanOrEqualTo(setting.screen.height * 0.85 + 0.5));
             expect(sheet.left, greaterThanOrEqualTo(0));
             expect(sheet.right, lessThanOrEqualTo(setting.screen.width));
 
@@ -451,7 +539,8 @@ void main() {
             expect(buttonRect.right, lessThanOrEqualTo(sheet.right));
           });
 
-          testWidgets('holds together when the seller has to choose: $where', (WidgetTester tester) async {
+          testWidgets('holds together when the seller has to choose: $where',
+              (WidgetTester tester) async {
             await _open(
               tester,
               candidates: manyProducts,
@@ -464,26 +553,32 @@ void main() {
 
             expect(tester.takeException(), isNull);
             final Rect sheet = tester.getRect(_sheet);
-            expect(sheet.height, lessThanOrEqualTo(setting.screen.height * 0.85 + 0.5));
+            expect(sheet.height,
+                lessThanOrEqualTo(setting.screen.height * 0.85 + 0.5));
 
             // Every row that is on the screen is a target a thumb can hit.
             for (final Element row in _tappableRows.evaluate()) {
               final Rect rect = tester.getRect(find.byWidget(row.widget));
               expect(rect.height, greaterThanOrEqualTo(48), reason: where);
-              expect(rect.width, lessThanOrEqualTo(setting.screen.width), reason: where);
+              expect(rect.width, lessThanOrEqualTo(setting.screen.width),
+                  reason: where);
             }
           });
         }
       }
     }
 
-    testWidgets('the list scrolls by hand to its last product at 320x640 and 2x text, and a tap there still works',
+    testWidgets(
+        'the list scrolls by hand to its last product at 320x640 and 2x text, and a tap there still works',
         (WidgetTester tester) async {
       final _Taps taps = await _open(
         tester,
         candidates: <ScanCandidateModel>[
           for (int index = 1; index <= 30; index++)
-            ScanCandidateModel(id: index, name: 'Product $index', country: index.isEven ? 'SA' : 'KW'),
+            ScanCandidateModel(
+                id: index,
+                name: 'Product $index',
+                country: index.isEven ? 'SA' : 'KW'),
         ],
         canChooseCountry: true,
         screen: PosScanHarness.narrowPhone,
@@ -491,12 +586,17 @@ void main() {
       );
 
       final Finder lastProduct = find.text('Product 30');
-      expect(lastProduct.hitTestable(), findsNothing, reason: 'it starts below the fold');
+      expect(lastProduct.hitTestable(), findsNothing,
+          reason: 'it starts below the fold');
 
       // Real drags only: dragUntilVisible ends by scrolling the item into view itself, which would hide a list that cannot be scrolled.
-      for (int drag = 0; drag < 60 && lastProduct.hitTestable().evaluate().isEmpty; drag++) {
+      for (int drag = 0;
+          drag < 60 && lastProduct.hitTestable().evaluate().isEmpty;
+          drag++) {
         await tester.drag(
-            find.descendant(of: _sheet, matching: find.byType(SingleChildScrollView)), const Offset(0, -200));
+            find.descendant(
+                of: _sheet, matching: find.byType(SingleChildScrollView)),
+            const Offset(0, -200));
         await tester.pump();
       }
 
@@ -507,14 +607,16 @@ void main() {
       expect(taps.chosenCountries, <String>['SA']);
     });
 
-    testWidgets('a long product name is cut at two lines, so one product cannot fill the sheet',
+    testWidgets(
+        'a long product name is cut at two lines, so one product cannot fill the sheet',
         (WidgetTester tester) async {
       await _open(
         tester,
         candidates: const <ScanCandidateModel>[
           ScanCandidateModel(
               id: 1,
-              name: 'A product name that is long enough to need a good many lines on the narrowest phone, '
+              name:
+                  'A product name that is long enough to need a good many lines on the narrowest phone, '
                   'and then some more words, and then some more, and still more words to read',
               country: 'SA'),
         ],
@@ -523,13 +625,15 @@ void main() {
         textScale: 2.0,
       );
 
-      final Text name = tester.widget<Text>(find.textContaining('A product name that is long enough'));
+      final Text name = tester.widget<Text>(
+          find.textContaining('A product name that is long enough'));
       expect(name.maxLines, 2);
       expect(name.overflow, TextOverflow.ellipsis);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a long title and explanation wrap instead of overflowing, in Arabic at 2x text on the narrowest phone',
+    testWidgets(
+        'a long title and explanation wrap instead of overflowing, in Arabic at 2x text on the narrowest phone',
         (WidgetTester tester) async {
       await _open(
         tester,
@@ -546,24 +650,36 @@ void main() {
   });
 
   group('for a person who cannot see it', () {
-    testWidgets('the title is announced as a heading and the tappable products as buttons',
+    testWidgets(
+        'the title is announced as a heading and the tappable products as buttons',
         (WidgetTester tester) async {
       final SemanticsHandle semantics = tester.ensureSemantics();
-      await _open(tester, candidates: _differentCountries, canChooseCountry: true);
+      await _open(tester,
+          candidates: _differentCountries, canChooseCountry: true);
 
-      expect(tester.getSemantics(find.text(_enTitle)),
-          matchesSemantics(label: _enTitle, isHeader: true, textDirection: TextDirection.ltr));
-      expect(tester.getSemantics(find.text('Rose Serum 50 ml')),
-          isSemantics(isButton: true, hasTapAction: true, label: 'Rose Serum 50 ml\nKuwait'));
+      expect(
+          tester.getSemantics(find.text(_enTitle)),
+          matchesSemantics(
+              label: _enTitle,
+              isHeader: true,
+              textDirection: TextDirection.ltr));
+      expect(
+          tester.getSemantics(find.text('Rose Serum 50 ml')),
+          isSemantics(
+              isButton: true,
+              hasTapAction: true,
+              label: 'Rose Serum 50 ml\nKuwait'));
 
       semantics.dispose();
     });
 
-    testWidgets('a product that cannot be chosen has no tap action', (WidgetTester tester) async {
+    testWidgets('a product that cannot be chosen has no tap action',
+        (WidgetTester tester) async {
       final SemanticsHandle semantics = tester.ensureSemantics();
       await _open(tester, candidates: _sameCountry, canChooseCountry: false);
 
-      expect(tester.getSemantics(find.text('Rose Serum 30 ml')), isSemantics(isButton: false, hasTapAction: false));
+      expect(tester.getSemantics(find.text('Rose Serum 30 ml')),
+          isSemantics(isButton: false, hasTapAction: false));
 
       semantics.dispose();
     });

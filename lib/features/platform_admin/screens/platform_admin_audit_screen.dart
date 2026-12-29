@@ -103,7 +103,7 @@ class _Day extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 12, bottom: 16),
         child: Text(DayNames.near(context, moment.toLocal()),
-            style: AuraType.title
-                .copyWith(color: AuraPalette.of(context).text)),
+            style:
+                AuraType.title.copyWith(color: AuraPalette.of(context).text)),
       );
 }

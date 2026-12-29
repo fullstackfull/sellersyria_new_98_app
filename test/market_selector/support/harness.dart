@@ -46,13 +46,16 @@ abstract final class MarketHarness {
       ],
       supportedLocales: const <Locale>[arabic, english],
       builder: (BuildContext context, Widget? child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
         child: child!,
       ),
       home: home,
     );
 
-    return providers.isEmpty ? app : MultiProvider(providers: providers, child: app);
+    return providers.isEmpty
+        ? app
+        : MultiProvider(providers: providers, child: app);
   }
 
   /// Gives the test the screen of a phone, and gives it back afterwards.
@@ -74,8 +77,10 @@ class _LoadedLocalization extends LocalizationsDelegate<AppLocalization> {
   bool isSupported(Locale locale) => true;
 
   @override
-  Future<AppLocalization> load(Locale locale) => SynchronousFuture<AppLocalization>(_loaded);
+  Future<AppLocalization> load(Locale locale) =>
+      SynchronousFuture<AppLocalization>(_loaded);
 
   @override
-  bool shouldReload(covariant LocalizationsDelegate<AppLocalization> old) => false;
+  bool shouldReload(covariant LocalizationsDelegate<AppLocalization> old) =>
+      false;
 }

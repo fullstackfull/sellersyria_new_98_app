@@ -52,14 +52,12 @@ void main() {
       (WidgetTester tester) async {
     const Widget receipt = AuraReceiptWidget(
       lines: <Widget>[AuraFactWidget(name: 'Goods', value: '310.00 SAR')],
-      total:
-          AuraFactWidget(name: 'Total', value: '310.00 SAR', isStrong: true),
+      total: AuraFactWidget(name: 'Total', value: '310.00 SAR', isStrong: true),
     );
     await showPart(tester, receipt, isStill: true);
     expect(tester.hasRunningAnimations, isFalse);
 
-    final double height =
-        tester.getSize(find.byType(AuraReceiptWidget)).height;
+    final double height = tester.getSize(find.byType(AuraReceiptWidget)).height;
     await showPart(tester, const SizedBox());
     await showPart(tester, receipt);
     expect(tester.getSize(find.byType(AuraReceiptWidget)).height, height,

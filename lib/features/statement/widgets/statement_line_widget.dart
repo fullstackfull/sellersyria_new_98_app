@@ -60,8 +60,7 @@ class StatementLineWidget extends StatelessWidget {
                 child: Semantics(
                   header: true,
                   child: Text(DayNames.near(context, _day!),
-                      style:
-                          AuraType.label.copyWith(color: palette.mutedText)),
+                      style: AuraType.label.copyWith(color: palette.mutedText)),
                 ),
               ),
             _whatItWas(context),

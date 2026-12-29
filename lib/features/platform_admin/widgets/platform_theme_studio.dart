@@ -287,8 +287,8 @@ class PlatformCardFilm extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             CustomPaint(
-              painter: _Film(
-                  film: AuraLight.day.stage.first, hole: palette.surface),
+              painter:
+                  _Film(film: AuraLight.day.stage.first, hole: palette.surface),
               child: Padding(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 6, vertical: 15),

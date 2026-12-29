@@ -45,8 +45,7 @@ void main() {
         () async {
       final preferences = await preferencesWith({});
 
-      final saved =
-          await SellerMarketChoice(preferences, enabled: true).choose(
+      final saved = await SellerMarketChoice(preferences, enabled: true).choose(
         MarketScope.kuwait,
       );
       final reopened = SellerMarketChoice(preferences, enabled: true);

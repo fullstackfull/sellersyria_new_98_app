@@ -293,7 +293,12 @@ final Map<String, Widget Function()> _pages = <String, Widget Function()>{
 };
 
 final DeliveryMan _rider = DeliveryMan(
-    id: int.parse(_asked['RIDER'] ?? '1'), fName: 'سالم', lName: 'الحربي', isOnline: 1, rating: [], orders: []);
+    id: int.parse(_asked['RIDER'] ?? '1'),
+    fName: 'سالم',
+    lName: 'الحربي',
+    isOnline: 1,
+    rating: [],
+    orders: []);
 
 /// A sheet that rises from the foot of a page, drawn on its own.
 Widget _sheet(Widget sheet) => Scaffold(
@@ -562,7 +567,8 @@ class _APainter {
     if (!wants(name)) return;
     final RenderView view = tester.binding.renderViews.first;
     final OffsetLayer layer = view.debugLayer! as OffsetLayer;
-    final ui.Image picture = await layer.toImage(Offset.zero & _phone * _density);
+    final ui.Image picture =
+        await layer.toImage(Offset.zero & _phone * _density);
     final ByteData? bytes =
         await picture.toByteData(format: ui.ImageByteFormat.png);
     File('${_asked['PICTURES'] ?? 'build/pictures'}/$name.png')

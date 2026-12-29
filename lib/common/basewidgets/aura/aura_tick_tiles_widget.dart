@@ -158,8 +158,8 @@ class _Check extends StatelessWidget {
             gradient: AuraLight.lampOf(AuraLight.sandLamp)),
         child: const Padding(
           padding: EdgeInsets.all(3),
-          child: Icon(Icons.check_rounded,
-              size: 14, color: AuraLight.onSandLamp),
+          child:
+              Icon(Icons.check_rounded, size: 14, color: AuraLight.onSandLamp),
         ),
       );
 }

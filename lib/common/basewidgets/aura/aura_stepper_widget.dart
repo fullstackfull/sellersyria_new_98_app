@@ -92,8 +92,8 @@ class _AuraStepperWidgetState extends State<AuraStepperWidget> {
               child: Text('${widget.quantity}',
                   key: ValueKey<int>(widget.quantity),
                   textAlign: TextAlign.center,
-                  style: AuraType.figure(22,
-                      color: AuraPalette.of(context).text)),
+                  style:
+                      AuraType.figure(22, color: AuraPalette.of(context).text)),
             ),
           ),
         ),

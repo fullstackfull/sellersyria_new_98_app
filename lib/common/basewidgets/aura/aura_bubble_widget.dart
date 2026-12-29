@@ -49,8 +49,7 @@ class AuraBubbleWidget extends StatelessWidget {
                 border: Border.all(color: palette.border),
               ),
               child: DefaultTextStyle.merge(
-                style:
-                    AuraType.note.copyWith(height: 1.5, color: palette.text),
+                style: AuraType.note.copyWith(height: 1.5, color: palette.text),
                 child: child,
               ),
             ),

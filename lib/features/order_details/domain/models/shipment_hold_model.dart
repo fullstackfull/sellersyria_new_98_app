@@ -15,8 +15,11 @@ class ShipmentHoldModel {
 
   const ShipmentHoldModel({this.id, this.reasonCode, this.reason, this.heldAt});
 
-  factory ShipmentHoldModel.fromJson(Map<String, dynamic> json) => ShipmentHoldModel(
-        id: json['id'] is int ? json['id'] as int : int.tryParse('${json['id']}'),
+  factory ShipmentHoldModel.fromJson(Map<String, dynamic> json) =>
+      ShipmentHoldModel(
+        id: json['id'] is int
+            ? json['id'] as int
+            : int.tryParse('${json['id']}'),
         reasonCode: _text(json['reason_code']),
         reason: _text(json['reason']),
         heldAt: _text(json['held_at']),
@@ -32,7 +35,8 @@ class ShipmentHoldModel {
 
     return holds
         .whereType<Map>()
-        .map((Map entry) => ShipmentHoldModel.fromJson(Map<String, dynamic>.from(entry)))
+        .map((Map entry) =>
+            ShipmentHoldModel.fromJson(Map<String, dynamic>.from(entry)))
         .toList();
   }
 

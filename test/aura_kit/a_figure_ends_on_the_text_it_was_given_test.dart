@@ -69,8 +69,7 @@ void main() {
   testWidgets('is heard as it is written, also while it rolls',
       (WidgetTester tester) async {
     final SemanticsHandle hearing = tester.ensureSemantics();
-    await showPart(tester, const AuraCountWidget('448.875KWD'),
-        language: 'ar');
+    await showPart(tester, const AuraCountWidget('448.875KWD'), language: 'ar');
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(isShown(tester), isFalse);
@@ -81,10 +80,8 @@ void main() {
 
   testWidgets('gets smaller where it has less room and is never cut',
       (WidgetTester tester) async {
-    await showPart(
-        tester,
-        const SizedBox(
-            width: 180, child: AuraCountWidget('186,252,500.75SYP')),
+    await showPart(tester,
+        const SizedBox(width: 180, child: AuraCountWidget('186,252,500.75SYP')),
         isStill: true);
 
     final Rect figure = tester.getRect(inTheFigure(Text).first);

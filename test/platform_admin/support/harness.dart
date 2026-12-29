@@ -58,10 +58,14 @@ abstract final class PlatformAdminHarness {
 
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider<ThemeController>(create: (_) => ThemeController(sharedPreferences: preferences)),
+        ChangeNotifierProvider<ThemeController>(
+            create: (_) => ThemeController(sharedPreferences: preferences)),
         ChangeNotifierProvider<LocalizationController>(
-            create: (_) => LocalizationController(sharedPreferences: preferences)),
-        if (controller != null) ChangeNotifierProvider<PlatformAdminController>.value(value: controller),
+            create: (_) =>
+                LocalizationController(sharedPreferences: preferences)),
+        if (controller != null)
+          ChangeNotifierProvider<PlatformAdminController>.value(
+              value: controller),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -77,7 +81,8 @@ abstract final class PlatformAdminHarness {
         ],
         supportedLocales: const [arabic, english],
         builder: (BuildContext context, Widget? child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
         home: home,
@@ -94,7 +99,8 @@ abstract final class PlatformAdminHarness {
 
   /// A market, as the row at the head of a page of the platform offers it.
   static Finder marketChip(String label) => find.descendant(
-      of: find.byType(PlatformMarketSelector), matching: find.widgetWithText(InkWell, label));
+      of: find.byType(PlatformMarketSelector),
+      matching: find.widgetWithText(InkWell, label));
 
   /// Pushes the row until the market is in sight, as a finger does, and chooses it.
   static Future<void> chooseMarket(WidgetTester tester, String label) async {
@@ -122,8 +128,10 @@ class _LoadedLocalization extends LocalizationsDelegate<AppLocalization> {
   bool isSupported(Locale locale) => true;
 
   @override
-  Future<AppLocalization> load(Locale locale) => SynchronousFuture<AppLocalization>(_loaded);
+  Future<AppLocalization> load(Locale locale) =>
+      SynchronousFuture<AppLocalization>(_loaded);
 
   @override
-  bool shouldReload(covariant LocalizationsDelegate<AppLocalization> old) => false;
+  bool shouldReload(covariant LocalizationsDelegate<AppLocalization> old) =>
+      false;
 }

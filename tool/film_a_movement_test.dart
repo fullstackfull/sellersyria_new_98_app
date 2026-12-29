@@ -98,9 +98,8 @@ Future<void> _sales(_Film film) async {
   await film.look(300);
   openTheSales(film.tester.element(find.byType(HomePageScreen)));
   await film.look(1300);
-  final Rect periods = film.placeOf(find
-      .byWidgetPredicate((Widget part) => part is AuraSegmentsWidget)
-      .last);
+  final Rect periods = film.placeOf(
+      find.byWidgetPredicate((Widget part) => part is AuraSegmentsWidget).last);
   await film.touch(film.along(periods, .5), look: 1500);
   await film.touch(film.along(periods, .84), look: 1500);
   final Rect sheet = film.placeOf(find.byType(AuraSheetWidget));

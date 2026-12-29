@@ -69,8 +69,7 @@ class _PlatformAdminMarketNotesScreenState
                   getTranslated(
                       'platform_admin_market_notes_explainer', context)!,
                   style: AuraType.note.copyWith(
-                      height: 1.6,
-                      color: AuraPalette.of(context).secondText)),
+                      height: 1.6, color: AuraPalette.of(context).secondText)),
               const SizedBox(height: 22),
             ],
             children: <Widget>[
@@ -108,15 +107,14 @@ class _PlatformAdminMarketNotesScreenState
           children: <Widget>[
             _blankLeaf(context, name),
             const SizedBox(height: 10),
-                AuraBusyButtonWidget(
-                  icon: Icons.edit_outlined,
-                  text:
-                      getTranslated('platform_admin_write_market_note', context)!,
-                  isBusy: controller.isWritingMarketNote,
-                  onPressed: _note.text.trim().isEmpty
-                      ? null
-                      : () => _write(context, controller),
-                ),
+            AuraBusyButtonWidget(
+              icon: Icons.edit_outlined,
+              text: getTranslated('platform_admin_write_market_note', context)!,
+              isBusy: controller.isWritingMarketNote,
+              onPressed: _note.text.trim().isEmpty
+                  ? null
+                  : () => _write(context, controller),
+            ),
           ]),
     );
   }
@@ -125,58 +123,55 @@ class _PlatformAdminMarketNotesScreenState
     final AuraPalette palette = AuraPalette.of(context);
 
     return PlatformNotebookLeaf(
-        hasMargin: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-              18, PlatformNotebookLeaf.rowOf(context) * .5, 18, 14),
-          child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                ExcludeSemantics(
-                  child: SizedBox(
-                    height: PlatformNotebookLeaf.rowOf(context) * .5 + 1,
-                    child: OverflowBox(
-                      maxHeight: double.infinity,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text(name,
-                          style:
-                              AuraType.label.copyWith(color: palette.accent)),
-                    ),
+      hasMargin: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+            18, PlatformNotebookLeaf.rowOf(context) * .5, 18, 14),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              ExcludeSemantics(
+                child: SizedBox(
+                  height: PlatformNotebookLeaf.rowOf(context) * .5 + 1,
+                  child: OverflowBox(
+                    maxHeight: double.infinity,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(name,
+                        style: AuraType.label.copyWith(color: palette.accent)),
                   ),
                 ),
-                TextField(
-                  controller: _note,
-                  minLines: 3,
-                  maxLines: 8,
-                  maxLength: _longest,
-                  textInputAction: TextInputAction.newline,
-                  onChanged: (_) => setState(() {}),
-                  cursorColor: palette.accent,
-                  style: PlatformNotebookLeaf.handOf(context),
-                  decoration: InputDecoration(
-                    isCollapsed: true,
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    semanticCounterText: '',
-                    hintText: getTranslated(
-                        'platform_admin_market_note_hint', context),
-                    hintStyle: PlatformNotebookLeaf.handOf(context)
-                        .copyWith(color: palette.mutedText),
-                  ),
+              ),
+              TextField(
+                controller: _note,
+                minLines: 3,
+                maxLines: 8,
+                maxLength: _longest,
+                textInputAction: TextInputAction.newline,
+                onChanged: (_) => setState(() {}),
+                cursorColor: palette.accent,
+                style: PlatformNotebookLeaf.handOf(context),
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  semanticCounterText: '',
+                  hintText:
+                      getTranslated('platform_admin_market_note_hint', context),
+                  hintStyle: PlatformNotebookLeaf.handOf(context)
+                      .copyWith(color: palette.mutedText),
                 ),
-              ]),
-        ),
-      );
+              ),
+            ]),
+      ),
+    );
   }
 
   Future<void> _write(
       BuildContext context, PlatformAdminController controller) async {
-    final PlatformAdminFailure? failure = await withAFreshProof(
-        context,
-        controller,
-        () => controller.writeMarketNote(note: _note.text.trim()),
+    final PlatformAdminFailure? failure = await withAFreshProof(context,
+        controller, () => controller.writeMarketNote(note: _note.text.trim()),
         title: getTranslated('platform_admin_write_market_note', context));
 
     if (!context.mounted || failure != null) return;
@@ -230,8 +225,7 @@ class _Written extends StatelessWidget {
                 Text(
                     '${getTranslated('platform_admin_written_by', context)!} #${note.writtenBy}',
                     style: AuraType.small.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: palette.mutedText)),
+                        fontWeight: FontWeight.w500, color: palette.mutedText)),
               ]),
         ),
       ),

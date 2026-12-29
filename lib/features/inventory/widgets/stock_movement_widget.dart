@@ -107,8 +107,7 @@ class StockMovementWidget extends StatelessWidget {
     );
   }
 
-  Widget _words(BuildContext context, AuraPalette palette,
-      {String? product}) {
+  Widget _words(BuildContext context, AuraPalette palette, {String? product}) {
     final String why = listed(context, <String?>[
       _reason(context),
       if (movement.note?.isNotEmpty ?? false)

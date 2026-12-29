@@ -172,8 +172,8 @@ class _BillPaperWidgetState extends State<BillPaperWidget> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(getTranslated('taken_off_the_bill', context)!,
-                        style: AuraType.small
-                            .copyWith(color: palette.mutedText)),
+                        style:
+                            AuraType.small.copyWith(color: palette.mutedText)),
                     AuraProductNameWidget(
                         name: line.product?.name, maxLines: 1),
                   ],

@@ -22,8 +22,7 @@ class AuraKeyWidget extends StatelessWidget {
           ),
           const SizedBox(width: 7),
           Flexible(
-              child:
-                  Text(mark.key, style: AuraType.note.copyWith(color: ink))),
+              child: Text(mark.key, style: AuraType.note.copyWith(color: ink))),
         ]),
     ]);
   }

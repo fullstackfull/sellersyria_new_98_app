@@ -28,7 +28,8 @@ import 'package:syriacosmeticsmanger/features/platform_admin/domain/services/pla
 import 'fixtures.dart';
 
 /// What a refusal looks like to the controller, made the way the client makes it.
-PlatformAdminFailure refusal(String fixtureName, {DateTime? now}) => PlatformAdminFailure.fromResponse(
+PlatformAdminFailure refusal(String fixtureName, {DateTime? now}) =>
+    PlatformAdminFailure.fromResponse(
       statusCode: fixtureStatus(fixtureName),
       body: fixture(fixtureName),
       retryAfter: fixtureRetryAfter(fixtureName),
@@ -39,19 +40,25 @@ PlatformAdminFailure refusal(String fixtureName, {DateTime? now}) => PlatformAdm
 PlatformAdminResult<T> refused<T>(String fixtureName, {DateTime? now}) =>
     PlatformAdminResult<T>.failure(refusal(fixtureName, now: now));
 
-PlatformAdminResult<T> unreachable<T>() => PlatformAdminResult<T>.failure(const PlatformAdminFailure.network());
+PlatformAdminResult<T> unreachable<T>() =>
+    PlatformAdminResult<T>.failure(const PlatformAdminFailure.network());
 
-PlatformAdminProfile ownerProfile() => PlatformAdminProfile.fromJson(fixtureData('me_owner'));
+PlatformAdminProfile ownerProfile() =>
+    PlatformAdminProfile.fromJson(fixtureData('me_owner'));
 
-PlatformAdminProfile restrictedProfile() => PlatformAdminProfile.fromJson(fixtureData('me_restricted'));
+PlatformAdminProfile restrictedProfile() =>
+    PlatformAdminProfile.fromJson(fixtureData('me_restricted'));
 
-PlatformAdminSignIn ownerSignIn() => PlatformAdminSignIn.fromJson(fixtureData('login_success'));
+PlatformAdminSignIn ownerSignIn() =>
+    PlatformAdminSignIn.fromJson(fixtureData('login_success'));
 
 /// The answer of the password step that asks for a code.
-PlatformAdminSignInStep secondFactorWanted() => PlatformAdminSignInStep.fromJson(fixtureData('login_mfa_required'))!;
+PlatformAdminSignInStep secondFactorWanted() =>
+    PlatformAdminSignInStep.fromJson(fixtureData('login_mfa_required'))!;
 
 /// The answer of the second step, by the name of the fixture that carries it.
-PlatformAdminSignIn secondFactorSignIn([String fixtureName = 'mfa_success_totp']) =>
+PlatformAdminSignIn secondFactorSignIn(
+        [String fixtureName = 'mfa_success_totp']) =>
     PlatformAdminSignIn.fromJson(fixtureData(fixtureName));
 
 /// The service behind the controller: scripted, and it remembers what it was asked.
@@ -62,91 +69,119 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
   final List<String> calls = <String>[];
 
   Future<PlatformAdminResult<PlatformAdminSignInStep>> Function() onSignIn =
-      () async => PlatformAdminResult<PlatformAdminSignInStep>.success(PlatformAdminSessionOpened(ownerSignIn()));
+      () async => PlatformAdminResult<PlatformAdminSignInStep>.success(
+          PlatformAdminSessionOpened(ownerSignIn()));
 
   /// What each attempt at the second step handed over, in order: the challenge, the way and the code.
-  final List<({String challenge, PlatformAdminMfaMethod method, String code})> secondFactorAttempts =
+  final List<({String challenge, PlatformAdminMfaMethod method, String code})>
+      secondFactorAttempts =
       <({String challenge, PlatformAdminMfaMethod method, String code})>[];
 
-  Future<PlatformAdminResult<PlatformAdminSignIn>> Function() onSignInWithSecondFactor =
-      () async => PlatformAdminResult<PlatformAdminSignIn>.success(secondFactorSignIn());
+  Future<PlatformAdminResult<PlatformAdminSignIn>> Function()
+      onSignInWithSecondFactor = () async =>
+          PlatformAdminResult<PlatformAdminSignIn>.success(
+              secondFactorSignIn());
 
   Future<PlatformAdminResult<PlatformAdminProfile?>> Function() onRestore =
-      () async => const PlatformAdminResult<PlatformAdminProfile?>.success(null);
+      () async =>
+          const PlatformAdminResult<PlatformAdminProfile?>.success(null);
 
   Future<PlatformAdminResult<PlatformAdminProfile>> Function() onProfile =
-      () async => PlatformAdminResult<PlatformAdminProfile>.success(ownerProfile());
+      () async =>
+          PlatformAdminResult<PlatformAdminProfile>.success(ownerProfile());
 
   Future<void> Function() onSignOut = () async {};
 
-  Future<PlatformAdminResult<PlatformMarketDirectory>> Function() onMarkets = () async =>
-      PlatformAdminResult<PlatformMarketDirectory>.success(
+  Future<PlatformAdminResult<PlatformMarketDirectory>> Function() onMarkets =
+      () async => PlatformAdminResult<PlatformMarketDirectory>.success(
           PlatformMarketDirectory.fromJson(fixtureData('markets_owner')));
 
-  Future<PlatformAdminResult<PlatformOverviewModel>> Function(String market, int? windowDays) onOverview =
+  Future<PlatformAdminResult<PlatformOverviewModel>> Function(
+          String market, int? windowDays) onOverview =
       (String market, int? windowDays) async =>
-          PlatformAdminResult<PlatformOverviewModel>.success(overviewOf(market, windowDays));
+          PlatformAdminResult<PlatformOverviewModel>.success(
+              overviewOf(market, windowDays));
 
-  Future<PlatformAdminResult<PlatformHealthModel>> Function(String market, int? windowDays) onHealth =
-      (String market, int? windowDays) async => PlatformAdminResult<PlatformHealthModel>.success(healthOf(market));
+  Future<PlatformAdminResult<PlatformHealthModel>> Function(
+          String market, int? windowDays) onHealth =
+      (String market, int? windowDays) async =>
+          PlatformAdminResult<PlatformHealthModel>.success(healthOf(market));
 
-  Future<PlatformAdminResult<PlatformAlertPage>> Function(String market, int page, String? severity) onAlerts =
+  Future<PlatformAdminResult<PlatformAlertPage>> Function(
+          String market, int page, String? severity) onAlerts =
       (String market, int page, String? severity) async =>
-          PlatformAdminResult<PlatformAlertPage>.success(alertsOf(market, page, severity));
+          PlatformAdminResult<PlatformAlertPage>.success(
+              alertsOf(market, page, severity));
 
   /// What is behind an alert has no answer of its own here: it is about the alert a test raises, so the hook refuses
   /// until the test says what the server sent.
-  Future<PlatformAdminResult<PlatformAlertEntities>> Function(String alertId) onAlertEntities =
+  Future<PlatformAdminResult<PlatformAlertEntities>> Function(String alertId)
+      onAlertEntities =
       (String alertId) async => unreachable<PlatformAlertEntities>();
 
   /// What each list was narrowed to, in the order the lists were asked for: null for one that was asked for whole.
   final List<PlatformListNarrowing?> narrowings = <PlatformListNarrowing?>[];
 
-  Future<PlatformAdminResult<PlatformOrderPage>> Function(String market, int page, int? windowDays) onOrders =
-      (String market, int page, int? windowDays) async =>
-          PlatformAdminResult<PlatformOrderPage>.success(ordersOf(market, page));
+  Future<PlatformAdminResult<PlatformOrderPage>> Function(
+      String market, int page, int? windowDays) onOrders = (String market,
+          int page, int? windowDays) async =>
+      PlatformAdminResult<PlatformOrderPage>.success(ordersOf(market, page));
 
-  Future<PlatformAdminResult<PlatformReturnPage>> Function(String market, int page, int? windowDays) onReturns =
-      (String market, int page, int? windowDays) async =>
-          PlatformAdminResult<PlatformReturnPage>.success(returnsOf(market, page));
+  Future<PlatformAdminResult<PlatformReturnPage>> Function(
+      String market, int page, int? windowDays) onReturns = (String market,
+          int page, int? windowDays) async =>
+      PlatformAdminResult<PlatformReturnPage>.success(returnsOf(market, page));
 
   /// Products take NO window, so the hook takes none either: there is nothing for
   /// a test to pass and nothing for the controller to send.
-  Future<PlatformAdminResult<PlatformProductPage>> Function(String market, int page) onProducts =
-      (String market, int page) async => PlatformAdminResult<PlatformProductPage>.success(productsOf(market, page));
+  Future<PlatformAdminResult<PlatformProductPage>> Function(
+          String market, int page) onProducts =
+      (String market, int page) async =>
+          PlatformAdminResult<PlatformProductPage>.success(
+              productsOf(market, page));
 
   /// What a market's stock is promised to takes no window either, for the reason
   /// the products hook takes none.
-  Future<PlatformAdminResult<PlatformInventoryPage>> Function(String market, int page) onInventory =
+  Future<PlatformAdminResult<PlatformInventoryPage>> Function(
+          String market, int page) onInventory =
       (String market, int page) async =>
-          PlatformAdminResult<PlatformInventoryPage>.success(inventoryOf(market, page));
+          PlatformAdminResult<PlatformInventoryPage>.success(
+              inventoryOf(market, page));
 
   /// Who sells in a market is a state and not something that happened between
   /// two dates, so this hook takes no window either.
-  Future<PlatformAdminResult<PlatformSellerPage>> Function(String market, int page) onSellers =
-      (String market, int page) async =>
-          PlatformAdminResult<PlatformSellerPage>.success(sellersOf(market, page));
+  Future<PlatformAdminResult<PlatformSellerPage>> Function(
+      String market, int page) onSellers = (String market,
+          int page) async =>
+      PlatformAdminResult<PlatformSellerPage>.success(sellersOf(market, page));
 
   /// Whether a market can deliver takes neither a window nor a page, so the hook
   /// takes the market alone.
-  Future<PlatformAdminResult<PlatformLogisticsState>> Function(String market) onLogistics =
-      (String market) async =>
-          PlatformAdminResult<PlatformLogisticsState>.success(logisticsOf(market));
+  Future<PlatformAdminResult<PlatformLogisticsState>> Function(String market)
+      onLogistics = (String market) async =>
+          PlatformAdminResult<PlatformLogisticsState>.success(
+              logisticsOf(market));
 
   /// How a market is set up takes neither a window nor a page either.
-  Future<PlatformAdminResult<PlatformConfigurationState>> Function(String market) onConfiguration =
+  Future<PlatformAdminResult<PlatformConfigurationState>> Function(
+          String market) onConfiguration =
       (String market) async =>
-          PlatformAdminResult<PlatformConfigurationState>.success(configurationOf(market));
+          PlatformAdminResult<PlatformConfigurationState>.success(
+              configurationOf(market));
 
   /// What a market sold over a window: unlike the two state drill-downs beside
   /// it, this one DOES take the days, because every figure in it is of them.
-  Future<PlatformAdminResult<PlatformReportState>> Function(String market, int? windowDays) onReports =
+  Future<PlatformAdminResult<PlatformReportState>> Function(
+          String market, int? windowDays) onReports =
       (String market, int? windowDays) async =>
           PlatformAdminResult<PlatformReportState>.success(reportOf(market));
 
-  Future<PlatformAdminResult<List<PlatformSessionModel>>> Function() onSessions = () async =>
-      PlatformAdminResult<List<PlatformSessionModel>>.success(
-          fixtureRows('sessions_owner').map(PlatformSessionModel.fromJson).toList());
+  Future<PlatformAdminResult<List<PlatformSessionModel>>> Function()
+      onSessions = () async =>
+          PlatformAdminResult<List<PlatformSessionModel>>.success(
+              fixtureRows('sessions_owner')
+                  .map(PlatformSessionModel.fromJson)
+                  .toList());
 
   Future<PlatformAdminResult<int>> Function(int id) onEndSession =
       (int id) async => PlatformAdminResult<int>.success(id);
@@ -155,25 +190,33 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
       () async => const PlatformAdminResult<int>.success(2);
 
   Future<PlatformAdminResult<PlatformDeviceList>> Function() onDevices =
-      () async => PlatformAdminResult<PlatformDeviceList>.success(devicesOf('one'));
+      () async =>
+          PlatformAdminResult<PlatformDeviceList>.success(devicesOf('one'));
 
-  Future<PlatformAdminResult<PlatformDeviceRegistration>> Function(PlatformDevicePlatform platform, String pushToken)
-      onRegisterDevice = (PlatformDevicePlatform platform, String pushToken) async =>
+  Future<PlatformAdminResult<PlatformDeviceRegistration>> Function(
+          PlatformDevicePlatform platform, String pushToken) onRegisterDevice =
+      (PlatformDevicePlatform platform, String pushToken) async =>
           PlatformAdminResult<PlatformDeviceRegistration>.success(
-              PlatformDeviceRegistration.fromJson(fixtureData('devices_registered')));
+              PlatformDeviceRegistration.fromJson(
+                  fixtureData('devices_registered')));
 
   Future<PlatformAdminResult<int>> Function(int id) onForgetDevice =
       (int id) async => PlatformAdminResult<int>.success(id);
 
-  Future<PlatformAdminResult<PlatformStepUp>> Function(PlatformAdminMfaMethod method, String code) onStepUp =
+  Future<PlatformAdminResult<PlatformStepUp>> Function(
+          PlatformAdminMfaMethod method, String code) onStepUp =
       (PlatformAdminMfaMethod method, String code) async =>
-          PlatformAdminResult<PlatformStepUp>.success(PlatformStepUp.fromJson(fixtureData('step_up_fresh')));
+          PlatformAdminResult<PlatformStepUp>.success(
+              PlatformStepUp.fromJson(fixtureData('step_up_fresh')));
 
-  Future<PlatformAdminResult<PlatformExportFile>> Function(String market, int windowDays) onExportOrders =
-      (String market, int windowDays) async => PlatformAdminResult<PlatformExportFile>.success(exportOf(market));
+  Future<PlatformAdminResult<PlatformExportFile>> Function(
+          String market, int windowDays) onExportOrders =
+      (String market, int windowDays) async =>
+          PlatformAdminResult<PlatformExportFile>.success(exportOf(market));
 
-  Future<PlatformAdminResult<PlatformAuditPage>> Function(int page) onAuditLogs =
-      (int page) async => PlatformAdminResult<PlatformAuditPage>.success(auditOf(page));
+  Future<PlatformAdminResult<PlatformAuditPage>> Function(int page)
+      onAuditLogs = (int page) async =>
+          PlatformAdminResult<PlatformAuditPage>.success(auditOf(page));
 
   // The six level-2 functions. There is no fixture for any of them, so each hook
   // REFUSES by default -- unreachable, the one failure no answer of the API can be
@@ -185,41 +228,61 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
   // widget test of their own, which is recorded against task #444 and is not
   // closed by this file compiling again.
 
-  Future<PlatformAdminResult<PlatformAlertAcknowledged>> Function(String alertId, String? note)
-      onAcknowledgeAlert = (String alertId, String? note) async => unreachable<PlatformAlertAcknowledged>();
+  Future<PlatformAdminResult<PlatformAlertAcknowledged>> Function(
+          String alertId, String? note) onAcknowledgeAlert =
+      (String alertId, String? note) async =>
+          unreachable<PlatformAlertAcknowledged>();
 
-  Future<PlatformAdminResult<PlatformSupportIssuePage>> Function(String market, int page) onSupportIssues =
-      (String market, int page) async => unreachable<PlatformSupportIssuePage>();
+  Future<PlatformAdminResult<PlatformSupportIssuePage>> Function(
+          String market, int page) onSupportIssues =
+      (String market, int page) async =>
+          unreachable<PlatformSupportIssuePage>();
 
-  Future<PlatformAdminResult<PlatformSupportAssignment>> Function(int issueId, int assigneeId)
-      onAssignSupportIssue = (int issueId, int assigneeId) async => unreachable<PlatformSupportAssignment>();
+  Future<PlatformAdminResult<PlatformSupportAssignment>> Function(
+          int issueId, int assigneeId) onAssignSupportIssue =
+      (int issueId, int assigneeId) async =>
+          unreachable<PlatformSupportAssignment>();
 
-  Future<PlatformAdminResult<PlatformStockReviewPage>> Function(String market, int page) onStockReviews =
+  Future<PlatformAdminResult<PlatformStockReviewPage>> Function(
+          String market, int page) onStockReviews =
       (String market, int page) async => unreachable<PlatformStockReviewPage>();
 
-  Future<PlatformAdminResult<PlatformStockReviewAsked>> Function(int productId, String? note) onAskStockReview =
-      (int productId, String? note) async => unreachable<PlatformStockReviewAsked>();
+  Future<PlatformAdminResult<PlatformStockReviewAsked>> Function(
+          int productId, String? note) onAskStockReview =
+      (int productId, String? note) async =>
+          unreachable<PlatformStockReviewAsked>();
 
-  Future<PlatformAdminResult<PlatformMarketNotePage>> Function(String market, int page) onMarketNotes =
+  Future<PlatformAdminResult<PlatformMarketNotePage>> Function(
+          String market, int page) onMarketNotes =
       (String market, int page) async => unreachable<PlatformMarketNotePage>();
 
-  Future<PlatformAdminResult<PlatformMarketNoteModel>> Function(String market, String note) onWriteMarketNote =
-      (String market, String note) async => unreachable<PlatformMarketNoteModel>();
+  Future<PlatformAdminResult<PlatformMarketNoteModel>> Function(
+          String market, String note) onWriteMarketNote =
+      (String market, String note) async =>
+          unreachable<PlatformMarketNoteModel>();
 
-  Future<PlatformAdminResult<PlatformMarketSettingsPage>> Function(String market) onMarketSettings =
+  Future<PlatformAdminResult<PlatformMarketSettingsPage>> Function(
+          String market) onMarketSettings =
       (String market) async => unreachable<PlatformMarketSettingsPage>();
 
-  Future<PlatformAdminResult<PlatformMarketSettingChanged>> Function(String market, String setting, String? value)
-      onWriteMarketSetting =
-      (String market, String setting, String? value) async => unreachable<PlatformMarketSettingChanged>();
+  Future<PlatformAdminResult<PlatformMarketSettingChanged>> Function(
+          String market, String setting, String? value) onWriteMarketSetting =
+      (String market, String setting, String? value) async =>
+          unreachable<PlatformMarketSettingChanged>();
 
-  Future<PlatformAdminResult<PlatformSellerTaskApprovalPage>> Function(String market, int page)
-      onSellerTaskApprovals = (String market, int page) async => unreachable<PlatformSellerTaskApprovalPage>();
+  Future<PlatformAdminResult<PlatformSellerTaskApprovalPage>> Function(
+          String market, int page) onSellerTaskApprovals =
+      (String market, int page) async =>
+          unreachable<PlatformSellerTaskApprovalPage>();
 
   Future<PlatformAdminResult<PlatformSellerTaskDecided>> Function(
-          String market, int sellerId, String task, String decision, String? note) onDecideSellerTask =
-      (String market, int sellerId, String task, String decision, String? note) async =>
-          unreachable<PlatformSellerTaskDecided>();
+      String market,
+      int sellerId,
+      String task,
+      String decision,
+      String? note) onDecideSellerTask = (String market, int sellerId,
+          String task, String decision, String? note) async =>
+      unreachable<PlatformSellerTaskDecided>();
 
   /// Records a list with what it was narrowed to written after it, and nothing for one that was asked for whole.
   void _recordList(String call, PlatformListNarrowing? narrowing) {
@@ -231,14 +294,17 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
     ].join(' '));
   }
 
-  int count(String prefix) => calls.where((String call) => call.startsWith(prefix)).length;
+  int count(String prefix) =>
+      calls.where((String call) => call.startsWith(prefix)).length;
 
   /// The file of the market asked for: one with rows, and one of a market that
   /// sold nothing in the window.
   static PlatformExportFile exportOf(String market) {
-    final String fixtureName = market == 'KW' ? 'export_orders_kw_none' : 'export_orders_sa';
+    final String fixtureName =
+        market == 'KW' ? 'export_orders_kw_none' : 'export_orders_sa';
 
-    return PlatformExportFile(name: fixtureFileName(fixtureName), text: rawFixture(fixtureName));
+    return PlatformExportFile(
+        name: fixtureFileName(fixtureName), text: rawFixture(fixtureName));
   }
 
   /// The overview of the real answers that fits what was asked.
@@ -253,7 +319,8 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
 
   /// Every market's health, or one market's: Kuwait answers with its own, which has no unattributed row.
   static PlatformHealthModel healthOf(String market) =>
-      PlatformHealthModel.fromJson(fixtureData(market == 'KW' ? 'health_owner_kw' : 'health_owner_all'));
+      PlatformHealthModel.fromJson(
+          fixtureData(market == 'KW' ? 'health_owner_kw' : 'health_owner_all'));
 
   /// All markets answer with two pages of three and one, a market with nothing wrong with none.
   static PlatformAlertPage alertsOf(String market, int page, String? severity) {
@@ -267,7 +334,8 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
     } else {
       fixtureName = 'alerts_owner_page_1_of_2';
     }
-    return PlatformAlertPage.fromJson(fixtureRows(fixtureName), fixtureMeta(fixtureName));
+    return PlatformAlertPage.fromJson(
+        fixtureRows(fixtureName), fixtureMeta(fixtureName));
   }
 
   /// Saudi answers with two pages, of two orders and of one; a market with nothing
@@ -282,7 +350,8 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
     } else {
       fixtureName = 'orders_owner_sa_page_1_of_2';
     }
-    return PlatformOrderPage.fromJson(fixtureData(fixtureName), fixtureMeta(fixtureName));
+    return PlatformOrderPage.fromJson(
+        fixtureData(fixtureName), fixtureMeta(fixtureName));
   }
 
   /// The returns of the real answers that fit what was asked, as the orders do:
@@ -297,7 +366,8 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
     } else {
       fixtureName = 'returns_owner_sa_page_1_of_2';
     }
-    return PlatformReturnPage.fromJson(fixtureData(fixtureName), fixtureMeta(fixtureName));
+    return PlatformReturnPage.fromJson(
+        fixtureData(fixtureName), fixtureMeta(fixtureName));
   }
 
   /// The products of the real answers that fit what was asked: Saudi answers with
@@ -313,7 +383,8 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
     } else {
       fixtureName = 'products_owner_sa_page_1_of_2';
     }
-    return PlatformProductPage.fromJson(fixtureData(fixtureName), fixtureMeta(fixtureName));
+    return PlatformProductPage.fromJson(
+        fixtureData(fixtureName), fixtureMeta(fixtureName));
   }
 
   /// What one market's stock is promised to, in the three worlds the API can be
@@ -331,7 +402,8 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
     } else {
       fixtureName = 'inventory_owner_sa_page_1_of_2';
     }
-    return PlatformInventoryPage.fromJson(fixtureData(fixtureName), fixtureMeta(fixtureName));
+    return PlatformInventoryPage.fromJson(
+        fixtureData(fixtureName), fixtureMeta(fixtureName));
   }
 
   /// One market's shops, in the four worlds the API can be in: a market whose
@@ -349,7 +421,8 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
     } else {
       fixtureName = 'sellers_owner_sa_page_1_of_2';
     }
-    return PlatformSellerPage.fromJson(fixtureData(fixtureName), fixtureMeta(fixtureName));
+    return PlatformSellerPage.fromJson(
+        fixtureData(fixtureName), fixtureMeta(fixtureName));
   }
 
   /// Whether one market can deliver, in the four worlds the API can be in: the
@@ -413,11 +486,16 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
   }
 
   static PlatformAuditPage auditOf(int page) {
-    final String fixtureName = page == 1 ? 'audit_logs_owner_page_1_of_n' : 'audit_logs_owner';
+    final String fixtureName =
+        page == 1 ? 'audit_logs_owner_page_1_of_n' : 'audit_logs_owner';
     final List<Map<String, dynamic>> rows = fixtureRows(fixtureName);
     return PlatformAuditPage.fromJson(
       rows,
-      <String, dynamic>{...fixtureMeta(fixtureName), 'page': page, 'has_more': page == 1},
+      <String, dynamic>{
+        ...fixtureMeta(fixtureName),
+        'page': page,
+        'has_more': page == 1
+      },
     );
   }
 
@@ -438,7 +516,8 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
     required String code,
   }) {
     calls.add('signInWithSecondFactor ${method.name}');
-    secondFactorAttempts.add((challenge: challenge, method: method, code: code));
+    secondFactorAttempts
+        .add((challenge: challenge, method: method, code: code));
     return onSignInWithSecondFactor();
   }
 
@@ -467,78 +546,97 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
   }
 
   @override
-  Future<PlatformAdminResult<PlatformOverviewModel>> overview({required String market, int? windowDays}) {
+  Future<PlatformAdminResult<PlatformOverviewModel>> overview(
+      {required String market, int? windowDays}) {
     calls.add('overview $market $windowDays');
     return onOverview(market, windowDays);
   }
 
   @override
-  Future<PlatformAdminResult<PlatformHealthModel>> health({required String market, int? windowDays}) {
+  Future<PlatformAdminResult<PlatformHealthModel>> health(
+      {required String market, int? windowDays}) {
     calls.add('health $market $windowDays');
     return onHealth(market, windowDays);
   }
 
   @override
-  Future<PlatformAdminResult<PlatformAlertPage>> alerts({required String market, required int page, String? severity}) {
+  Future<PlatformAdminResult<PlatformAlertPage>> alerts(
+      {required String market, required int page, String? severity}) {
     calls.add('alerts $market p$page $severity');
     return onAlerts(market, page, severity);
   }
 
   @override
-  Future<PlatformAdminResult<PlatformAlertEntities>> alertEntities({required String alertId}) {
+  Future<PlatformAdminResult<PlatformAlertEntities>> alertEntities(
+      {required String alertId}) {
     calls.add('alertEntities $alertId');
     return onAlertEntities(alertId);
   }
 
   @override
   Future<PlatformAdminResult<PlatformOrderPage>> orders(
-      {required String market, required int page, int? windowDays, PlatformListNarrowing? narrowing}) {
+      {required String market,
+      required int page,
+      int? windowDays,
+      PlatformListNarrowing? narrowing}) {
     _recordList('orders $market p$page $windowDays', narrowing);
     return onOrders(market, page, windowDays);
   }
 
   @override
   Future<PlatformAdminResult<PlatformReturnPage>> returns(
-      {required String market, required int page, int? windowDays, PlatformListNarrowing? narrowing}) {
+      {required String market,
+      required int page,
+      int? windowDays,
+      PlatformListNarrowing? narrowing}) {
     _recordList('returns $market p$page $windowDays', narrowing);
     return onReturns(market, page, windowDays);
   }
 
   @override
   Future<PlatformAdminResult<PlatformProductPage>> products(
-      {required String market, required int page, PlatformListNarrowing? narrowing}) {
+      {required String market,
+      required int page,
+      PlatformListNarrowing? narrowing}) {
     _recordList('products $market p$page', narrowing);
     return onProducts(market, page);
   }
 
   @override
   Future<PlatformAdminResult<PlatformInventoryPage>> inventory(
-      {required String market, required int page, PlatformListNarrowing? narrowing}) {
+      {required String market,
+      required int page,
+      PlatformListNarrowing? narrowing}) {
     _recordList('inventory $market p$page', narrowing);
     return onInventory(market, page);
   }
 
   @override
   Future<PlatformAdminResult<PlatformSellerPage>> sellers(
-      {required String market, required int page, PlatformListNarrowing? narrowing}) {
+      {required String market,
+      required int page,
+      PlatformListNarrowing? narrowing}) {
     _recordList('sellers $market p$page', narrowing);
     return onSellers(market, page);
   }
 
   @override
-  Future<PlatformAdminResult<PlatformLogisticsState>> logistics({required String market}) {
+  Future<PlatformAdminResult<PlatformLogisticsState>> logistics(
+      {required String market}) {
     calls.add('logistics $market');
     return onLogistics(market);
   }
 
   @override
-  Future<PlatformAdminResult<PlatformConfigurationState>> configuration({required String market}) {
+  Future<PlatformAdminResult<PlatformConfigurationState>> configuration(
+      {required String market}) {
     calls.add('configuration $market');
     return onConfiguration(market);
   }
 
   @override
-  Future<PlatformAdminResult<PlatformReportState>> reports({required String market, int? windowDays}) {
+  Future<PlatformAdminResult<PlatformReportState>> reports(
+      {required String market, int? windowDays}) {
     calls.add('reports $market $windowDays');
     return onReports(market, windowDays);
   }
@@ -586,7 +684,8 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
   }
 
   @override
-  Future<PlatformAdminResult<PlatformAuditPage>> auditLogs({required int page}) {
+  Future<PlatformAdminResult<PlatformAuditPage>> auditLogs(
+      {required int page}) {
     calls.add('auditLogs p$page');
     return onAuditLogs(page);
   }
@@ -657,7 +756,8 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
   }) {
     // No market: it is the product's own (L2-2). The note is recorded as present
     // or absent and never quoted, as the trail itself records it.
-    calls.add('askStockReview $productId note ${note == null ? 'none' : 'given'}');
+    calls.add(
+        'askStockReview $productId note ${note == null ? 'none' : 'given'}');
     return onAskStockReview(productId, note);
   }
 
@@ -683,7 +783,8 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
   }
 
   @override
-  Future<PlatformAdminResult<PlatformMarketSettingsPage>> marketSettings({required String market}) {
+  Future<PlatformAdminResult<PlatformMarketSettingsPage>> marketSettings(
+      {required String market}) {
     calls.add('marketSettings $market');
     return onMarketSettings(market);
   }
@@ -696,12 +797,14 @@ class FakePlatformAdminService implements PlatformAdminServiceInterface {
   }) {
     // Which setting, and whether a value was given or the box was CLEARED. The
     // value itself is not recorded: a support telephone number is somebody's.
-    calls.add('writeMarketSetting $market $setting ${value == null ? 'cleared' : 'set'}');
+    calls.add(
+        'writeMarketSetting $market $setting ${value == null ? 'cleared' : 'set'}');
     return onWriteMarketSetting(market, setting, value);
   }
 
   @override
-  Future<PlatformAdminResult<PlatformSellerTaskApprovalPage>> sellerTaskApprovals({
+  Future<PlatformAdminResult<PlatformSellerTaskApprovalPage>>
+      sellerTaskApprovals({
     required String market,
     required int page,
   }) {

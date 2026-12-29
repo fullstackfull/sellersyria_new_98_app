@@ -11,7 +11,8 @@ class _Step {
   final String command;
 
   /// A step that runs the whole suite: `flutter test` with no path after it.
-  bool get isWholeRun => RegExp(r'^flutter test(\s+--dart-define=\S+)*\s*$').hasMatch(command);
+  bool get isWholeRun =>
+      RegExp(r'^flutter test(\s+--dart-define=\S+)*\s*$').hasMatch(command);
 
   /// A step that runs named test files or folders: `flutter test <paths>`.
   bool get isNamedRun => command.startsWith('flutter test') && !isWholeRun;
@@ -19,7 +20,8 @@ class _Step {
   /// Whether the step runs even after an earlier step has failed. Without a
   /// guard GitHub's default is `success()`, so the step is skipped instead.
   bool get runsAfterAFailure =>
-      guard != null && (guard!.contains('always()') || guard!.contains('!cancelled()'));
+      guard != null &&
+      (guard!.contains('always()') || guard!.contains('!cancelled()'));
 }
 
 /// The steps of the `analyze-and-test` job, in the order the file puts them.
@@ -29,7 +31,8 @@ class _Step {
 /// nothing and keeps `pubspec.yaml` untouched.
 List<_Step> _testJobSteps() {
   final List<String> lines = File('.github/workflows/ci.yml').readAsLinesSync();
-  final int jobAt = lines.indexWhere((String line) => line.startsWith('  analyze-and-test:'));
+  final int jobAt =
+      lines.indexWhere((String line) => line.startsWith('  analyze-and-test:'));
   expect(jobAt, isNonNegative, reason: 'the analyze-and-test job is gone');
 
   final List<_Step> steps = <_Step>[];
@@ -40,7 +43,8 @@ List<_Step> _testJobSteps() {
 
   void close() {
     if (name != null) {
-      steps.add(_Step(name: name!, guard: guard, command: command.join('\n').trim()));
+      steps.add(
+          _Step(name: name!, guard: guard, command: command.join('\n').trim()));
     }
     name = null;
     guard = null;
@@ -50,11 +54,14 @@ List<_Step> _testJobSteps() {
 
   for (final String line in lines.skip(jobAt + 1)) {
     // A line at two spaces of indent that is not blank starts the next job.
-    if (line.trimLeft().isNotEmpty && !line.startsWith('   ') && line.startsWith('  ')) {
+    if (line.trimLeft().isNotEmpty &&
+        !line.startsWith('   ') &&
+        line.startsWith('  ')) {
       break;
     }
 
-    final RegExpMatch? startsStep = RegExp(r'^      - name: (.*)$').firstMatch(line);
+    final RegExpMatch? startsStep =
+        RegExp(r'^      - name: (.*)$').firstMatch(line);
     if (startsStep != null) {
       close();
       name = startsStep.group(1)!.trim();
@@ -64,14 +71,16 @@ List<_Step> _testJobSteps() {
       continue;
     }
 
-    final RegExpMatch? hasGuard = RegExp(r'^        if: (.*)$').firstMatch(line);
+    final RegExpMatch? hasGuard =
+        RegExp(r'^        if: (.*)$').firstMatch(line);
     if (hasGuard != null) {
       guard = hasGuard.group(1)!.trim();
       inCommand = false;
       continue;
     }
 
-    final RegExpMatch? hasCommand = RegExp(r'^        run: \|?(.*)$').firstMatch(line);
+    final RegExpMatch? hasCommand =
+        RegExp(r'^        run: \|?(.*)$').firstMatch(line);
     if (hasCommand != null) {
       inCommand = true;
       final String first = hasCommand.group(1)!.trim();
@@ -102,10 +111,12 @@ void main() {
 
     setUp(() => steps = _testJobSteps());
 
-    test('is read at all: it has the named feature steps and one whole run', () {
+    test('is read at all: it has the named feature steps and one whole run',
+        () {
       expect(steps.where((_Step step) => step.isWholeRun).length, 1,
           reason: 'exactly one step runs the whole suite');
-      expect(steps.where((_Step step) => step.isNamedRun).length, greaterThan(20),
+      expect(
+          steps.where((_Step step) => step.isNamedRun).length, greaterThan(20),
           reason: 'the named feature steps are read');
     });
 
@@ -121,12 +132,14 @@ void main() {
           .toList();
 
       expect(afterTheWholeRun, isEmpty,
-          reason: 'a named feature step must report before the whole run, not after it');
+          reason:
+              'a named feature step must report before the whole run, not after it');
     });
 
     test('keeps the whole run last, so nothing can be appended behind it', () {
       expect(steps.last.isWholeRun, isTrue,
-          reason: 'the whole run is the last step of the job: ${steps.last.name}');
+          reason:
+              'the whole run is the last step of the job: ${steps.last.name}');
     });
 
     // Every named step carries `always()`, so one red step does not hide the
@@ -137,7 +150,8 @@ void main() {
       final _Step wholeRun = steps.firstWhere((_Step step) => step.isWholeRun);
 
       expect(wholeRun.runsAfterAFailure, isTrue,
-          reason: 'the whole run must not be skipped by a red step above it; its guard is ${wholeRun.guard}');
+          reason:
+              'the whole run must not be skipped by a red step above it; its guard is ${wholeRun.guard}');
     });
 
     test('reports every named feature step even when one before it is red', () {
@@ -146,7 +160,8 @@ void main() {
           .map((_Step step) => step.name)
           .toList();
 
-      expect(skippable, isEmpty, reason: 'these named steps would be skipped by an earlier failure');
+      expect(skippable, isEmpty,
+          reason: 'these named steps would be skipped by an earlier failure');
     });
   });
 }

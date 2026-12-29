@@ -378,8 +378,8 @@ class _ColourField extends StatelessWidget {
                         ? getTranslated('platform_admin_no_colour', context)!
                         : value,
                     textDirection: value.isEmpty ? null : TextDirection.ltr,
-                    style: AuraType.words(
-                        13, FontWeight.w500, palette.mutedText)),
+                    style:
+                        AuraType.words(13, FontWeight.w500, palette.mutedText)),
                 _Below(note: note, error: error),
               ]),
         ),

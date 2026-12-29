@@ -57,7 +57,8 @@ class PlatformAdminApiClient {
 
   final String Function() _languageCode;
 
-  PlatformAdminApiClient({required String baseUrl, required String Function() languageCode})
+  PlatformAdminApiClient(
+      {required String baseUrl, required String Function() languageCode})
       : _languageCode = languageCode,
         dio = Dio(
           BaseOptions(
@@ -114,17 +115,22 @@ class PlatformAdminApiClient {
         body: FormData()
           ..fields.addAll(<MapEntry<String, String>>[
             for (final MapEntry<String, String?> field in fields.entries)
-              if (field.value case final String value) MapEntry<String, String>(field.key, value),
+              if (field.value case final String value)
+                MapEntry<String, String>(field.key, value),
           ])
           ..files.addAll(<MapEntry<String, MultipartFile>>[
-            for (final MapEntry<String, PlatformPickedPicture?> picture in pictures.entries)
+            for (final MapEntry<String, PlatformPickedPicture?> picture
+                in pictures.entries)
               if (picture.value case final PlatformPickedPicture chosen)
                 MapEntry<String, MultipartFile>(
-                    picture.key, MultipartFile.fromBytes(chosen.bytes, filename: chosen.name)),
+                    picture.key,
+                    MultipartFile.fromBytes(chosen.bytes,
+                        filename: chosen.name)),
           ]),
       );
 
-  Future<PlatformAdminResult<PlatformAdminReply>> delete(String path, {String? bearerToken}) =>
+  Future<PlatformAdminResult<PlatformAdminReply>> delete(String path,
+          {String? bearerToken}) =>
       _send('DELETE', path, bearerToken: bearerToken);
 
   /// The one call of this API that does not answer JSON: the orders export is a
@@ -155,7 +161,8 @@ class PlatformAdminApiClient {
       );
       final String? text = response.data;
       if (text == null) {
-        return const PlatformAdminResult<PlatformAdminFileReply>.failure(PlatformAdminFailure.malformed());
+        return const PlatformAdminResult<PlatformAdminFileReply>.failure(
+            PlatformAdminFailure.malformed());
       }
       return PlatformAdminResult<PlatformAdminFileReply>.success(
         PlatformAdminFileReply(
@@ -164,7 +171,8 @@ class PlatformAdminApiClient {
         ),
       );
     } on DioException catch (error) {
-      return PlatformAdminResult<PlatformAdminFileReply>.failure(_failureOf(error, decodeTextBody: true));
+      return PlatformAdminResult<PlatformAdminFileReply>.failure(
+          _failureOf(error, decodeTextBody: true));
     }
   }
 
@@ -180,9 +188,15 @@ class PlatformAdminApiClient {
     if (contentDisposition == null) return null;
 
     final RegExpMatch? match =
-        RegExp(r'filename\*?=(?:"([^"]*)"|([^;]+))', caseSensitive: false).firstMatch(contentDisposition);
+        RegExp(r'filename\*?=(?:"([^"]*)"|([^;]+))', caseSensitive: false)
+            .firstMatch(contentDisposition);
     final String? name = (match?.group(1) ?? match?.group(2))?.trim();
-    if (name == null || name.isEmpty || name.contains('/') || name.contains(r'\')) return null;
+    if (name == null ||
+        name.isEmpty ||
+        name.contains('/') ||
+        name.contains(r'\')) {
+      return null;
+    }
     return name;
   }
 
@@ -214,14 +228,17 @@ class PlatformAdminApiClient {
 
   PlatformAdminResult<PlatformAdminReply> _reply(Object? body) {
     if (body is! Map || !body.containsKey('data')) {
-      return const PlatformAdminResult<PlatformAdminReply>.failure(PlatformAdminFailure.malformed());
+      return const PlatformAdminResult<PlatformAdminReply>.failure(
+          PlatformAdminFailure.malformed());
     }
     return PlatformAdminResult<PlatformAdminReply>.success(
-      PlatformAdminReply(data: body['data'], meta: PlatformJson.map(body['meta'])),
+      PlatformAdminReply(
+          data: body['data'], meta: PlatformJson.map(body['meta'])),
     );
   }
 
-  PlatformAdminFailure _failureOf(DioException error, {bool decodeTextBody = false}) {
+  PlatformAdminFailure _failureOf(DioException error,
+      {bool decodeTextBody = false}) {
     final Response<Object?>? response = error.response;
 
     if (response != null) {

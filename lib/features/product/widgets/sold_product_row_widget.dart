@@ -76,11 +76,10 @@ class SoldProductRowWidget extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: <Widget>[
-                    AuraFigureText(sold.grouped,
-                        size: 24, color: palette.text),
+                    AuraFigureText(sold.grouped, size: 24, color: palette.text),
                     Text(getTranslated('sold', context)!,
-                        style: AuraType.small
-                            .copyWith(color: palette.mutedText)),
+                        style:
+                            AuraType.small.copyWith(color: palette.mutedText)),
                   ],
                 ),
               ],

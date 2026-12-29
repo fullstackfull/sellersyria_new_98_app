@@ -14,32 +14,39 @@ class PlatformCouponsWidget extends StatelessWidget {
   /// What the shop answered to those that ask it to pay a part.
   final PlatformOffersController? platformOffers;
 
-  const PlatformCouponsWidget({super.key, required this.coupons, this.platformOffers});
+  const PlatformCouponsWidget(
+      {super.key, required this.coupons, this.platformOffers});
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-      listenable: Listenable.merge(<Listenable?>[platformOffers]), builder: (BuildContext context, _) => _list(context));
+      listenable: Listenable.merge(<Listenable?>[platformOffers]),
+      builder: (BuildContext context, _) => _list(context));
 
   Widget _list(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-      AuraSectionTitleWidget(
-        title: getTranslated('coupons_of_the_platform', context) ?? '',
-        padding: const EdgeInsets.only(top: 18, bottom: 12),
-      ),
-      for (final Coupons coupon in coupons)
-        CouponCardWidget(
-          coupon: coupon,
-          onTap: () => showAuraSheet<void>(context, (_) => CouponDetailsDialogWidget(coupon: coupon)),
-          note: getTranslated(_whoPays(coupon), context),
-        ),
-    ]);
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          AuraSectionTitleWidget(
+            title: getTranslated('coupons_of_the_platform', context) ?? '',
+            padding: const EdgeInsets.only(top: 18, bottom: 12),
+          ),
+          for (final Coupons coupon in coupons)
+            CouponCardWidget(
+              coupon: coupon,
+              onTap: () => showAuraSheet<void>(
+                  context, (_) => CouponDetailsDialogWidget(coupon: coupon)),
+              note: getTranslated(_whoPays(coupon), context),
+            ),
+        ]);
   }
 
   /// Where shops are asked first, a coupon that names the shop is the platform's to pay until the shop agreed to it.
   String _whoPays(Coupons coupon) {
     final bool paysOnlyOnceItAgreed = platformOffers?.isOffered ?? false;
     if (!paysOnlyOnceItAgreed) {
-      return coupon.couponBearer == 'seller' ? 'discount_paid_by_your_shop' : 'discount_paid_by_the_platform';
+      return coupon.couponBearer == 'seller'
+          ? 'discount_paid_by_your_shop'
+          : 'discount_paid_by_the_platform';
     }
 
     return platformOffers?.offerOfCoupon(coupon.code)?.shopPaysNow ?? false

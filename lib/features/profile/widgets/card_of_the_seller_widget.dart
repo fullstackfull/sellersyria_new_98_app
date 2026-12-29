@@ -42,9 +42,9 @@ class CardOfTheSellerWidget extends StatelessWidget {
             const SizedBox(height: 14),
             AuraNameText(name,
                 maxLines: 2,
-                style: AuraType.words(
-                        26, FontWeight.w800, AuraPalette.dark.text)
-                    .copyWith(height: 1.25)),
+                style:
+                    AuraType.words(26, FontWeight.w800, AuraPalette.dark.text)
+                        .copyWith(height: 1.25)),
             const SizedBox(height: 6),
             Wrap(spacing: 18, runSpacing: 4, children: <Widget>[
               if (seller.phone?.isNotEmpty ?? false)
@@ -64,8 +64,8 @@ class CardOfTheSellerWidget extends StatelessWidget {
         Flexible(
           child: Text(where,
               textDirection: TextDirection.ltr,
-              style: AuraType.note
-                  .copyWith(color: AuraPalette.dark.secondText)),
+              style:
+                  AuraType.note.copyWith(color: AuraPalette.dark.secondText)),
         ),
       ]);
 }

@@ -72,14 +72,17 @@ abstract class PlatformAdminRepositoryInterface {
 
   /// [from] is the first day of the window, `YYYY-MM-DD`; the window ends today.
   /// With none, the server chooses its own.
-  Future<PlatformAdminResult<PlatformOverviewModel>> overview({required String market, String? from});
+  Future<PlatformAdminResult<PlatformOverviewModel>> overview(
+      {required String market, String? from});
 
   /// Operational health per market: payment attempts that never came back, and
   /// integrations that have stopped syncing. [from] is the first day of the
   /// window, `YYYY-MM-DD`; with none, the server chooses its own.
-  Future<PlatformAdminResult<PlatformHealthModel>> health({required String market, String? from});
+  Future<PlatformAdminResult<PlatformHealthModel>> health(
+      {required String market, String? from});
 
-  Future<PlatformAdminResult<PlatformReportState>> reports({required String market, String? from});
+  Future<PlatformAdminResult<PlatformReportState>> reports(
+      {required String market, String? from});
 
   Future<PlatformAdminResult<PlatformAlertPage>> alerts({
     required String market,
@@ -95,14 +98,16 @@ abstract class PlatformAdminRepositoryInterface {
   /// page is all the app asks for: one thing is opened by itself and several by
   /// the list that shows them all. A kind the grant may not list is held back and
   /// said in the answer, and an alert that is over is not found.
-  Future<PlatformAdminResult<PlatformAlertEntities>> alertEntities({required String alertId});
+  Future<PlatformAdminResult<PlatformAlertEntities>> alertEntities(
+      {required String alertId});
 
   /// Records that this operator has SEEN one alert, by the id `alerts` gave.
   ///
   /// It SILENCES NOTHING -- the alert stays in the list at its severity -- and it
   /// sends NO MARKET: the alert's market is the alert's own, resolved on the
   /// server from the live list for this grant (L2-3).
-  Future<PlatformAdminResult<PlatformAlertAcknowledged>> acknowledgeAlert({required String alertId, String? note});
+  Future<PlatformAdminResult<PlatformAlertAcknowledged>> acknowledgeAlert(
+      {required String alertId, String? note});
 
   /// ONE market's operational log, newest first. The server refuses `all` with a
   /// 422, as every drill-down of this API does (L2-4).
@@ -113,10 +118,12 @@ abstract class PlatformAdminRepositoryInterface {
   });
 
   /// Writes one note on one market's log. It changes nothing anybody acts on.
-  Future<PlatformAdminResult<PlatformMarketNoteModel>> writeMarketNote({required String market, required String note});
+  Future<PlatformAdminResult<PlatformMarketNoteModel>> writeMarketNote(
+      {required String market, required String note});
 
   /// ONE market's operational settings, with the scope the server declares (L2-5).
-  Future<PlatformAdminResult<PlatformMarketSettingsPage>> marketSettings({required String market});
+  Future<PlatformAdminResult<PlatformMarketSettingsPage>> marketSettings(
+      {required String market});
 
   /// Changes one operational setting of one market. A null [value] CLEARS it.
   Future<PlatformAdminResult<PlatformMarketSettingChanged>> writeMarketSetting({
@@ -127,7 +134,8 @@ abstract class PlatformAdminRepositoryInterface {
 
   /// ONE market's decisions about its shops' delegated tasks, newest first. The
   /// server refuses `all` with a 422, as every drill-down of this API does (L2-6).
-  Future<PlatformAdminResult<PlatformSellerTaskApprovalPage>> sellerTaskApprovals({
+  Future<PlatformAdminResult<PlatformSellerTaskApprovalPage>>
+      sellerTaskApprovals({
     required String market,
     required int page,
     required int perPage,
@@ -220,11 +228,13 @@ abstract class PlatformAdminRepositoryInterface {
 
   /// Whether ONE market can get a parcel to a customer. No page and no window:
   /// this is a state.
-  Future<PlatformAdminResult<PlatformLogisticsState>> logistics({required String market});
+  Future<PlatformAdminResult<PlatformLogisticsState>> logistics(
+      {required String market});
 
   /// What ONE market is configured to be. No page and no window: this is a
   /// state.
-  Future<PlatformAdminResult<PlatformConfigurationState>> configuration({required String market});
+  Future<PlatformAdminResult<PlatformConfigurationState>> configuration(
+      {required String market});
 
   Future<PlatformAdminResult<List<PlatformSessionModel>>> sessions();
 
@@ -254,7 +264,8 @@ abstract class PlatformAdminRepositoryInterface {
   /// device of another session is not found.
   Future<PlatformAdminResult<int>> forgetDevice(int id);
 
-  Future<PlatformAdminResult<PlatformAuditPage>> auditLogs({required int page, required int perPage});
+  Future<PlatformAdminResult<PlatformAuditPage>> auditLogs(
+      {required int page, required int perPage});
 
   /// ONE market's support issues, newest first (GCC-20 level 2, L2-1).
   ///

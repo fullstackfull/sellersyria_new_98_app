@@ -52,15 +52,13 @@ class KitSpecimenShapes extends StatelessWidget {
                     part: .92,
                     before: .8,
                     spoken: '92%',
-                    child:
-                        AuraFigureText('92%', size: 34, color: palette.text),
+                    child: AuraFigureText('92%', size: 34, color: palette.text),
                   ),
                   AuraRingWidget(
                     part: .38,
                     isOfConcern: true,
                     spoken: '38%',
-                    child:
-                        AuraFigureText('38%', size: 34, color: palette.text),
+                    child: AuraFigureText('38%', size: 34, color: palette.text),
                   ),
                 ],
               ),
@@ -79,8 +77,8 @@ class KitSpecimenShapes extends StatelessWidget {
                 foot: Row(children: <Widget>[
                   Expanded(
                     child: Text('دُفع بالبطاقة، 22 ديسمبر',
-                        style: AuraType.note
-                            .copyWith(color: palette.secondText)),
+                        style:
+                            AuraType.note.copyWith(color: palette.secondText)),
                   ),
                   const AuraStampWidget(words: 'مدفوع', size: 84),
                 ]),

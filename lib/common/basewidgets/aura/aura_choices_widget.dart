@@ -68,8 +68,7 @@ class _AuraChoicesWidgetState<T> extends State<AuraChoicesWidget<T>> {
       // Only this row moves: `Scrollable.ensureVisible` would push the page along with it.
       row.position.ensureVisible(box,
           alignment: .5,
-          duration:
-              isAtOnce ? Duration.zero : AuraMotion.of(context).duration,
+          duration: isAtOnce ? Duration.zero : AuraMotion.of(context).duration,
           curve: AuraMotion.travel);
     });
   }

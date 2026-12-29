@@ -27,7 +27,8 @@ class PaidAmountFieldWidget extends StatelessWidget {
       focusNode: focusNode,
       isEnabled: isEnabled,
       hintText: getTranslated('amount', context),
-      textInputType: MarketMoney.keyboardType(outsideMarket: TextInputType.number),
+      textInputType:
+          MarketMoney.keyboardType(outsideMarket: TextInputType.number),
       isAmount: MarketMoney.current() == null,
       inputFormatters: MarketMoney.inputFormatters(),
       edge: isPaidAmountLess ? AuraPalette.of(context).warning : null,

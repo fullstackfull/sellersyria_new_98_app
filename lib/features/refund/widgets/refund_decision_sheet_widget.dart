@@ -93,8 +93,8 @@ class _RefundDecisionSheetWidgetState extends State<RefundDecisionSheetWidget> {
                         ? 'what_follows_an_approval'
                         : 'what_follows_a_rejection',
                     context)!,
-                style: AuraType.words(15, FontWeight.w500,
-                        AuraPalette.of(context).secondText)
+                style: AuraType.words(
+                        15, FontWeight.w500, AuraPalette.of(context).secondText)
                     .copyWith(height: 1.6)),
             const SizedBox(height: 18),
             AuraFieldWidget(

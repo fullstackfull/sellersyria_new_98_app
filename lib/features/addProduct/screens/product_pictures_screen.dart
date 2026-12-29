@@ -248,8 +248,8 @@ class ProductPicturesScreen extends StatelessWidget {
           textInputAction: TextInputAction.done,
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.left,
-          style: AuraType.words(
-              15, FontWeight.w600, AuraPalette.of(context).text),
+          style:
+              AuraType.words(15, FontWeight.w600, AuraPalette.of(context).text),
           decoration: InputDecoration(
             isDense: true,
             labelText: getTranslated('youtube_video_link', context),

@@ -130,8 +130,7 @@ class _Door extends StatelessWidget {
       if (currency != null) ...<Widget>[
         const SizedBox(width: 10),
         Text(currency!,
-            style:
-                AuraType.figure(14, weight: 600, color: palette.mutedText)),
+            style: AuraType.figure(14, weight: 600, color: palette.mutedText)),
       ],
     ]);
   }
@@ -296,8 +295,7 @@ class PlatformFiguresBlock extends StatelessWidget {
         isTile: true,
         label: label,
         value: '$count',
-        tone:
-            wantsAHand && count > 0 ? AuraPalette.of(context).warning : null,
+        tone: wantsAHand && count > 0 ? AuraPalette.of(context).warning : null,
         mark: bottle == null
             ? null
             : AuraBottleWidget(

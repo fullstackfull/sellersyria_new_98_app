@@ -22,7 +22,8 @@ class PlatformDefaultMarketSource {
 
   Future<PlatformDefaultMarket> defaultMarket() async {
     try {
-      final Response<dynamic> response = await _client.get(AppConstants.storefrontsUri);
+      final Response<dynamic> response =
+          await _client.get(AppConstants.storefrontsUri);
       final dynamic body = response.data;
       if (body is! Map<String, dynamic>) {
         return const PlatformDefaultMarket.noAnswer();
@@ -32,7 +33,8 @@ class PlatformDefaultMarketSource {
 
       final String code = named is String ? named.trim().toUpperCase() : '';
 
-      return PlatformDefaultMarket.answered(_countryCode.hasMatch(code) ? code : null);
+      return PlatformDefaultMarket.answered(
+          _countryCode.hasMatch(code) ? code : null);
     } catch (_) {
       return const PlatformDefaultMarket.noAnswer();
     }

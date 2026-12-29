@@ -141,8 +141,7 @@ class AuraBottlePainter extends CustomPainter {
 
   static final Map<String, Path> _drawn = <String, Path>{};
 
-  static Path _path(String drawing) =>
-      _drawn[drawing] ??= auraOutline(drawing);
+  static Path _path(String drawing) => _drawn[drawing] ??= auraOutline(drawing);
 
   static const List<Color> _brass = <Color>[
     Color(0xFF3E80B6),
@@ -201,8 +200,8 @@ class AuraBottlePainter extends CustomPainter {
   void _paintLiquid(Canvas canvas) {
     final double height = bottle.hollow * level.value;
     if (height <= 0) return;
-    final Rect liquid = Rect.fromLTRB(0, AuraBottle.foot - height,
-        AuraBottle.box.width, AuraBottle.foot + 1);
+    final Rect liquid = Rect.fromLTRB(
+        0, AuraBottle.foot - height, AuraBottle.box.width, AuraBottle.foot + 1);
 
     canvas
       ..save()

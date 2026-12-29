@@ -38,7 +38,8 @@ class PlatformAdminProfile {
     this.mfa,
   });
 
-  factory PlatformAdminProfile.fromJson(Map<String, dynamic> json) => PlatformAdminProfile(
+  factory PlatformAdminProfile.fromJson(Map<String, dynamic> json) =>
+      PlatformAdminProfile(
         adminId: PlatformJson.count(json['admin_id']),
         name: PlatformJson.string(json['name']) ?? '',
         level: PlatformJson.count(json['level']),
@@ -72,7 +73,8 @@ class PlatformAdminProfile {
   }
 
   /// `all` is never refused: it means all of the viewer's own.
-  bool canSee(String market) => market == PlatformMarketCode.all || markets.contains(market);
+  bool canSee(String market) =>
+      market == PlatformMarketCode.all || markets.contains(market);
 }
 
 /// The answer to a sign-in that opened a session: the token, shown once, and who it belongs to.
@@ -87,16 +89,23 @@ class PlatformAdminSignIn {
   /// How many recovery codes the admin has left, which only the answer of the second step says.
   final int? recoveryCodesLeft;
 
-  const PlatformAdminSignIn({required this.token, required this.profile, this.expiresAt, this.recoveryCodesLeft});
+  const PlatformAdminSignIn(
+      {required this.token,
+      required this.profile,
+      this.expiresAt,
+      this.recoveryCodesLeft});
 
   factory PlatformAdminSignIn.fromJson(Map<String, dynamic> json) {
-    final int? recoveryCodesLeft = PlatformJson.integer(PlatformJson.map(json['mfa'])['recovery_codes_left']);
+    final int? recoveryCodesLeft = PlatformJson.integer(
+        PlatformJson.map(json['mfa'])['recovery_codes_left']);
 
     return PlatformAdminSignIn(
       token: PlatformJson.string(json['token']) ?? '',
       expiresAt: PlatformJson.moment(json['expires_at']),
       profile: PlatformAdminProfile.fromJson(PlatformJson.map(json['me'])),
-      recoveryCodesLeft: recoveryCodesLeft != null && recoveryCodesLeft >= 0 ? recoveryCodesLeft : null,
+      recoveryCodesLeft: recoveryCodesLeft != null && recoveryCodesLeft >= 0
+          ? recoveryCodesLeft
+          : null,
     );
   }
 
@@ -114,8 +123,11 @@ sealed class PlatformAdminSignInStep {
   /// Null when the answer is neither.
   static PlatformAdminSignInStep? fromJson(Map<String, dynamic> json) {
     if (PlatformJson.flag(json['mfa_required'])) {
-      final PlatformAdminMfaChallenge? challenge = PlatformAdminMfaChallenge.fromJson(json);
-      return challenge == null ? null : PlatformAdminSecondFactorWanted(challenge);
+      final PlatformAdminMfaChallenge? challenge =
+          PlatformAdminMfaChallenge.fromJson(json);
+      return challenge == null
+          ? null
+          : PlatformAdminSecondFactorWanted(challenge);
     }
 
     return PlatformAdminSessionOpened(PlatformAdminSignIn.fromJson(json));
@@ -161,7 +173,8 @@ class PlatformSessionModel {
     this.mfaMethod,
   });
 
-  factory PlatformSessionModel.fromJson(Map<String, dynamic> json) => PlatformSessionModel(
+  factory PlatformSessionModel.fromJson(Map<String, dynamic> json) =>
+      PlatformSessionModel(
         id: PlatformJson.count(json['id']),
         deviceName: PlatformJson.string(json['device_name']) ?? '',
         createdAt: PlatformJson.moment(json['created_at']),

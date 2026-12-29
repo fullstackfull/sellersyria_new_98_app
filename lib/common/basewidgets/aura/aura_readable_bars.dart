@@ -126,8 +126,7 @@ class _AuraReadableBarsState extends State<AuraReadableBars> {
               width: room.maxWidth,
               child: AuraGrown(
                 data: Object.hashAll(widget.bars),
-                painted: (AuraGrowth growth) =>
-                    widget.painted(growth, chosen),
+                painted: (AuraGrowth growth) => widget.painted(growth, chosen),
               ),
             ),
           ),

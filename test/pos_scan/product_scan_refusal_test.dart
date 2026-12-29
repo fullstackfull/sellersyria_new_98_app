@@ -9,15 +9,19 @@ import 'package:syriacosmeticsmanger/features/pos/domain/models/product_scan_ref
 /// what to do with: 409 `ambiguous_code` and 422 `country`. Everything else is the business of the app's error handler,
 /// exactly as before.
 DioException _answered(int status, Object? body) {
-  final RequestOptions options = RequestOptions(path: '/api/v3/seller/pos/products');
+  final RequestOptions options =
+      RequestOptions(path: '/api/v3/seller/pos/products');
   return DioException.badResponse(
     statusCode: status,
     requestOptions: options,
-    response: Response<dynamic>(requestOptions: options, statusCode: status, data: body),
+    response: Response<dynamic>(
+        requestOptions: options, statusCode: status, data: body),
   );
 }
 
-Map<String, Object?> _ambiguous({Object? candidates = _unset, String? message = 'More than one product.'}) =>
+Map<String, Object?> _ambiguous(
+        {Object? candidates = _unset,
+        String? message = 'More than one product.'}) =>
     <String, Object?>{
       'errors': <Object?>[
         <String, Object?>{
@@ -32,36 +36,61 @@ const Object _unset = Object();
 
 void main() {
   group('409 ambiguous_code', () {
-    test('names the candidates with their id, name and country, and keeps the server message', () {
-      final ProductScanRefusal? refusal = ProductScanRefusal.fromException(_answered(
+    test(
+        'names the candidates with their id, name and country, and keeps the server message',
+        () {
+      final ProductScanRefusal? refusal =
+          ProductScanRefusal.fromException(_answered(
         409,
         _ambiguous(candidates: <Object?>[
-          <String, Object?>{'id': 1, 'name': 'Rose Serum 30 ml', 'country': 'SA'},
-          <String, Object?>{'id': 2, 'name': 'Rose Serum 50 ml', 'country': 'KW'},
+          <String, Object?>{
+            'id': 1,
+            'name': 'Rose Serum 30 ml',
+            'country': 'SA'
+          },
+          <String, Object?>{
+            'id': 2,
+            'name': 'Rose Serum 50 ml',
+            'country': 'KW'
+          },
         ]),
       ));
 
       expect(refusal, isA<AmbiguousScanCodeError>());
-      final AmbiguousScanCodeError ambiguity = refusal! as AmbiguousScanCodeError;
-      expect(ambiguity.candidates.map((ScanCandidateModel candidate) => candidate.id), <int?>[1, 2]);
-      expect(ambiguity.candidates.map((ScanCandidateModel candidate) => candidate.name),
+      final AmbiguousScanCodeError ambiguity =
+          refusal! as AmbiguousScanCodeError;
+      expect(
+          ambiguity.candidates
+              .map((ScanCandidateModel candidate) => candidate.id),
+          <int?>[1, 2]);
+      expect(
+          ambiguity.candidates
+              .map((ScanCandidateModel candidate) => candidate.name),
           <String>['Rose Serum 30 ml', 'Rose Serum 50 ml']);
-      expect(ambiguity.candidates.map((ScanCandidateModel candidate) => candidate.country), <String?>['SA', 'KW']);
+      expect(
+          ambiguity.candidates
+              .map((ScanCandidateModel candidate) => candidate.country),
+          <String?>['SA', 'KW']);
       expect(ambiguity.serverMessage, 'More than one product.');
     });
 
-    test('is still an ErrorResponse, so the app error handler reads its message as it reads any other', () {
-      final ProductScanRefusal refusal =
-          ProductScanRefusal.fromException(_answered(409, _ambiguous(candidates: <Object?>[])))!;
+    test(
+        'is still an ErrorResponse, so the app error handler reads its message as it reads any other',
+        () {
+      final ProductScanRefusal refusal = ProductScanRefusal.fromException(
+          _answered(409, _ambiguous(candidates: <Object?>[])))!;
 
       expect(refusal, isA<ErrorResponse>());
       expect(refusal.errors!.first.code, 'ambiguous_code');
       expect(refusal.errors!.first.message, 'More than one product.');
     });
 
-    test('without a candidates list it is still an ambiguity, with nobody to choose from', () {
+    test(
+        'without a candidates list it is still an ambiguity, with nobody to choose from',
+        () {
       final AmbiguousScanCodeError ambiguity =
-          ProductScanRefusal.fromException(_answered(409, _ambiguous()))! as AmbiguousScanCodeError;
+          ProductScanRefusal.fromException(_answered(409, _ambiguous()))!
+              as AmbiguousScanCodeError;
 
       expect(ambiguity.candidates, isEmpty);
       expect(ambiguity.spansCountries, isFalse);
@@ -75,15 +104,19 @@ void main() {
         <String, Object?>{'id': 1}
       ]) {
         final AmbiguousScanCodeError ambiguity =
-            ProductScanRefusal.fromException(_answered(409, _ambiguous(candidates: candidates)))!
+            ProductScanRefusal.fromException(
+                    _answered(409, _ambiguous(candidates: candidates)))!
                 as AmbiguousScanCodeError;
 
         expect(ambiguity.candidates, isEmpty, reason: '$candidates');
       }
     });
 
-    test('reads a candidate that is thin or oddly typed instead of failing on it', () {
-      final AmbiguousScanCodeError ambiguity = ProductScanRefusal.fromException(_answered(
+    test(
+        'reads a candidate that is thin or oddly typed instead of failing on it',
+        () {
+      final AmbiguousScanCodeError ambiguity =
+          ProductScanRefusal.fromException(_answered(
         409,
         _ambiguous(candidates: <Object?>[
           'not a candidate',
@@ -106,66 +139,106 @@ void main() {
       expect(ambiguity.candidates[2].country, isNull);
     });
 
-    test('a candidate is in the market the server names, in any spelling of a country code', () {
-      const List<String?> known = <String?>['SA', 'ae', ' Kw ', 'QA', 'bh', 'OM', 'jo'];
+    test(
+        'a candidate is in the market the server names, in any spelling of a country code',
+        () {
+      const List<String?> known = <String?>[
+        'SA',
+        'ae',
+        ' Kw ',
+        'QA',
+        'bh',
+        'OM',
+        'jo'
+      ];
       for (final String? country in known) {
-        expect(ScanCandidateModel(id: 1, name: 'x', country: country).marketCode, isNotNull, reason: '$country');
+        expect(
+            ScanCandidateModel(id: 1, name: 'x', country: country).marketCode,
+            isNotNull,
+            reason: '$country');
       }
-      expect(const ScanCandidateModel(id: 1, name: 'x', country: ' kw ').marketCode, 'KW');
+      expect(
+          const ScanCandidateModel(id: 1, name: 'x', country: ' kw ')
+              .marketCode,
+          'KW');
       for (final String? country in <String?>[null, '', 'KWT', 'Kuwait']) {
-        expect(ScanCandidateModel(id: 1, name: 'x', country: country).marketCode, isNull, reason: '$country');
+        expect(
+            ScanCandidateModel(id: 1, name: 'x', country: country).marketCode,
+            isNull,
+            reason: '$country');
       }
     });
 
-    test('spans countries when at least two different markets hold a candidate', () {
-      ScanCandidateModel candidate(String? country) => ScanCandidateModel(id: 1, name: 'x', country: country);
+    test('spans countries when at least two different markets hold a candidate',
+        () {
+      ScanCandidateModel candidate(String? country) =>
+          ScanCandidateModel(id: 1, name: 'x', country: country);
 
       expect(
           AmbiguousScanCodeError(
               errors: const <Errors>[],
-              candidates: <ScanCandidateModel>[candidate('SA'), candidate('KW')]).spansCountries,
+              candidates: <ScanCandidateModel>[
+                candidate('SA'),
+                candidate('KW')
+              ]).spansCountries,
           isTrue);
       expect(
           AmbiguousScanCodeError(
               errors: const <Errors>[],
-              candidates: <ScanCandidateModel>[candidate('SA'), candidate('sa')]).spansCountries,
+              candidates: <ScanCandidateModel>[
+                candidate('SA'),
+                candidate('sa')
+              ]).spansCountries,
           isFalse);
       expect(
           AmbiguousScanCodeError(
               errors: const <Errors>[],
-              candidates: <ScanCandidateModel>[candidate('SA'), candidate(null)]).spansCountries,
+              candidates: <ScanCandidateModel>[
+                candidate('SA'),
+                candidate(null)
+              ]).spansCountries,
           isFalse);
       expect(
           AmbiguousScanCodeError(
               errors: const <Errors>[],
-              candidates: <ScanCandidateModel>[candidate('SA'), candidate('KWT')]).spansCountries,
+              candidates: <ScanCandidateModel>[
+                candidate('SA'),
+                candidate('KWT')
+              ]).spansCountries,
           isFalse);
       expect(
-          AmbiguousScanCodeError(errors: const <Errors>[], candidates: <ScanCandidateModel>[candidate('SA')])
-              .spansCountries,
+          AmbiguousScanCodeError(
+              errors: const <Errors>[],
+              candidates: <ScanCandidateModel>[candidate('SA')]).spansCountries,
           isFalse);
     });
   });
 
   group('422 country', () {
     test('carries the message the server already translated', () {
-      final ProductScanRefusal? refusal = ProductScanRefusal.fromException(_answered(422, <String, Object?>{
+      final ProductScanRefusal? refusal =
+          ProductScanRefusal.fromException(_answered(422, <String, Object?>{
         'errors': <Object?>[
           <String, Object?>{
             'code': 'country',
-            'message': 'The country must be one of the configured storefront countries.'
+            'message':
+                'The country must be one of the configured storefront countries.'
           },
         ],
       }));
 
       expect(refusal, isA<ScanCountryRefusedError>());
-      expect(refusal!.serverMessage, 'The country must be one of the configured storefront countries.');
+      expect(refusal!.serverMessage,
+          'The country must be one of the configured storefront countries.');
       expect(refusal, isA<ErrorResponse>());
     });
 
-    test('a blank or missing message reads as no message, so the caller can use its own', () {
+    test(
+        'a blank or missing message reads as no message, so the caller can use its own',
+        () {
       for (final Object? message in <Object?>[null, '', '   ']) {
-        final ProductScanRefusal? refusal = ProductScanRefusal.fromException(_answered(422, <String, Object?>{
+        final ProductScanRefusal? refusal =
+            ProductScanRefusal.fromException(_answered(422, <String, Object?>{
           'errors': <Object?>[
             <String, Object?>{'code': 'country', 'message': message},
           ],
@@ -196,7 +269,10 @@ void main() {
     });
 
     test('the right code under the wrong status', () {
-      expect(ProductScanRefusal.fromException(_answered(422, _ambiguous(candidates: <Object?>[]))), isNull);
+      expect(
+          ProductScanRefusal.fromException(
+              _answered(422, _ambiguous(candidates: <Object?>[]))),
+          isNull);
       expect(
           ProductScanRefusal.fromException(_answered(409, <String, Object?>{
             'errors': <Object?>[
@@ -205,7 +281,10 @@ void main() {
           })),
           isNull);
       for (final int status in <int>[400, 401, 403, 404, 429, 500, 503]) {
-        expect(ProductScanRefusal.fromException(_answered(status, _ambiguous(candidates: <Object?>[]))), isNull,
+        expect(
+            ProductScanRefusal.fromException(
+                _answered(status, _ambiguous(candidates: <Object?>[]))),
+            isNull,
             reason: '$status');
       }
     });
@@ -229,21 +308,28 @@ void main() {
         },
         <String, Object?>{'message': 'ambiguous_code'},
       ]) {
-        expect(ProductScanRefusal.fromException(_answered(409, body)), isNull, reason: '$body');
-        expect(ProductScanRefusal.fromException(_answered(422, body)), isNull, reason: '$body');
+        expect(ProductScanRefusal.fromException(_answered(409, body)), isNull,
+            reason: '$body');
+        expect(ProductScanRefusal.fromException(_answered(422, body)), isNull,
+            reason: '$body');
       }
     });
 
-    test('a failure with no answer, and things that are not a Dio failure at all', () {
+    test(
+        'a failure with no answer, and things that are not a Dio failure at all',
+        () {
       final RequestOptions options = RequestOptions(path: '/x');
 
-      expect(ProductScanRefusal.fromException(DioException.connectionError(requestOptions: options, reason: 'offline')),
+      expect(
+          ProductScanRefusal.fromException(DioException.connectionError(
+              requestOptions: options, reason: 'offline')),
           isNull);
       expect(
-          ProductScanRefusal.fromException(
-              DioException.connectionTimeout(timeout: const Duration(seconds: 1), requestOptions: options)),
+          ProductScanRefusal.fromException(DioException.connectionTimeout(
+              timeout: const Duration(seconds: 1), requestOptions: options)),
           isNull);
-      expect(ProductScanRefusal.fromException(const SocketException('offline')), isNull);
+      expect(ProductScanRefusal.fromException(const SocketException('offline')),
+          isNull);
       expect(ProductScanRefusal.fromException(StateError('x')), isNull);
       expect(ProductScanRefusal.fromException('ambiguous_code'), isNull);
     });

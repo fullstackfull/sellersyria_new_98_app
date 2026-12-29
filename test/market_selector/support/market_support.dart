@@ -18,13 +18,15 @@ class RefusingPreferences extends Fake implements SharedPreferences {
   Future<bool> setString(String key, String value) async => false;
 }
 
-Future<SharedPreferences> preferencesWith([Map<String, Object> values = const <String, Object>{}]) async {
+Future<SharedPreferences> preferencesWith(
+    [Map<String, Object> values = const <String, Object>{}]) async {
   SharedPreferences.setMockInitialValues(values);
   return SharedPreferences.getInstance();
 }
 
 /// A real client of the app with nothing behind it but [adapter].
-DioClient clientOn(SharedPreferences preferences, RecordingAdapter adapter, {bool storefrontsEnabled = true}) {
+DioClient clientOn(SharedPreferences preferences, RecordingAdapter adapter,
+    {bool storefrontsEnabled = true}) {
   final DioClient client = DioClient(
     AppConstants.baseUrl,
     Dio(),

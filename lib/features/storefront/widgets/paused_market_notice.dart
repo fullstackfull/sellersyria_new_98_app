@@ -50,20 +50,25 @@ class PausedMarketNotice extends StatelessWidget {
       title: market == null
           ? getTranslated('this_market_is_paused', context)!
           : '${getTranslated('market_paused', context)!}: $market',
-      child: pause.message == null ? const SizedBox.shrink() : Text(pause.message!),
+      child: pause.message == null
+          ? const SizedBox.shrink()
+          : Text(pause.message!),
     );
   }
 
   StorefrontPause? _stopOfTheSellersMarket(BuildContext context) {
-    final Map<String, StorefrontPause> stopped =
-        pauses ?? Provider.of<SplashController>(context).configModel?.storefrontPause ?? const <String, StorefrontPause>{};
+    final Map<String, StorefrontPause> stopped = pauses ??
+        Provider.of<SplashController>(context).configModel?.storefrontPause ??
+        const <String, StorefrontPause>{};
 
     if (stopped.isEmpty) {
       return null;
     }
 
-    final SellerMarketController? markets = marketController
-        ?? (GetIt.instance.isRegistered<SellerMarketController>() ? GetIt.instance<SellerMarketController>() : null);
+    final SellerMarketController? markets = marketController ??
+        (GetIt.instance.isRegistered<SellerMarketController>()
+            ? GetIt.instance<SellerMarketController>()
+            : null);
 
     return stopped.ofMarket(markets?.market);
   }

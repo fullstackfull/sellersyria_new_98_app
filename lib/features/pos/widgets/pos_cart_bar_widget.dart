@@ -144,8 +144,7 @@ class _PosCartBarWidgetState extends State<PosCartBarWidget> {
         AuraRoundButtonWidget(
           icon: Icons.qr_code_scanner_rounded,
           label: getTranslated('scan_a_barcode', context)!,
-          look:
-              till.lines.isEmpty ? AuraRoundLook.lamp : AuraRoundLook.quiet,
+          look: till.lines.isEmpty ? AuraRoundLook.lamp : AuraRoundLook.quiet,
           size: _button,
           onTap: _scan,
         ),

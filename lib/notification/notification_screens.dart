@@ -22,20 +22,31 @@ class NotificationScreens {
   const NotificationScreens._();
 
   /// The screen [payload] opens, or null when it opens none -- including for a seller who is signed out, who is taken nowhere.
-  static Widget? of(NotificationBody? payload, {required bool signedIn, String? legacyOrderKey}) => forTarget(
-        NotificationRoute.targetOf(payload, signedIn: signedIn, legacyOrderKey: legacyOrderKey),
+  static Widget? of(NotificationBody? payload,
+          {required bool signedIn, String? legacyOrderKey}) =>
+      forTarget(
+        NotificationRoute.targetOf(payload,
+            signedIn: signedIn, legacyOrderKey: legacyOrderKey),
         payload,
         legacyOrderKey: legacyOrderKey,
       );
 
   /// The screen of one target. Every screen a notification can reach is named here and nowhere else.
-  static Widget? forTarget(NotificationTarget target, NotificationBody? payload, {String? legacyOrderKey}) => switch (target) {
-        NotificationTarget.chat => InboxScreen(fromNotification: true, initIndex: payload?.messageKey == 'message_from_delivery_man' ? 1 : 0),
+  static Widget? forTarget(NotificationTarget target, NotificationBody? payload,
+          {String? legacyOrderKey}) =>
+      switch (target) {
+        NotificationTarget.chat => InboxScreen(
+            fromNotification: true,
+            initIndex:
+                payload?.messageKey == 'message_from_delivery_man' ? 1 : 0),
         NotificationTarget.themeNotifications => const NotificationScreen(),
-        NotificationTarget.order =>
-          OrderDetailsScreen(orderId: NotificationRoute.orderIdOf(payload, legacyOrderKey: legacyOrderKey), fromNotification: true),
+        NotificationTarget.order => OrderDetailsScreen(
+            orderId: NotificationRoute.orderIdOf(payload,
+                legacyOrderKey: legacyOrderKey),
+            fromNotification: true),
         NotificationTarget.wallet => const WalletScreen(fromNotification: true),
-        NotificationTarget.productRequests => const ProductListMenuScreen(fromNotification: true),
+        NotificationTarget.productRequests =>
+          const ProductListMenuScreen(fromNotification: true),
         NotificationTarget.refund => RefundDetailsScreen(
             fromNotification: true,
             refundModel: RefundModel(id: payload?.refundId),

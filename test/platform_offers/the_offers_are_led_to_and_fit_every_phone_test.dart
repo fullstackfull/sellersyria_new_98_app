@@ -299,8 +299,7 @@ void main() {
     String valueOf(String name, {int at = 0}) {
       final Finder row = find
           .ancestor(
-              of: find.text(name).at(at),
-              matching: find.byType(AuraFactWidget))
+              of: find.text(name).at(at), matching: find.byType(AuraFactWidget))
           .first;
 
       final Text value = tester

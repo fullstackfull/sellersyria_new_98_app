@@ -4,8 +4,7 @@ import 'package:syriacosmeticsmanger/theme/aura_motion.dart';
 /// The pages behind a bar. Each stays as it was left. The one that is chosen comes up out of the one
 /// before it while the lamp of the bar travels, and is there at once with reduced motion.
 class AuraPagesWidget extends StatefulWidget {
-  const AuraPagesWidget(
-      {super.key, required this.shown, required this.pages});
+  const AuraPagesWidget({super.key, required this.shown, required this.pages});
 
   final int shown;
   final List<Widget> pages;

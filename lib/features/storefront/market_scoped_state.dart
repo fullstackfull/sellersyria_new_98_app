@@ -38,36 +38,45 @@ Future<void> reloadMarketScopedState() async {
 }
 
 void _dropPosCart(BuildContext context) {
-  final CartController cart = Provider.of<CartController>(context, listen: false);
+  final CartController cart =
+      Provider.of<CartController>(context, listen: false);
   cart.dropPosCart();
   cart.saveCardData();
 }
 
 void _reloadOrders(BuildContext context) {
-  final OrderController orders = Provider.of<OrderController>(context, listen: false);
+  final OrderController orders =
+      Provider.of<OrderController>(context, listen: false);
   orders.setIndex(context, orders.orderTypeIndex);
 }
 
 /// The wallet, the withdrawal and the shop screens read what the seller's profile holds, and load it only once: with the dashboard. It
 /// is the one thing not dropped first, because the screens read the profile as one that is always there.
 Future<void> _reloadProfile(BuildContext context) async {
-  final ProfileController profile = Provider.of<ProfileController>(context, listen: false);
-  final BankInfoController bank = Provider.of<BankInfoController>(context, listen: false);
+  final ProfileController profile =
+      Provider.of<ProfileController>(context, listen: false);
+  final BankInfoController bank =
+      Provider.of<BankInfoController>(context, listen: false);
   await profile.getSellerInfo();
   bank.setBankInfo(profile.userInfoModel);
 }
 
 Future<void> _reloadNotifications(BuildContext context) {
-  final NotificationController notifications = Provider.of<NotificationController>(context, listen: false);
+  final NotificationController notifications =
+      Provider.of<NotificationController>(context, listen: false);
   notifications.clearNotifications();
   return notifications.getNotificationList(1);
 }
 
 Future<void> _reloadDashboard(BuildContext context) {
-  final SellerAnalyticsController analytics = Provider.of<SellerAnalyticsController>(context, listen: false);
-  final ShopFiguresController figures = Provider.of<ShopFiguresController>(context, listen: false);
-  final SellerCenterController sellerCenter = Provider.of<SellerCenterController>(context, listen: false);
-  final ActionCenterController actionCenter = Provider.of<ActionCenterController>(context, listen: false);
+  final SellerAnalyticsController analytics =
+      Provider.of<SellerAnalyticsController>(context, listen: false);
+  final ShopFiguresController figures =
+      Provider.of<ShopFiguresController>(context, listen: false);
+  final SellerCenterController sellerCenter =
+      Provider.of<SellerCenterController>(context, listen: false);
+  final ActionCenterController actionCenter =
+      Provider.of<ActionCenterController>(context, listen: false);
   analytics.setAnalyticsFilterType(0);
   analytics.setRevenueFilterType(0);
   analytics.clearEarningStatistics();
@@ -86,8 +95,10 @@ Future<void> _reloadDashboard(BuildContext context) {
 }
 
 Future<void> _reloadProducts(BuildContext context) {
-  final ProductController products = Provider.of<ProductController>(context, listen: false);
-  final ProfileController profile = Provider.of<ProfileController>(context, listen: false);
+  final ProductController products =
+      Provider.of<ProductController>(context, listen: false);
+  final ProfileController profile =
+      Provider.of<ProfileController>(context, listen: false);
   final String languageCode = LocalizationController.apiLanguageCode(context);
   final bool posListOpened = products.posProductModel != null;
   final bool productListOpened = products.sellerProductModel != null;
@@ -99,14 +110,18 @@ Future<void> _reloadProducts(BuildContext context) {
     products.getTopSellingProductList(1, context, languageCode, reload: true),
     products.getMostPopularProductList(1, context, languageCode, reload: true),
     products.getStockLimitStatus(context),
-    if (posListOpened) products.getPosProductList(1, context, products.posSelectedCategoryIds),
+    if (posListOpened)
+      products.getPosProductList(1, context, products.posSelectedCategoryIds),
     if (productListOpened)
-      products.getSellerProductList(profile.userId.toString(), 1, languageCode, products.searched, filterSearchModel: products.filterModel),
+      products.getSellerProductList(
+          profile.userId.toString(), 1, languageCode, products.searched,
+          filterSearchModel: products.filterModel),
   ]);
 }
 
 Future<void> _reloadStatement(BuildContext context) {
-  final StatementController statements = Provider.of<StatementController>(context, listen: false);
+  final StatementController statements =
+      Provider.of<StatementController>(context, listen: false);
   if (statements.statement == null) {
     return Future<void>.value();
   }

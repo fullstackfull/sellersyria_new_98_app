@@ -53,14 +53,10 @@ class TaxRateWidget extends StatelessWidget {
                   Text(rate.name,
                       style: AuraType.label.copyWith(color: palette.text)),
                   Text(nameOfTheTax(context, kind),
-                      style:
-                          AuraType.note.copyWith(color: palette.mutedText)),
+                      style: AuraType.note.copyWith(color: palette.mutedText)),
                 ]),
-            figure: AuraFigureText(
-                PriceConverter.convertPrice(context, amount),
-                size: 19,
-                color: palette.text,
-                markColor: palette.accent),
+            figure: AuraFigureText(PriceConverter.convertPrice(context, amount),
+                size: 19, color: palette.text, markColor: palette.accent),
           ),
         ),
       ]),

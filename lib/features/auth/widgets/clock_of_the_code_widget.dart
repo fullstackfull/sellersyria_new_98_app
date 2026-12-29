@@ -38,8 +38,8 @@ class ClockOfTheCodeWidget extends StatelessWidget {
               child: Center(
                 child: Text(_left,
                     textDirection: TextDirection.ltr,
-                    style: AuraType.figure(16,
-                        weight: 600, color: palette.text)),
+                    style:
+                        AuraType.figure(16, weight: 600, color: palette.text)),
               ),
             ),
           ),

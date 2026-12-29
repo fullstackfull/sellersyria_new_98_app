@@ -59,8 +59,8 @@ class PlatformTextField extends StatelessWidget {
           inputFormatters: formatters,
           textDirection: direction,
           onChanged: onChanged,
-          style: AuraType.words(
-              15, FontWeight.w600, AuraPalette.of(context).text),
+          style:
+              AuraType.words(15, FontWeight.w600, AuraPalette.of(context).text),
           decoration: InputDecoration(prefixIcon: leading, counterText: ''),
         ),
       );

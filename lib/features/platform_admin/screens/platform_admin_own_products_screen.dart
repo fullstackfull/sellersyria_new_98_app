@@ -227,9 +227,9 @@ class _ProductTile extends StatelessWidget {
                 if (product.code != null)
                   Text(product.code!,
                       textDirection: TextDirection.ltr,
-                      style: AuraType.words(
-                              13, FontWeight.w600, palette.mutedText)
-                          .copyWith(height: 1.7, letterSpacing: 1.4)),
+                      style:
+                          AuraType.words(13, FontWeight.w600, palette.mutedText)
+                              .copyWith(height: 1.7, letterSpacing: 1.4)),
                 const SizedBox(height: 4),
                 PlatformAdminTag(
                   label:

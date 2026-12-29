@@ -3,7 +3,8 @@ import 'package:syriacosmeticsmanger/data/model/response/base/error_response.dar
 
 /// One product a scanned code could stand for, as the server names it in the answer that refuses to pick one.
 class ScanCandidateModel {
-  const ScanCandidateModel({required this.id, required this.name, required this.country});
+  const ScanCandidateModel(
+      {required this.id, required this.name, required this.country});
 
   factory ScanCandidateModel.fromJson(Map<dynamic, dynamic> json) {
     final Object? rawId = json['id'];
@@ -99,7 +100,12 @@ final class AmbiguousScanCodeError extends ProductScanRefusal {
 
   /// True when at least two of the GCC markets each hold a candidate, so naming a country settles the scan.
   bool get spansCountries =>
-      candidates.map((ScanCandidateModel candidate) => candidate.marketCode).whereType<String>().toSet().length > 1;
+      candidates
+          .map((ScanCandidateModel candidate) => candidate.marketCode)
+          .whereType<String>()
+          .toSet()
+          .length >
+      1;
 }
 
 /// 422 `country`: the server does not know the market the scan named. Nothing a retry would change.

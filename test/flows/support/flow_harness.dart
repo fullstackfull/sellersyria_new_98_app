@@ -36,7 +36,8 @@ abstract final class FlowHarness {
     String? token = sessionToken,
     String language = 'en',
   }) async {
-    final SharedPreferences preferences = await signedIn(token: token, language: language);
+    final SharedPreferences preferences =
+        await signedIn(token: token, language: language);
     return DioClient(
       AppConstants.baseUrl,
       Dio()..httpClientAdapter = adapter,
@@ -45,7 +46,8 @@ abstract final class FlowHarness {
     );
   }
 
-  static Future<SharedPreferences> signedIn({String? token = sessionToken, String language = 'en'}) async {
+  static Future<SharedPreferences> signedIn(
+      {String? token = sessionToken, String language = 'en'}) async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       AppConstants.languageCode: language,
       if (token != null) AppConstants.token: token,
@@ -54,7 +56,8 @@ abstract final class FlowHarness {
   }
 
   /// The headers every request of a signed-in seller carries.
-  static void expectSignedIn(RecordedRequest request, {String language = 'en'}) {
+  static void expectSignedIn(RecordedRequest request,
+      {String language = 'en'}) {
     expect(request.headers['authorization'], 'Bearer $sessionToken',
         reason: 'the request carries the seller\'s session');
     expect(request.headers['accept'], 'application/json');
@@ -91,7 +94,9 @@ abstract final class FlowHarness {
       home: const Scaffold(body: Text('home')),
     );
 
-    return providers.isEmpty ? app : MultiProvider(providers: providers, child: app);
+    return providers.isEmpty
+        ? app
+        : MultiProvider(providers: providers, child: app);
   }
 
   /// Puts the app on screen, with a second screen on top of its home: the one a flow's success handler is expected to
@@ -103,13 +108,16 @@ abstract final class FlowHarness {
     List<NavigatorObserver> observers = const <NavigatorObserver>[],
     Widget screen = const Scaffold(body: Text(openScreenText)),
   }) async {
-    await tester.pumpWidget(await app(tester, providers: providers, locale: locale, observers: observers));
-    navigatorKey.currentState!.push(MaterialPageRoute<void>(builder: (BuildContext context) => screen));
+    await tester.pumpWidget(await app(tester,
+        providers: providers, locale: locale, observers: observers));
+    navigatorKey.currentState!.push(
+        MaterialPageRoute<void>(builder: (BuildContext context) => screen));
     await tester.pumpAndSettle();
   }
 
   /// Gives the test the screen of a tall phone, and gives it back afterwards.
-  static void useScreen(WidgetTester tester, {Size size = const Size(400, 1000)}) {
+  static void useScreen(WidgetTester tester,
+      {Size size = const Size(400, 1000)}) {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -126,7 +134,8 @@ abstract final class FlowHarness {
   /// Runs what the seller's tap would run, on the real clock, and lets the screen settle on what the seller would see:
   /// a snack bar is shown for a moment and then gone, so the screen is stepped to the moment it is on show.
   /// A call that throws fails the test.
-  static Future<T> call<T>(WidgetTester tester, Future<T> Function() call) async {
+  static Future<T> call<T>(
+      WidgetTester tester, Future<T> Function() call) async {
     final T result = (await tester.runAsync(() async {
       final T answer = await call();
       await _letTheRestAnswer();
@@ -141,7 +150,8 @@ abstract final class FlowHarness {
   /// Runs what the seller's tap would run, for a flow that throws today, and gives back what it threw. [runAsync]
   /// hands an error the call did not catch to the test framework rather than back to the caller, so it is taken from
   /// there; a call that completed gives back null, which is how a test says a crash has been fixed.
-  static Future<Object?> callThatThrows(WidgetTester tester, Future<void> Function() call) async {
+  static Future<Object?> callThatThrows(
+      WidgetTester tester, Future<void> Function() call) async {
     await tester.runAsync(() async {
       await call();
       await _letTheRestAnswer();
@@ -155,12 +165,14 @@ abstract final class FlowHarness {
 
   /// Every message on show in a toast, in the order they are drawn.
   static List<String> shown(WidgetTester tester) => tester
-      .widgetList<Text>(find.descendant(of: find.byType(CustomToast), matching: find.byType(Text)))
+      .widgetList<Text>(find.descendant(
+          of: find.byType(CustomToast), matching: find.byType(Text)))
       .map((Text text) => text.data ?? '')
       .toList();
 
   /// Whether the screen the flow was started from is still open.
-  static bool screenIsOpen(WidgetTester tester) => find.text(openScreenText).evaluate().isNotEmpty;
+  static bool screenIsOpen(WidgetTester tester) =>
+      find.text(openScreenText).evaluate().isNotEmpty;
 
   /// Lets the seller's own clock run until the toast on show is gone, so that the one queued behind it is on show.
   static Future<void> dismissToast(WidgetTester tester) async {
@@ -190,24 +202,31 @@ class RouteLog extends NavigatorObserver {
   final List<Route<dynamic>> removed = <Route<dynamic>>[];
 
   @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => pushed.add(route);
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      pushed.add(route);
 
   @override
-  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => removed.add(route);
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      removed.add(route);
 }
 
 /// The app's own interceptor, without the lines it prints for every request: a flow test reads the request from the
 /// adapter, and a run of hundreds of them should not bury a failure under its own log.
 class _QuietLoggingInterceptor extends LoggingInterceptor {
   @override
-  Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async => handler.next(options);
+  Future<void> onRequest(
+          RequestOptions options, RequestInterceptorHandler handler) async =>
+      handler.next(options);
 
   @override
-  Future<void> onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) async =>
+  Future<void> onResponse(Response<dynamic> response,
+          ResponseInterceptorHandler handler) async =>
       handler.next(response);
 
   @override
-  Future<void> onError(DioException err, ErrorInterceptorHandler handler) async => handler.next(err);
+  Future<void> onError(
+          DioException err, ErrorInterceptorHandler handler) async =>
+      handler.next(err);
 }
 
 /// The app's own delegate, with the language files already read: the real [AppLocalization], its fallback to English
@@ -221,8 +240,10 @@ class _LoadedLocalization extends LocalizationsDelegate<AppLocalization> {
   bool isSupported(Locale locale) => true;
 
   @override
-  Future<AppLocalization> load(Locale locale) => SynchronousFuture<AppLocalization>(_loaded);
+  Future<AppLocalization> load(Locale locale) =>
+      SynchronousFuture<AppLocalization>(_loaded);
 
   @override
-  bool shouldReload(covariant LocalizationsDelegate<AppLocalization> old) => false;
+  bool shouldReload(covariant LocalizationsDelegate<AppLocalization> old) =>
+      false;
 }

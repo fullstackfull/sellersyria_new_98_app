@@ -117,8 +117,7 @@ void main() {
         text: '# AURA platform export\n# market: SA\n',
       );
 
-      expect(
-          nothing.watermark, <String>['AURA platform export', 'market: SA']);
+      expect(nothing.watermark, <String>['AURA platform export', 'market: SA']);
       expect(nothing.rowCount, 0,
           reason: 'there is no header row, so there is nothing after one');
     });

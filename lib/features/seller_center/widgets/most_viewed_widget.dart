@@ -32,8 +32,7 @@ class MostViewedWidget extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: AuraKeyWidget(marks: <String, Color>{
-              getTranslated('views', context)!:
-                  AuraPalette.of(context).accent,
+              getTranslated('views', context)!: AuraPalette.of(context).accent,
               getTranslated('cart_adds', context)!:
                   AuraPalette.of(context).successMark,
             }),

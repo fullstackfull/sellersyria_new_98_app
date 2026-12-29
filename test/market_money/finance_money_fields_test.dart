@@ -15,7 +15,10 @@ import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
 import 'support/money_store.dart';
 
 ApiResponse _answer(Map<String, dynamic> body) =>
-    ApiResponse.withSuccess(Response<Map<String, dynamic>>(requestOptions: RequestOptions(path: '/finance'), statusCode: 200, data: body));
+    ApiResponse.withSuccess(Response<Map<String, dynamic>>(
+        requestOptions: RequestOptions(path: '/finance'),
+        statusCode: 200,
+        data: body));
 
 /// The finance API as far as the floor and the simulator reach it, keeping what each of them was sent. A pricing policy with no floor is what it answers.
 class _RecordingFinanceService implements FinanceControlServiceInterface {
@@ -45,33 +48,44 @@ class _RecordingFinanceService implements FinanceControlServiceInterface {
   }
 
   @override
-  Future<dynamic> getReconciliation({String? from, String? to}) async => ApiResponse.withError('not needed here');
+  Future<dynamic> getReconciliation({String? from, String? to}) async =>
+      ApiResponse.withError('not needed here');
 
   @override
-  Future<dynamic> getPriceChanges({int? productId, String? source}) async => ApiResponse.withError('not needed here');
+  Future<dynamic> getPriceChanges({int? productId, String? source}) async =>
+      ApiResponse.withError('not needed here');
 }
 
 final Map<String, dynamic> _storeWithSeveralCurrencies = moneyStoreConfig(
   currencyModel: 'multi_currency',
   symbolPosition: 'right',
   decimals: 2,
-  currencies: <Map<String, dynamic>>[moneyStoreCurrency(1, r'$', 'USD', 1), moneyStoreCurrency(2, 'SR', 'SAR', 3.75)],
+  currencies: <Map<String, dynamic>>[
+    moneyStoreCurrency(1, r'$', 'USD', 1),
+    moneyStoreCurrency(2, 'SR', 'SAR', 3.75)
+  ],
 );
 
 /// Opens the finance screen, with the pricing policy the service answers loaded.
-Future<_RecordingFinanceService> _openFinanceScreen(WidgetTester tester, {required MarketScope? market}) async {
-  MarketMoney.lookUpWith(market == null ? null : () => MarketMoney.forScope(market));
+Future<_RecordingFinanceService> _openFinanceScreen(WidgetTester tester,
+    {required MarketScope? market}) async {
+  MarketMoney.lookUpWith(
+      market == null ? null : () => MarketMoney.forScope(market));
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final SharedPreferences preferences = await SharedPreferences.getInstance();
-  final SplashController splash = await loadedSplashController(config: _storeWithSeveralCurrencies, shownCurrencyCode: 'SAR');
+  final SplashController splash = await loadedSplashController(
+      config: _storeWithSeveralCurrencies, shownCurrencyCode: 'SAR');
   final _RecordingFinanceService service = _RecordingFinanceService();
 
   await tester.pumpWidget(
     MultiProvider(
       providers: <ChangeNotifierProvider<ChangeNotifier>>[
         ChangeNotifierProvider<SplashController>.value(value: splash),
-        ChangeNotifierProvider<ThemeController>.value(value: ThemeController(sharedPreferences: preferences)),
-        ChangeNotifierProvider<FinanceControlController>.value(value: FinanceControlController(financeControlServiceInterface: service)),
+        ChangeNotifierProvider<ThemeController>.value(
+            value: ThemeController(sharedPreferences: preferences)),
+        ChangeNotifierProvider<FinanceControlController>.value(
+            value: FinanceControlController(
+                financeControlServiceInterface: service)),
       ],
       child: const MaterialApp(home: FinanceControlScreen()),
     ),
@@ -90,7 +104,8 @@ Future<void> _openTab(WidgetTester tester, String tab) async {
 
 Finder _field(String label) => find.widgetWithText(TextField, label);
 
-String _text(WidgetTester tester, String label) => tester.widget<TextField>(_field(label)).controller!.text;
+String _text(WidgetTester tester, String label) =>
+    tester.widget<TextField>(_field(label)).controller!.text;
 
 Future<void> _type(WidgetTester tester, String label, String text) async {
   await tester.enterText(_field(label), text);
@@ -104,7 +119,9 @@ void main() {
   tearDown(() => MarketMoney.lookUpWith(null));
 
   group('the price below which a product is never sold', () {
-    testWidgets('with no market working takes any number of decimals, as it always did', (WidgetTester tester) async {
+    testWidgets(
+        'with no market working takes any number of decimals, as it always did',
+        (WidgetTester tester) async {
       await _openFinanceScreen(tester, market: null);
       await _openTab(tester, 'price_floor');
 
@@ -113,8 +130,11 @@ void main() {
       expect(_text(tester, 'never_sell_below_this_price'), '12.3456');
     });
 
-    testWidgets('in Kuwait takes three decimals and refuses a fourth, and is sent as typed', (WidgetTester tester) async {
-      final _RecordingFinanceService service = await _openFinanceScreen(tester, market: MarketScope.kuwait);
+    testWidgets(
+        'in Kuwait takes three decimals and refuses a fourth, and is sent as typed',
+        (WidgetTester tester) async {
+      final _RecordingFinanceService service =
+          await _openFinanceScreen(tester, market: MarketScope.kuwait);
       await _openTab(tester, 'price_floor');
 
       await _type(tester, 'never_sell_below_this_price', '12.3456');
@@ -127,7 +147,8 @@ void main() {
       expect(service.savedPolicies.single['min_price'], 12.345);
     });
 
-    testWidgets('in Saudi Arabia takes two decimals', (WidgetTester tester) async {
+    testWidgets('in Saudi Arabia takes two decimals',
+        (WidgetTester tester) async {
       await _openFinanceScreen(tester, market: MarketScope.saudiArabia);
       await _openTab(tester, 'price_floor');
 
@@ -136,7 +157,9 @@ void main() {
       expect(_text(tester, 'never_sell_below_this_price'), '12.34');
     });
 
-    testWidgets('the margin is a percent, not money, and keeps taking any decimals', (WidgetTester tester) async {
+    testWidgets(
+        'the margin is a percent, not money, and keeps taking any decimals',
+        (WidgetTester tester) async {
       await _openFinanceScreen(tester, market: MarketScope.kuwait);
       await _openTab(tester, 'price_floor');
 
@@ -147,9 +170,11 @@ void main() {
   });
 
   group('the fee simulator', () {
-    testWidgets('in Kuwait takes three decimals in the price and the discount, sends them as typed, and leaves the quantity alone',
+    testWidgets(
+        'in Kuwait takes three decimals in the price and the discount, sends them as typed, and leaves the quantity alone',
         (WidgetTester tester) async {
-      final _RecordingFinanceService service = await _openFinanceScreen(tester, market: MarketScope.kuwait);
+      final _RecordingFinanceService service =
+          await _openFinanceScreen(tester, market: MarketScope.kuwait);
       await _openTab(tester, 'fee_simulator');
 
       await _type(tester, 'price_you_are_considering', '12.3456');
@@ -164,11 +189,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(service.simulations, <Map<String, dynamic>>[
-        <String, dynamic>{'unit_price': '12.345', 'quantity': '2.5678', 'discount': '1.234', 'discount_type': 'flat'},
+        <String, dynamic>{
+          'unit_price': '12.345',
+          'quantity': '2.5678',
+          'discount': '1.234',
+          'discount_type': 'flat'
+        },
       ]);
     });
 
-    testWidgets('in Saudi Arabia takes two decimals in the price', (WidgetTester tester) async {
+    testWidgets('in Saudi Arabia takes two decimals in the price',
+        (WidgetTester tester) async {
       await _openFinanceScreen(tester, market: MarketScope.saudiArabia);
       await _openTab(tester, 'fee_simulator');
 
@@ -177,7 +208,9 @@ void main() {
       expect(_text(tester, 'price_you_are_considering'), '12.34');
     });
 
-    testWidgets('with no market working takes any number of decimals, as it always did', (WidgetTester tester) async {
+    testWidgets(
+        'with no market working takes any number of decimals, as it always did',
+        (WidgetTester tester) async {
       await _openFinanceScreen(tester, market: null);
       await _openTab(tester, 'fee_simulator');
 

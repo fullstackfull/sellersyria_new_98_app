@@ -31,8 +31,8 @@ class BarcodeLabelWidget extends StatelessWidget {
               style: AuraType.label.copyWith(color: _ink.text)),
           AuraNameText(product.name ?? '',
               maxLines: 2,
-              style: AuraType.note
-                  .copyWith(height: 1.4, color: _ink.secondText)),
+              style:
+                  AuraType.note.copyWith(height: 1.4, color: _ink.secondText)),
           const SizedBox(height: 3),
           Text(
               PriceConverter.convertPrice(context, product.unitPrice ?? 0,

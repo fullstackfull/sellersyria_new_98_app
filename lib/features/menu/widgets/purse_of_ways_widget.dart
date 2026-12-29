@@ -76,8 +76,7 @@ class _Card extends StatelessWidget {
                 child: AuraSceneWidget(AuraScene.card, size: 92),
               ),
               Row(spacing: 8, children: <Widget>[
-                Icon(way.icon,
-                    size: 22, color: AuraPalette.dark.accentBright),
+                Icon(way.icon, size: 22, color: AuraPalette.dark.accentBright),
                 Expanded(
                   child: Text(way.word,
                       style: AuraType.words(

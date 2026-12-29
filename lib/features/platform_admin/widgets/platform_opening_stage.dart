@@ -79,8 +79,8 @@ class PlatformOpeningStage extends StatelessWidget {
             Text('${getTranslated('platform_admin_theme_markets', context)!}:',
                 style: AuraType.note.copyWith(color: palette.mutedText)),
             Text(markets,
-                style: AuraType.label
-                    .copyWith(height: 1.5, color: palette.text)),
+                style:
+                    AuraType.label.copyWith(height: 1.5, color: palette.text)),
           ]);
 }
 
@@ -140,9 +140,8 @@ class _Draft extends StatelessWidget {
           child: Text(
               '${getTranslated('platform_admin_draft', context)!}: $name',
               textAlign: TextAlign.center,
-              style:
-                  AuraType.words(14, FontWeight.w700, AuraLight.onSandLamp)
-                      .copyWith(height: 1.4)),
+              style: AuraType.words(14, FontWeight.w700, AuraLight.onSandLamp)
+                  .copyWith(height: 1.4)),
         ),
       );
 }

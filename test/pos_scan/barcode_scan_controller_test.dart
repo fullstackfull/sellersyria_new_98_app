@@ -16,7 +16,8 @@ const String _scanUrl = 'https://pharmacysyria.com/api/v3/seller/pos/products';
 
 const String _enTitle = 'Several products share this code';
 const String _enOpenListButton = 'Open product list';
-const String _enMarketUnavailable = 'Scanning is not available for this market.';
+const String _enMarketUnavailable =
+    'Scanning is not available for this market.';
 const String _arMarketUnavailable = 'المسح غير متاح لهذا السوق.';
 const String _enProductNotFound = 'Product not found';
 const String _arProductNotFound = 'لم يتم العثور على المنتج';
@@ -29,13 +30,17 @@ void main() {
   group('a scan that finds one product', () {
     // "As before" is the dark build's request, so the flag is named rather than taken from the build; the case below covers the
     // seller who works in a market.
-    testWidgets('adds it to the cart exactly as before, and asks for the code alone', (WidgetTester tester) async {
-      final ScanFixture fixture =
-          await ScanFixture.pump(tester, adapter: ScriptedAdapter.always(oneProduct()), storefrontsEnabled: false);
+    testWidgets(
+        'adds it to the cart exactly as before, and asks for the code alone',
+        (WidgetTester tester) async {
+      final ScanFixture fixture = await ScanFixture.pump(tester,
+          adapter: ScriptedAdapter.always(oneProduct()),
+          storefrontsEnabled: false);
 
       await fixture.scan(tester, 'ABC123');
 
-      expect(fixture.adapter.requests.single.uri.toString(), '$_scanUrl?code=ABC123');
+      expect(fixture.adapter.requests.single.uri.toString(),
+          '$_scanUrl?code=ABC123');
       expect(fixture.cart.added, hasLength(1));
       final CartModel added = fixture.cart.added.single;
       expect(added.price, 25.5);
@@ -53,7 +58,9 @@ void main() {
       expect(_sheet, findsNothing);
     });
 
-    testWidgets('does the same for a single match when the seller works in a market', (WidgetTester tester) async {
+    testWidgets(
+        'does the same for a single match when the seller works in a market',
+        (WidgetTester tester) async {
       final ScanFixture fixture = await ScanFixture.pump(
         tester,
         adapter: ScriptedAdapter.always(oneProduct()),
@@ -63,29 +70,36 @@ void main() {
 
       await fixture.scan(tester, 'ABC123');
 
-      expect(fixture.adapter.requests.single.uri.toString(), '$_scanUrl?code=ABC123&country=KW');
+      expect(fixture.adapter.requests.single.uri.toString(),
+          '$_scanUrl?code=ABC123&country=KW');
       expect(fixture.cart.added.single.product?.id, 7);
       expect(_sheet, findsNothing);
     });
   });
 
   group('a scan that finds nothing', () {
-    testWidgets('tells the seller no product was found, adds nothing, and ends the scan', (WidgetTester tester) async {
+    testWidgets(
+        'tells the seller no product was found, adds nothing, and ends the scan',
+        (WidgetTester tester) async {
       // The request asserted below is the dark build's, and the case after this one is the same scan for a seller in a market.
       final ScanFixture fixture = await ScanFixture.pump(tester,
-          adapter: ScriptedAdapter.always(ScriptedAnswer.json(<Object?>[])), storefrontsEnabled: false);
+          adapter: ScriptedAdapter.always(ScriptedAnswer.json(<Object?>[])),
+          storefrontsEnabled: false);
 
       await fixture.scan(tester, 'UNKNOWN');
 
-      expect(fixture.adapter.requests.single.uri.toString(), '$_scanUrl?code=UNKNOWN');
+      expect(fixture.adapter.requests.single.uri.toString(),
+          '$_scanUrl?code=UNKNOWN');
       expect(find.text(_enProductNotFound), findsOneWidget);
       expect(fixture.cart.added, isEmpty);
       expect(fixture.scanner.scanProduct, isNull);
-      expect(fixture.scanner.isLoading, isFalse, reason: 'the scan is over, so the seller can scan again');
+      expect(fixture.scanner.isLoading, isFalse,
+          reason: 'the scan is over, so the seller can scan again');
       expect(_sheet, findsNothing);
     });
 
-    testWidgets('says so in Arabic when the app is in Arabic', (WidgetTester tester) async {
+    testWidgets('says so in Arabic when the app is in Arabic',
+        (WidgetTester tester) async {
       final ScanFixture fixture = await ScanFixture.pump(
         tester,
         adapter: ScriptedAdapter.always(ScriptedAnswer.json(<Object?>[])),
@@ -98,7 +112,9 @@ void main() {
       expect(find.text(_enProductNotFound), findsNothing);
     });
 
-    testWidgets('says so when the seller works in a market, and asks for that market only', (WidgetTester tester) async {
+    testWidgets(
+        'says so when the seller works in a market, and asks for that market only',
+        (WidgetTester tester) async {
       final ScanFixture fixture = await ScanFixture.pump(
         tester,
         adapter: ScriptedAdapter.always(ScriptedAnswer.json(<Object?>[])),
@@ -108,13 +124,16 @@ void main() {
 
       await fixture.scan(tester, 'UNKNOWN');
 
-      expect(fixture.adapter.requests.single.uri.toString(), '$_scanUrl?code=UNKNOWN&country=KW');
+      expect(fixture.adapter.requests.single.uri.toString(),
+          '$_scanUrl?code=UNKNOWN&country=KW');
       expect(find.text(_enProductNotFound), findsOneWidget);
       expect(fixture.cart.added, isEmpty);
     });
 
-    testWidgets('does not say so when a product was found', (WidgetTester tester) async {
-      final ScanFixture fixture = await ScanFixture.pump(tester, adapter: ScriptedAdapter.always(oneProduct()));
+    testWidgets('does not say so when a product was found',
+        (WidgetTester tester) async {
+      final ScanFixture fixture = await ScanFixture.pump(tester,
+          adapter: ScriptedAdapter.always(oneProduct()));
 
       await fixture.scan(tester, 'ABC123');
 
@@ -124,9 +143,14 @@ void main() {
   });
 
   group('409: several products answer to the code', () {
-    ScriptedAdapter serverThatKnowsCountries() => ScriptedAdapter((RecordedRequest request) {
+    ScriptedAdapter serverThatKnowsCountries() =>
+        ScriptedAdapter((RecordedRequest request) {
           if (request.uri.queryParameters['country'] == 'KW') {
-            return oneProduct(<String, Object?>{...productJson, 'id': 2, 'name': 'Rose Serum 50 ml'});
+            return oneProduct(<String, Object?>{
+              ...productJson,
+              'id': 2,
+              'name': 'Rose Serum 50 ml'
+            });
           }
           return ambiguity(<Map<String, Object?>>[
             candidate(1, 'Rose Serum 30 ml', 'SA'),
@@ -134,9 +158,11 @@ void main() {
           ]);
         });
 
-    testWidgets('picks nothing: no product is added, and the seller is shown the candidates to choose from',
+    testWidgets(
+        'picks nothing: no product is added, and the seller is shown the candidates to choose from',
         (WidgetTester tester) async {
-      final ScanFixture fixture = await ScanFixture.pump(tester, adapter: serverThatKnowsCountries());
+      final ScanFixture fixture =
+          await ScanFixture.pump(tester, adapter: serverThatKnowsCountries());
 
       await fixture.scan(tester, 'ABC123');
 
@@ -159,33 +185,38 @@ void main() {
         (WidgetTester tester) async {
       // The first of the two requests asserted below carries no country, which is the dark build's shape; what this case is about
       // is the SECOND one, the re-ask with the country the seller chose. The case after it is the lit build's own.
-      final ScanFixture fixture =
-          await ScanFixture.pump(tester, adapter: serverThatKnowsCountries(), storefrontsEnabled: false);
+      final ScanFixture fixture = await ScanFixture.pump(tester,
+          adapter: serverThatKnowsCountries(), storefrontsEnabled: false);
       await fixture.scan(tester, 'ABC123');
 
       await tester.tap(find.text('Rose Serum 50 ml'));
       await fixture.letTheScanFinish(tester);
 
-      expect(fixture.adapter.requests.map((RecordedRequest request) => request.uri.toString()), <String>[
-        '$_scanUrl?code=ABC123',
-        '$_scanUrl?code=ABC123&country=KW',
-      ]);
+      expect(
+          fixture.adapter.requests
+              .map((RecordedRequest request) => request.uri.toString()),
+          <String>[
+            '$_scanUrl?code=ABC123',
+            '$_scanUrl?code=ABC123&country=KW',
+          ]);
       expect(_sheet, findsNothing);
       expect(fixture.cart.added, hasLength(1));
       expect(fixture.cart.added.single.product?.name, 'Rose Serum 50 ml');
       expect(fixture.scanner.scanProduct?.id, 2);
     });
 
-    testWidgets('scans again with the country the seller chose, not the market the seller works in',
+    testWidgets(
+        'scans again with the country the seller chose, not the market the seller works in',
         (WidgetTester tester) async {
       final ScanFixture fixture = await ScanFixture.pump(
         tester,
-        adapter: ScriptedAdapter((RecordedRequest request) => request.uri.queryParameters['country'] == 'SA'
-            ? oneProduct()
-            : ambiguity(<Map<String, Object?>>[
-                candidate(1, 'Rose Serum 30 ml', 'SA'),
-                candidate(2, 'Rose Serum 50 ml', 'KW')
-              ])),
+        adapter: ScriptedAdapter((RecordedRequest request) =>
+            request.uri.queryParameters['country'] == 'SA'
+                ? oneProduct()
+                : ambiguity(<Map<String, Object?>>[
+                    candidate(1, 'Rose Serum 30 ml', 'SA'),
+                    candidate(2, 'Rose Serum 50 ml', 'KW')
+                  ])),
         storefrontsEnabled: true,
         stored: <String, Object>{'storefront_country': 'AE'},
       );
@@ -194,8 +225,10 @@ void main() {
       await tester.tap(find.text('Rose Serum 30 ml'));
       await fixture.letTheScanFinish(tester);
 
-      expect(fixture.adapter.requests.first.uri.toString(), '$_scanUrl?code=ABC123&country=AE');
-      expect(fixture.adapter.requests.last.uri.toString(), '$_scanUrl?code=ABC123&country=SA');
+      expect(fixture.adapter.requests.first.uri.toString(),
+          '$_scanUrl?code=ABC123&country=AE');
+      expect(fixture.adapter.requests.last.uri.toString(),
+          '$_scanUrl?code=ABC123&country=SA');
       expect(fixture.cart.added.single.product?.id, 7);
     });
 
@@ -223,11 +256,13 @@ void main() {
 
       expect(find.text(productListStandIn), findsOneWidget);
       expect(_sheet, findsNothing);
-      expect(fixture.adapter.requests, hasLength(1), reason: 'opening the list asks the server nothing');
+      expect(fixture.adapter.requests, hasLength(1),
+          reason: 'opening the list asks the server nothing');
       expect(fixture.cart.added, isEmpty);
     });
 
-    testWidgets('a tap on a product of a shared country does not scan again', (WidgetTester tester) async {
+    testWidgets('a tap on a product of a shared country does not scan again',
+        (WidgetTester tester) async {
       final ScanFixture fixture = await ScanFixture.pump(
         tester,
         adapter: ScriptedAdapter.always(ambiguity(<Map<String, Object?>>[
@@ -261,14 +296,16 @@ void main() {
       await fixture.letTheScanFinish(tester);
 
       expect(fixture.adapter.requests, hasLength(2));
-      expect(fixture.adapter.requests.last.uri.queryParameters['country'], 'KW');
+      expect(
+          fixture.adapter.requests.last.uri.queryParameters['country'], 'KW');
       expect(_sheet, findsOneWidget);
       expect(find.byIcon(Icons.chevron_right), findsNothing);
       expect(find.text(_enOpenListButton), findsOneWidget);
       expect(fixture.cart.added, isEmpty);
     });
 
-    testWidgets('while storefronts are on the server narrows to one country, so the seller is led to the product list',
+    testWidgets(
+        'while storefronts are on the server narrows to one country, so the seller is led to the product list',
         (WidgetTester tester) async {
       final ScanFixture fixture = await ScanFixture.pump(
         tester,
@@ -282,13 +319,15 @@ void main() {
 
       await fixture.scan(tester, 'ABC123');
 
-      expect(fixture.adapter.requests.single.uri.toString(), '$_scanUrl?code=ABC123&country=KW');
+      expect(fixture.adapter.requests.single.uri.toString(),
+          '$_scanUrl?code=ABC123&country=KW');
       expect(find.text(_enOpenListButton), findsOneWidget);
       expect(find.text('Kuwait'), findsNWidgets(2));
       expect(fixture.cart.added, isEmpty);
     });
 
-    testWidgets('an ambiguity with nobody to list still tells the seller, in Arabic when the app is in Arabic',
+    testWidgets(
+        'an ambiguity with nobody to list still tells the seller, in Arabic when the app is in Arabic',
         (WidgetTester tester) async {
       final ScanFixture fixture = await ScanFixture.pump(
         tester,
@@ -303,7 +342,8 @@ void main() {
       expect(fixture.cart.added, isEmpty);
     });
 
-    testWidgets('the sheet holds on the narrowest phone at twice the text size, in Arabic',
+    testWidgets(
+        'the sheet holds on the narrowest phone at twice the text size, in Arabic',
         (WidgetTester tester) async {
       final ScanFixture fixture = await ScanFixture.pump(
         tester,
@@ -320,8 +360,11 @@ void main() {
     });
   });
 
-  test('the sheet leads to the seller\'s own product list unless it is told another page', () {
-    final BarcodeScanController scanner = BarcodeScanController(cartServiceInterface: _NoCartService());
+  test(
+      'the sheet leads to the seller\'s own product list unless it is told another page',
+      () {
+    final BarcodeScanController scanner =
+        BarcodeScanController(cartServiceInterface: _NoCartService());
     addTearDown(scanner.dispose);
 
     final Widget page = scanner.productListPage(_NoContext());
@@ -332,23 +375,29 @@ void main() {
   });
 
   group('422: the server does not know the market', () {
-    testWidgets('shows the server\'s own message, and does not ask again', (WidgetTester tester) async {
+    testWidgets('shows the server\'s own message, and does not ask again',
+        (WidgetTester tester) async {
       final ScanFixture fixture = await ScanFixture.pump(tester,
-          adapter: ScriptedAdapter.always(countryRefused('Server words for the country.')));
+          adapter: ScriptedAdapter.always(
+              countryRefused('Server words for the country.')));
 
       await fixture.scan(tester, 'ABC123');
 
       expect(find.text('Server words for the country.'), findsOneWidget);
-      expect(tester.widget<CustomToast>(find.byType(CustomToast)).sanckBarType, SnackBarType.error);
+      expect(tester.widget<CustomToast>(find.byType(CustomToast)).sanckBarType,
+          SnackBarType.error);
       expect(_sheet, findsNothing);
       expect(fixture.cart.added, isEmpty);
 
       await tester.pump(const Duration(seconds: 5));
-      expect(fixture.adapter.requests, hasLength(1), reason: 'nothing a retry would change');
+      expect(fixture.adapter.requests, hasLength(1),
+          reason: 'nothing a retry would change');
     });
 
-    testWidgets('says it in the app\'s own words when the server wrote none', (WidgetTester tester) async {
-      final ScanFixture fixture = await ScanFixture.pump(tester, adapter: ScriptedAdapter.always(countryRefused('')));
+    testWidgets('says it in the app\'s own words when the server wrote none',
+        (WidgetTester tester) async {
+      final ScanFixture fixture = await ScanFixture.pump(tester,
+          adapter: ScriptedAdapter.always(countryRefused('')));
 
       await fixture.scan(tester, 'ABC123');
 
@@ -356,7 +405,9 @@ void main() {
       expect(fixture.adapter.requests, hasLength(1));
     });
 
-    testWidgets('says it in Arabic when the app is in Arabic and the server wrote none', (WidgetTester tester) async {
+    testWidgets(
+        'says it in Arabic when the app is in Arabic and the server wrote none',
+        (WidgetTester tester) async {
       final ScanFixture fixture = await ScanFixture.pump(
         tester,
         adapter: ScriptedAdapter.always(countryRefused('  ')),
@@ -368,7 +419,8 @@ void main() {
       expect(find.text(_arMarketUnavailable), findsOneWidget);
     });
 
-    testWidgets('a country that is refused for the market the seller works in ends the scan there',
+    testWidgets(
+        'a country that is refused for the market the seller works in ends the scan there',
         (WidgetTester tester) async {
       final ScanFixture fixture = await ScanFixture.pump(
         tester,
@@ -380,17 +432,21 @@ void main() {
       await fixture.scan(tester, 'ABC123');
       await tester.pump(const Duration(seconds: 5));
 
-      expect(fixture.adapter.requests.single.uri.toString(), '$_scanUrl?code=ABC123&country=OM');
+      expect(fixture.adapter.requests.single.uri.toString(),
+          '$_scanUrl?code=ABC123&country=OM');
       expect(fixture.cart.added, isEmpty);
       expect(fixture.scanner.isLoading, isFalse);
     });
   });
 
   group('every other failure is shown as it always was', () {
-    testWidgets('a server error shows the server\'s message', (WidgetTester tester) async {
+    testWidgets('a server error shows the server\'s message',
+        (WidgetTester tester) async {
       final ScanFixture fixture = await ScanFixture.pump(
         tester,
-        adapter: ScriptedAdapter.always(ScriptedAnswer.json(<String, Object?>{'message': 'Boom.'}, status: 500)),
+        adapter: ScriptedAdapter.always(ScriptedAnswer.json(
+            <String, Object?>{'message': 'Boom.'},
+            status: 500)),
       );
 
       await fixture.scan(tester, 'ABC123');
@@ -400,7 +456,9 @@ void main() {
       expect(fixture.cart.added, isEmpty);
     });
 
-    testWidgets('a 409 that is not an ambiguity shows its own message, and no sheet', (WidgetTester tester) async {
+    testWidgets(
+        'a 409 that is not an ambiguity shows its own message, and no sheet',
+        (WidgetTester tester) async {
       final ScanFixture fixture = await ScanFixture.pump(
         tester,
         adapter: ScriptedAdapter.always(ScriptedAnswer.json(<String, Object?>{
@@ -416,13 +474,17 @@ void main() {
       expect(_sheet, findsNothing);
     });
 
-    testWidgets('a 422 about something else shows its message, as a validation failure always did',
+    testWidgets(
+        'a 422 about something else shows its message, as a validation failure always did',
         (WidgetTester tester) async {
       final ScanFixture fixture = await ScanFixture.pump(
         tester,
         adapter: ScriptedAdapter.always(ScriptedAnswer.json(<String, Object?>{
           'errors': <Object?>[
-            <String, Object?>{'code': 'code', 'message': 'The code must be text.'}
+            <String, Object?>{
+              'code': 'code',
+              'message': 'The code must be text.'
+            }
           ],
         }, status: 422)),
       );
@@ -433,8 +495,10 @@ void main() {
       expect(find.text(_enMarketUnavailable), findsNothing);
     });
 
-    testWidgets('no signal says there is no internet connection', (WidgetTester tester) async {
-      final ScanFixture fixture = await ScanFixture.pump(tester, adapter: ScriptedAdapter.offline());
+    testWidgets('no signal says there is no internet connection',
+        (WidgetTester tester) async {
+      final ScanFixture fixture =
+          await ScanFixture.pump(tester, adapter: ScriptedAdapter.offline());
 
       await fixture.scan(tester, 'ABC123');
 

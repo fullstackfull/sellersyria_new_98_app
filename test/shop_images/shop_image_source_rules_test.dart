@@ -4,9 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:syriacosmeticsmanger/utill/shop_image_rules.dart';
 
 /// The two forms that ask a seller for shop images, and the screen that refuses a registration without one.
-const String _registrationFormPath = 'lib/features/auth/widgets/info_field_widget.dart';
-const String _registrationScreenPath = 'lib/features/auth/screens/registration_screen.dart';
-const String _shopFormPath = 'lib/features/shop/screens/shop_update_screen.dart';
+const String _registrationFormPath =
+    'lib/features/auth/widgets/info_field_widget.dart';
+const String _registrationScreenPath =
+    'lib/features/auth/screens/registration_screen.dart';
+const String _shopFormPath =
+    'lib/features/shop/screens/shop_update_screen.dart';
 
 /// The only file of the app that may name the one global active theme: the model the config is parsed into. The table
 /// of the image rules states its answers itself and reads no theme.
@@ -22,18 +25,32 @@ const String _registrationSecondaryBannerAnswer =
 
 /// Each slot of a form, as the block of the form that asks for it: from the label of the slot, or the condition that
 /// offers it, to the start of the next slot.
-const Map<ShopImageSlot, List<String>> _registrationBlocks = <ShopImageSlot, List<String>>{
-  ShopImageSlot.profileImage: <String>["getTranslated('store_logo'", "getTranslated('store_image'"],
-  ShopImageSlot.logo: <String>["getTranslated('store_image'", "getTranslated('store_banner'"],
+const Map<ShopImageSlot, List<String>> _registrationBlocks =
+    <ShopImageSlot, List<String>>{
+  ShopImageSlot.profileImage: <String>[
+    "getTranslated('store_logo'",
+    "getTranslated('store_image'"
+  ],
+  ShopImageSlot.logo: <String>[
+    "getTranslated('store_image'",
+    "getTranslated('store_banner'"
+  ],
   ShopImageSlot.banner: <String>[
     "getTranslated('store_banner'",
     'ShopImageRules.inRegistration(ShopImageSlot.secondaryBanner)',
   ],
-  ShopImageSlot.secondaryBanner: <String>['ShopImageRules.inRegistration(ShopImageSlot.secondaryBanner)', ''],
+  ShopImageSlot.secondaryBanner: <String>[
+    'ShopImageRules.inRegistration(ShopImageSlot.secondaryBanner)',
+    ''
+  ],
 };
 
-const Map<ShopImageSlot, List<String>> _shopFormBlocks = <ShopImageSlot, List<String>>{
-  ShopImageSlot.logo: <String>["getTranslated('shop_logo'", "getTranslated('shop_cover'"],
+const Map<ShopImageSlot, List<String>> _shopFormBlocks =
+    <ShopImageSlot, List<String>>{
+  ShopImageSlot.logo: <String>[
+    "getTranslated('shop_logo'",
+    "getTranslated('shop_cover'"
+  ],
   ShopImageSlot.banner: <String>[
     "getTranslated('shop_cover'",
     'if(ShopImageRules.inShopUpdate(ShopImageSlot.secondaryBanner)',
@@ -42,15 +59,20 @@ const Map<ShopImageSlot, List<String>> _shopFormBlocks = <ShopImageSlot, List<St
     'if(ShopImageRules.inShopUpdate(ShopImageSlot.secondaryBanner)',
     'if(ShopImageRules.inShopUpdate(ShopImageSlot.offerBanner)',
   ],
-  ShopImageSlot.offerBanner: <String>['if(ShopImageRules.inShopUpdate(ShopImageSlot.offerBanner)', ''],
+  ShopImageSlot.offerBanner: <String>[
+    'if(ShopImageRules.inShopUpdate(ShopImageSlot.offerBanner)',
+    ''
+  ],
 };
 
 /// A form of the table asked for one slot, as the app writes it: the form it asks and the slot it asks for.
-final RegExp _slotAskedOfAForm = RegExp(r'ShopImageRules\.(inRegistration|inShopUpdate)\(ShopImageSlot\.(\w+)\)');
+final RegExp _slotAskedOfAForm = RegExp(
+    r'ShopImageRules\.(inRegistration|inShopUpdate)\(ShopImageSlot\.(\w+)\)');
 
 /// A read of the one global active theme: the field of the config, the key it is parsed from, or a storefront theme
 /// named in the code. An import, export or part of a Dart file is not one, whatever the file is called.
-final RegExp _globalTheme = RegExp(r'''\bactiveTheme\b|['"]active_theme['"]|['"]theme_aster['"]|['"]theme_fashion['"]''');
+final RegExp _globalTheme = RegExp(
+    r'''\bactiveTheme\b|['"]active_theme['"]|['"]theme_aster['"]|['"]theme_fashion['"]''');
 
 /// The ratio and the size texts the two seller forms stated before the rules moved into the table. The product forms
 /// state image rules of their own, which are a different axis and are not scanned here.
@@ -67,7 +89,8 @@ Iterable<File> _dartFilesUnderLib() => Directory('lib')
 
 /// [text] with its whitespace collapsed and a line break inside a method chain closed up, so that a condition reads
 /// the same however the file wraps it.
-String _squeezed(String text) => text.replaceAll(RegExp(r'\s+'), ' ').replaceAll(' .', '.').trim();
+String _squeezed(String text) =>
+    text.replaceAll(RegExp(r'\s+'), ' ').replaceAll(' .', '.').trim();
 
 /// The lines of [source] that match [pattern], as `line: text`.
 List<String> _linesMatching(String source, RegExp pattern) {
@@ -76,7 +99,9 @@ List<String> _linesMatching(String source, RegExp pattern) {
 
   for (int index = 0; index < lines.length; index++) {
     final String line = lines[index].trim();
-    final bool isDirective = line.startsWith('import ') || line.startsWith('export ') || line.startsWith('part ');
+    final bool isDirective = line.startsWith('import ') ||
+        line.startsWith('export ') ||
+        line.startsWith('part ');
 
     if (!isDirective && pattern.hasMatch(line)) {
       found.add('${index + 1}: $line');
@@ -86,29 +111,37 @@ List<String> _linesMatching(String source, RegExp pattern) {
   return found;
 }
 
-List<String> globalThemeLinesOf(String source) => _linesMatching(source, _globalTheme);
+List<String> globalThemeLinesOf(String source) =>
+    _linesMatching(source, _globalTheme);
 
-List<String> imageRuleTextLinesOf(String source) => _linesMatching(source, _imageRuleText);
+List<String> imageRuleTextLinesOf(String source) =>
+    _linesMatching(source, _imageRuleText);
 
 /// The part of [source] that asks for one slot: from [anchors] first to [anchors] last, the last being the end of the
 /// file when it is empty.
 String _blockOf(String source, List<String> anchors) {
   final int start = source.indexOf(anchors.first);
-  expect(start, isNonNegative, reason: 'the block does not start: ${anchors.first}');
+  expect(start, isNonNegative,
+      reason: 'the block does not start: ${anchors.first}');
 
   if (anchors.last.isEmpty) {
     return source.substring(start);
   }
 
   final int end = source.indexOf(anchors.last, start + anchors.first.length);
-  expect(end, greaterThan(start), reason: 'the block does not end: ${anchors.last}');
+  expect(end, greaterThan(start),
+      reason: 'the block does not end: ${anchors.last}');
   return source.substring(start, end);
 }
 
 /// How a form reads the ratio and the size of [slot] from the table.
-List<String> _ruleCallsOf(String form, ShopImageSlot slot, ShopImageRule rule) => <String>[
-      if (rule.ratioLabelKey != null) 'ShopImageRules.$form(ShopImageSlot.${slot.name}).ratioLabelKey',
-      if (rule.ratioLabel != null) 'ShopImageRules.$form(ShopImageSlot.${slot.name}).ratioLabel!',
+List<String> _ruleCallsOf(
+        String form, ShopImageSlot slot, ShopImageRule rule) =>
+    <String>[
+      if (rule.ratioLabelKey != null)
+        'ShopImageRules.$form(ShopImageSlot.${slot.name}).ratioLabelKey',
+      if (rule.ratioLabel != null)
+        'ShopImageRules.$form(ShopImageSlot.${slot.name}).ratioLabel!',
       'ShopImageRules.$form(ShopImageSlot.${slot.name}).sizeLabelKey',
     ];
 
@@ -120,7 +153,8 @@ void _expectEachSlotReadsItsOwnRule(
 ) {
   final String source = _read(path);
   final List<String> everyCall = <String>[
-    for (final ShopImageSlot slot in blocks.keys) ..._ruleCallsOf(form, slot, ruleOf(slot)),
+    for (final ShopImageSlot slot in blocks.keys)
+      ..._ruleCallsOf(form, slot, ruleOf(slot)),
   ];
 
   for (final MapEntry<ShopImageSlot, List<String>> block in blocks.entries) {
@@ -130,8 +164,10 @@ void _expectEachSlotReadsItsOwnRule(
     for (final String call in own) {
       expect(asked, contains(call), reason: '${block.key} does not read $call');
     }
-    for (final String call in everyCall.where((String call) => !own.contains(call))) {
-      expect(asked, isNot(contains(call)), reason: '${block.key} also reads $call');
+    for (final String call
+        in everyCall.where((String call) => !own.contains(call))) {
+      expect(asked, isNot(contains(call)),
+          reason: '${block.key} also reads $call');
     }
   }
 }
@@ -140,7 +176,8 @@ void _expectEachSlotReadsItsOwnRule(
 /// a character no expression continues over. A `!`, a `true ||` or a flag `&&` put in front of a condition flips who is
 /// asked for an image, and a check that looks for the condition anywhere in the file cannot see one.
 bool _opensAnExpressionWith(String source, String condition) =>
-    RegExp('[,;(\\[{] ?${RegExp.escape(condition)}').hasMatch(_squeezed(source));
+    RegExp('[,;(\\[{] ?${RegExp.escape(condition)}')
+        .hasMatch(_squeezed(source));
 
 /// The condition a form writes, and writes first in its expression. The file is not the reason given, because a form is
 /// thousands of lines long and the condition is what a reader needs.
@@ -151,7 +188,9 @@ void _expectCondition(String path, String condition) {
 
 void main() {
   group('the two forms read every image rule from the table', () {
-    test('each slot of registration reads the rule of its own slot and of no other', () {
+    test(
+        'each slot of registration reads the rule of its own slot and of no other',
+        () {
       _expectEachSlotReadsItsOwnRule(
         _registrationFormPath,
         'inRegistration',
@@ -160,7 +199,9 @@ void main() {
       );
     });
 
-    test('each slot of the shop form reads the rule of its own slot and of no other', () {
+    test(
+        'each slot of the shop form reads the rule of its own slot and of no other',
+        () {
       _expectEachSlotReadsItsOwnRule(
         _shopFormPath,
         'inShopUpdate',
@@ -170,18 +211,25 @@ void main() {
     });
 
     test('the two forms write no ratio and no size of their own any more', () {
-      for (final String path in <String>[_registrationFormPath, _registrationScreenPath, _shopFormPath]) {
+      for (final String path in <String>[
+        _registrationFormPath,
+        _registrationScreenPath,
+        _shopFormPath
+      ]) {
         final String source = _read(path);
 
-        expect(source, contains('ShopImageRules.'), reason: '$path does not read the table at all');
+        expect(source, contains('ShopImageRules.'),
+            reason: '$path does not read the table at all');
         expect(imageRuleTextLinesOf(source), isEmpty,
-            reason: '$path states an image rule of its own:\n${imageRuleTextLinesOf(source).join('\n')}');
+            reason:
+                '$path states an image rule of its own:\n${imageRuleTextLinesOf(source).join('\n')}');
       }
     });
   });
 
   group('whether a form asks for a slot', () {
-    test('the shop form asks the table whether to offer its two extra banners', () {
+    test('the shop form asks the table whether to offer its two extra banners',
+        () {
       for (final String condition in <String>[
         'if(ShopImageRules.inShopUpdate(ShopImageSlot.secondaryBanner).isAsked)',
         'if(ShopImageRules.inShopUpdate(ShopImageSlot.offerBanner).isAsked)',
@@ -190,42 +238,68 @@ void main() {
       }
     });
 
-    test('registration asks the table whether to offer its secondary banner', () {
-      _expectCondition(_registrationFormPath, '$_registrationSecondaryBannerAnswer ?');
+    test('registration asks the table whether to offer its secondary banner',
+        () {
+      _expectCondition(
+          _registrationFormPath, '$_registrationSecondaryBannerAnswer ?');
     });
 
-    test('registration refuses a registration without the secondary banner by the same answer', () {
+    test(
+        'registration refuses a registration without the secondary banner by the same answer',
+        () {
       _expectCondition(
         _registrationScreenPath,
         'authController.secondaryBanner == null && $_registrationSecondaryBannerAnswer',
       );
     });
 
-    test('the condition check sees what is put in front of a condition (it guards the guard)', () {
-      const String condition = 'ShopImageRules.inRegistration(ShopImageSlot.secondaryBanner).isAsked ?';
+    test(
+        'the condition check sees what is put in front of a condition (it guards the guard)',
+        () {
+      const String condition =
+          'ShopImageRules.inRegistration(ShopImageSlot.secondaryBanner).isAsked ?';
 
-      expect(_opensAnExpressionWith('children: [ $condition offered : hidden ],', condition), isTrue);
-      expect(_opensAnExpressionWith('children: [ !$condition offered : hidden ],', condition), isFalse);
-      expect(_opensAnExpressionWith('children: [ true || $condition offered : hidden ],', condition), isFalse);
-      expect(_opensAnExpressionWith('children: [ showAll && $condition offered : hidden ],', condition), isFalse);
+      expect(
+          _opensAnExpressionWith(
+              'children: [ $condition offered : hidden ],', condition),
+          isTrue);
+      expect(
+          _opensAnExpressionWith(
+              'children: [ !$condition offered : hidden ],', condition),
+          isFalse);
+      expect(
+          _opensAnExpressionWith(
+              'children: [ true || $condition offered : hidden ],', condition),
+          isFalse);
+      expect(
+          _opensAnExpressionWith(
+              'children: [ showAll && $condition offered : hidden ],',
+              condition),
+          isFalse);
     });
   });
 
-  group('no file of the app asks a form for an image that form has no rule for', () {
-    test('every form and slot a file under lib names is a pair the tables hold', () {
-      final Map<String, Iterable<ShopImageSlot>> slotsOfForm = <String, Iterable<ShopImageSlot>>{
+  group('no file of the app asks a form for an image that form has no rule for',
+      () {
+    test('every form and slot a file under lib names is a pair the tables hold',
+        () {
+      final Map<String, Iterable<ShopImageSlot>> slotsOfForm =
+          <String, Iterable<ShopImageSlot>>{
         'inRegistration': ShopImageRules.registrationSlots,
         'inShopUpdate': ShopImageRules.shopUpdateSlots,
       };
       final Set<String> pairsHeld = <String>{
-        for (final MapEntry<String, Iterable<ShopImageSlot>> form in slotsOfForm.entries)
-          for (final ShopImageSlot slot in form.value) '${form.key}(${slot.name})',
+        for (final MapEntry<String, Iterable<ShopImageSlot>> form
+            in slotsOfForm.entries)
+          for (final ShopImageSlot slot in form.value)
+            '${form.key}(${slot.name})',
       };
       final Set<String> pairsAsked = <String>{};
       final List<String> offenders = <String>[];
 
       for (final File file in _dartFilesUnderLib()) {
-        for (final RegExpMatch asked in _slotAskedOfAForm.allMatches(file.readAsStringSync())) {
+        for (final RegExpMatch asked
+            in _slotAskedOfAForm.allMatches(file.readAsStringSync())) {
           final String pair = '${asked.group(1)}(${asked.group(2)})';
           pairsAsked.add(pair);
 
@@ -238,16 +312,19 @@ void main() {
       expect(
         offenders,
         isEmpty,
-        reason: 'the two tables are partial: registration asks a seller for no offer banner and the shop form for no '
+        reason:
+            'the two tables are partial: registration asks a seller for no offer banner and the shop form for no '
             'profile image. A form asked for a slot it has no rule for answers nothing, so the form throws where it '
             'builds. Offending calls:\n${offenders.join('\n')}',
       );
       expect(pairsAsked, pairsHeld,
-          reason: 'the scan did not reach every rule the tables hold, so it proves less than it reads');
+          reason:
+              'the scan did not reach every rule the tables hold, so it proves less than it reads');
     });
   });
 
-  group('no file of the app decides an image rule from the one global theme', () {
+  group('no file of the app decides an image rule from the one global theme',
+      () {
     test('the config model is the only file under lib that names it', () {
       final List<String> offenders = <String>[];
       final List<String> allowed = <String>[];
@@ -269,14 +346,17 @@ void main() {
       expect(
         offenders,
         isEmpty,
-        reason: 'a theme served per country (GCC-07) stops meaning what one global active_theme means, so a screen that '
+        reason:
+            'a theme served per country (GCC-07) stops meaning what one global active_theme means, so a screen that '
             'reads it picks another market\'s image rule. Offending lines:\n${offenders.join('\n')}',
       );
       expect(allowed..sort(), _mayNameTheGlobalTheme.toList()..sort(),
-          reason: 'the scan did not reach the file that does name it, so it proves nothing');
+          reason:
+              'the scan did not reach the file that does name it, so it proves nothing');
     });
 
-    test('the scan sees a theme read when one is written (it guards the guard)', () {
+    test('the scan sees a theme read when one is written (it guards the guard)',
+        () {
       const List<String> reads = <String>[
         'if (configModel?.activeTheme == "theme_aster")',
         "final bool isAster = config.activeTheme == 'theme_aster';",
@@ -290,7 +370,9 @@ void main() {
       }
     });
 
-    test('the scan leaves the app\'s own colour theme, and names that only look like it, alone', () {
+    test(
+        'the scan leaves the app\'s own colour theme, and names that only look like it, alone',
+        () {
       const List<String> notReads = <String>[
         "import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';",
         'final controller = Provider.of<ThemeController>(context);',
@@ -321,7 +403,9 @@ void main() {
       }
     });
 
-    test('the rule scan leaves the table\'s own reads, and text that only looks like a rule, alone', () {
+    test(
+        'the rule scan leaves the table\'s own reads, and text that only looks like a rule, alone',
+        () {
       const List<String> notRules = <String>[
         'Text(getTranslated(ShopImageRules.inRegistration(ShopImageSlot.banner).ratioLabelKey, context)!),',
         'Text(ShopImageRules.inShopUpdate(ShopImageSlot.offerBanner).ratioLabel!),',

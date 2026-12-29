@@ -185,8 +185,7 @@ class _LineOnStage extends StatelessWidget {
             LineToASystemWidget(line: line),
             AuraNameText(name,
                 maxLines: 1,
-                style:
-                    AuraType.title.copyWith(color: AuraPalette.dark.text)),
+                style: AuraType.title.copyWith(color: AuraPalette.dark.text)),
           ],
         ),
       );

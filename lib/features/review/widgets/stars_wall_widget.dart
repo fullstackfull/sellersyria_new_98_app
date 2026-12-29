@@ -73,8 +73,8 @@ class _Average extends StatelessWidget {
       AuraStarsWidget(rating: average, size: 15),
       const SizedBox(height: 8),
       Text('${getTranslated('reviews', context)}: $count',
-          style: AuraType.note
-              .copyWith(fontSize: 13, color: palette.secondText)),
+          style:
+              AuraType.note.copyWith(fontSize: 13, color: palette.secondText)),
     ]);
   }
 }
@@ -133,8 +133,8 @@ class _Line extends StatelessWidget {
                 width: 34,
                 child: Text('$count',
                     textAlign: TextAlign.center,
-                    style: AuraType.figure(13,
-                        weight: 600, color: palette.text)),
+                    style:
+                        AuraType.figure(13, weight: 600, color: palette.text)),
               ),
             ]),
           ),

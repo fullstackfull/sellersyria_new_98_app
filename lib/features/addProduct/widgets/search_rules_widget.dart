@@ -159,8 +159,8 @@ class _SearchRulesWidgetState extends State<SearchRulesWidget> {
         margin: const EdgeInsets.only(top: 12),
         padding: const EdgeInsets.only(top: 10),
         decoration: BoxDecoration(
-            border: Border(
-                top: BorderSide(color: AuraPalette.of(context).border))),
+            border:
+                Border(top: BorderSide(color: AuraPalette.of(context).border))),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[

@@ -8,7 +8,8 @@
 /// A figure here is NEVER converted to the display currency. The point of the per-currency answer is that these are different
 /// kinds of money.
 class CurrencyFiguresModel {
-  const CurrencyFiguresModel({this.currencyCode = '', this.figures = const <String, double>{}});
+  const CurrencyFiguresModel(
+      {this.currencyCode = '', this.figures = const <String, double>{}});
 
   final String currencyCode;
   final Map<String, double> figures;
@@ -18,11 +19,14 @@ class CurrencyFiguresModel {
 
     json.forEach((String key, dynamic value) {
       if (key == 'currency_code') return;
-      final double? figure = value is num ? value.toDouble() : double.tryParse('$value');
+      final double? figure =
+          value is num ? value.toDouble() : double.tryParse('$value');
       if (figure != null) figures[key] = figure;
     });
 
-    return CurrencyFiguresModel(currencyCode: json['currency_code']?.toString() ?? '', figures: figures);
+    return CurrencyFiguresModel(
+        currencyCode: json['currency_code']?.toString() ?? '',
+        figures: figures);
   }
 
   /// The rows of a `*_by_currency` member, and nothing at all for anything else: a malformed list is no breakdown, never a
@@ -30,7 +34,8 @@ class CurrencyFiguresModel {
   static List<CurrencyFiguresModel> listFrom(dynamic value) => value is List
       ? value
           .whereType<Map>()
-          .map((Map<dynamic, dynamic> row) => CurrencyFiguresModel.fromJson(Map<String, dynamic>.from(row)))
+          .map((Map<dynamic, dynamic> row) =>
+              CurrencyFiguresModel.fromJson(Map<String, dynamic>.from(row)))
           .toList()
       : const <CurrencyFiguresModel>[];
 

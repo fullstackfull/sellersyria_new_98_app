@@ -5,8 +5,7 @@ import 'package:syriacosmeticsmanger/theme/aura_motion.dart';
 /// A whole and its parts, side by side in one bar. The figures are written beside it by whoever shows
 /// it: the bar alone says nothing to someone who cannot see colours.
 class AuraSplitBarWidget extends StatelessWidget {
-  const AuraSplitBarWidget(
-      {super.key, required this.parts, this.height = 10});
+  const AuraSplitBarWidget({super.key, required this.parts, this.height = 10});
 
   final List<(int, Color)> parts;
   final double height;

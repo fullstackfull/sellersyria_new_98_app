@@ -112,8 +112,10 @@ class _TheLock extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       for (final String owner in <String>[
-                        getTranslated('platform_admin_key_of_the_owner', context)!,
-                        getTranslated('platform_admin_key_of_the_platform', context)!,
+                        getTranslated(
+                            'platform_admin_key_of_the_owner', context)!,
+                        getTranslated(
+                            'platform_admin_key_of_the_platform', context)!,
                       ])
                         Expanded(
                           child: Text(owner,
@@ -125,7 +127,9 @@ class _TheLock extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            Text(getTranslated('platform_admin_seller_tasks_explainer', context)!,
+            Text(
+                getTranslated(
+                    'platform_admin_seller_tasks_explainer', context)!,
                 style: AuraType.note
                     .copyWith(height: 1.6, color: palette.secondText)),
             if (!isEnforced) ...<Widget>[
@@ -197,9 +201,9 @@ class _Decision extends StatelessWidget {
                         .copyWith(height: 1.4)),
                 Text(
                     '${getTranslated('platform_admin_seller_task_shop', context)!}: ${approval.sellerId}',
-                    style: AuraType.words(
-                            14, FontWeight.w600, palette.secondText)
-                        .copyWith(height: 1.5)),
+                    style:
+                        AuraType.words(14, FontWeight.w600, palette.secondText)
+                            .copyWith(height: 1.5)),
                 if (approval.means.isNotEmpty)
                   Text(
                       PlatformServerWords.taskMeans(
@@ -243,7 +247,9 @@ class _NotOurs extends StatelessWidget {
     return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(getTranslated('platform_admin_seller_tasks_not_in_scope', context)!,
+          Text(
+              getTranslated(
+                  'platform_admin_seller_tasks_not_in_scope', context)!,
               style: AuraType.title.copyWith(color: palette.text)),
           for (final MapEntry<String, String> entry in notInScope.entries)
             Padding(
@@ -258,8 +264,8 @@ class _NotOurs extends StatelessWidget {
                     Text(
                         PlatformServerWords.taskWhyNot(
                             context, entry.key, entry.value),
-                        style: AuraType.note.copyWith(
-                            height: 1.5, color: palette.secondText)),
+                        style: AuraType.note
+                            .copyWith(height: 1.5, color: palette.secondText)),
                   ]),
             ),
         ]);

@@ -111,8 +111,8 @@ class ReconciliationPartWidget extends StatelessWidget {
       _key(context),
       const SizedBox(height: 10),
       Text(getTranslated(why, context) ?? why,
-          style: AuraType.note
-              .copyWith(color: AuraPalette.of(context).mutedText)),
+          style:
+              AuraType.note.copyWith(color: AuraPalette.of(context).mutedText)),
     ];
   }
 

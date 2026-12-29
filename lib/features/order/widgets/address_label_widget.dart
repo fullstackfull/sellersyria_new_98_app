@@ -58,8 +58,8 @@ class AddressLabelWidget extends StatelessWidget {
                               .copyWith(color: palette.mutedText)),
                       const SizedBox(height: 4),
                       _written(name,
-                          style: AuraType.words(
-                              21, FontWeight.w800, palette.text),
+                          style:
+                              AuraType.words(21, FontWeight.w800, palette.text),
                           lines: 2,
                           width: 150),
                       const SizedBox(height: 6),

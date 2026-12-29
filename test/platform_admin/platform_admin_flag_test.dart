@@ -16,12 +16,17 @@ const String _told = String.fromEnvironment('GCC_PLATFORM_ADMIN_ENABLED');
 /// `flutter test --dart-define=GCC_PLATFORM_ADMIN_ENABLED=true test/platform_admin`
 void main() {
   group('the platform admin flag', () {
-    test('is off unless the build is made with GCC_PLATFORM_ADMIN_ENABLED=true', () {
+    test('is off unless the build is made with GCC_PLATFORM_ADMIN_ENABLED=true',
+        () {
       expect(PlatformAdminConfig.enabled, isFalse);
     }, skip: _told == 'true' ? 'this run was built with the flag on' : false);
 
-    test('is on when the build is made with GCC_PLATFORM_ADMIN_ENABLED=true', () {
+    test('is on when the build is made with GCC_PLATFORM_ADMIN_ENABLED=true',
+        () {
       expect(PlatformAdminConfig.enabled, isTrue);
-    }, skip: _told == 'true' ? false : 'run with --dart-define=GCC_PLATFORM_ADMIN_ENABLED=true');
+    },
+        skip: _told == 'true'
+            ? false
+            : 'run with --dart-define=GCC_PLATFORM_ADMIN_ENABLED=true');
   });
 }

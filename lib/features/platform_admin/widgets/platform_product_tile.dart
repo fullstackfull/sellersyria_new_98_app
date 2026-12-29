@@ -84,8 +84,7 @@ class PlatformProductTile extends StatelessWidget {
 /// Two products to a shelf, or one where the letters are large.
 List<Widget> platformShelvesOf(
     BuildContext context, List<PlatformProductModel> products) {
-  final int inARow =
-      MediaQuery.textScalerOf(context).scale(1) > 1.4 ? 1 : 2;
+  final int inARow = MediaQuery.textScalerOf(context).scale(1) > 1.4 ? 1 : 2;
 
   return <Widget>[
     for (int at = 0; at < products.length; at += inARow)

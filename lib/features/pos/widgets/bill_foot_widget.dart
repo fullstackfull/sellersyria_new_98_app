@@ -34,8 +34,7 @@ class BillFootWidget extends StatelessWidget {
             8, 0, 8, 8 + MediaQuery.paddingOf(context).bottom),
         child: Stack(children: <Widget>[
           Padding(
-            padding:
-                const EdgeInsets.only(top: AuraPaperSlotWidget.height / 2),
+            padding: const EdgeInsets.only(top: AuraPaperSlotWidget.height / 2),
             child: AuraStageWidget(
               margin: EdgeInsets.zero,
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
@@ -69,8 +68,8 @@ class BillFootWidget extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(missing!.why,
-                style: AuraType.note
-                    .copyWith(height: 1.5, color: night.warning)),
+                style:
+                    AuraType.note.copyWith(height: 1.5, color: night.warning)),
           ),
         const SizedBox(height: 12),
         Row(spacing: 10, children: <Widget>[

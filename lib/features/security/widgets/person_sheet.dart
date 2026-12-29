@@ -268,9 +268,7 @@ class _PersonOnStage extends StatelessWidget {
                 maxLines: 5,
                 overflow: TextOverflow.ellipsis,
                 style: AuraType.note.copyWith(
-                    fontSize: 15,
-                    height: 1.55,
-                    color: AuraPalette.dark.text)),
+                    fontSize: 15, height: 1.55, color: AuraPalette.dark.text)),
           ),
         ]),
       );

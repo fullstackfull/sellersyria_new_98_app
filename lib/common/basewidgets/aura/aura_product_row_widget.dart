@@ -81,8 +81,8 @@ class AuraProductRowWidget extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(note!,
-                          style: AuraType.note
-                              .copyWith(color: palette.mutedText)),
+                          style:
+                              AuraType.note.copyWith(color: palette.mutedText)),
                     ),
                   if (warning != null)
                     Text(warning!,

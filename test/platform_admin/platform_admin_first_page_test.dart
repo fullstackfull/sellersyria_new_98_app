@@ -186,10 +186,9 @@ void main() {
           '13');
       expect(
           tester
-              .widgetList<AuraCountPillWidget>(
-                  find.byType(AuraCountPillWidget))
-              .map((AuraCountPillWidget pill) =>
-                  '${pill.figure} ${pill.words}'),
+              .widgetList<AuraCountPillWidget>(find.byType(AuraCountPillWidget))
+              .map(
+                  (AuraCountPillWidget pill) => '${pill.figure} ${pill.words}'),
           <String>['1 Critical', '5 Warning']);
     });
 

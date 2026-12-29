@@ -76,10 +76,8 @@ class _PaymentCardWidgetState extends State<PaymentCardWidget> {
     final Widget card = Builder(builder: _card);
 
     return widget.isFirst
-        ? AuraStageWidget(
-            margin: widget.margin, padding: padding, child: card)
-        : AuraPaneWidget(
-            margin: widget.margin, padding: padding, child: card);
+        ? AuraStageWidget(margin: widget.margin, padding: padding, child: card)
+        : AuraPaneWidget(margin: widget.margin, padding: padding, child: card);
   }
 
   Widget _card(BuildContext context) {
@@ -135,8 +133,8 @@ class _PaymentCardWidgetState extends State<PaymentCardWidget> {
                           .copyWith(height: 1.3)),
                   if (widget.way?.isNotEmpty ?? false)
                     Text(widget.way!,
-                        style: AuraType.note
-                            .copyWith(color: palette.secondText)),
+                        style:
+                            AuraType.note.copyWith(color: palette.secondText)),
                   if (widget.isOfAMarket)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
@@ -154,8 +152,7 @@ class _PaymentCardWidgetState extends State<PaymentCardWidget> {
                   shape: const StadiumBorder(),
                   gradient: AuraLight.lampOf(AuraLight.sandLamp)),
               child: Text(getTranslated('default', context)!,
-                  style:
-                      AuraType.label.copyWith(color: AuraLight.onSandLamp)),
+                  style: AuraType.label.copyWith(color: AuraLight.onSandLamp)),
             ),
           if (widget.menu != null) widget.menu!,
         ],
@@ -181,9 +178,8 @@ class _PaymentCardWidgetState extends State<PaymentCardWidget> {
                 child: Text(shown,
                     textDirection: TextDirection.ltr,
                     maxLines: 1,
-                    style:
-                        AuraType.figure(25, weight: 400, color: palette.text)
-                            .copyWith(letterSpacing: 1.6)),
+                    style: AuraType.figure(25, weight: 400, color: palette.text)
+                        .copyWith(letterSpacing: 1.6)),
               ),
             ],
           ),

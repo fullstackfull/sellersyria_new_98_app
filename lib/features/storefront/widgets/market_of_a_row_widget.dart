@@ -54,7 +54,10 @@ class MarketOfARowWidget extends StatelessWidget {
       fault: fault,
       child: AuraListFieldWidget<String>(
         leadingOf: (String choice) => MarketFlagWidget(code: choice),
-        choices: <String, String>{for (final String choice in offered.choices) choice: nameOf(choice, context)},
+        choices: <String, String>{
+          for (final String choice in offered.choices)
+            choice: nameOf(choice, context)
+        },
         chosen: chosen,
         hint: getTranslated('choose_the_market', context),
         onChosen: onChanged,

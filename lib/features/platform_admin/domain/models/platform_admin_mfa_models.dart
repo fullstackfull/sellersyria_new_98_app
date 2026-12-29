@@ -38,17 +38,19 @@ class PlatformAdminMfaChallenge {
   /// What the API takes for this challenge. A server that does not say takes both.
   final Set<PlatformAdminMfaMethod> methods;
 
-  const PlatformAdminMfaChallenge({required this.value, required this.methods, this.expiresAt});
+  const PlatformAdminMfaChallenge(
+      {required this.value, required this.methods, this.expiresAt});
 
   /// Null when the answer carries nothing to use as a challenge.
   static PlatformAdminMfaChallenge? fromJson(Map<String, dynamic> json) {
     final String? value = PlatformJson.string(json['challenge']);
     if (value == null || value.isEmpty) return null;
 
-    final Set<PlatformAdminMfaMethod> listed = PlatformJson.list(json['methods'])
-        .map(PlatformAdminMfaMethod.parse)
-        .whereType<PlatformAdminMfaMethod>()
-        .toSet();
+    final Set<PlatformAdminMfaMethod> listed =
+        PlatformJson.list(json['methods'])
+            .map(PlatformAdminMfaMethod.parse)
+            .whereType<PlatformAdminMfaMethod>()
+            .toSet();
 
     return PlatformAdminMfaChallenge(
       value: value,
@@ -65,10 +67,12 @@ class PlatformAdminMfaChallenge {
 
   /// The same challenge with no end that the app could hold against it. A challenge that is over at the moment the server hands
   /// it over can only be read against a clock that is wrong, and the app must not refuse every code on that account.
-  PlatformAdminMfaChallenge withoutEnd() => PlatformAdminMfaChallenge(value: value, methods: methods);
+  PlatformAdminMfaChallenge withoutEnd() =>
+      PlatformAdminMfaChallenge(value: value, methods: methods);
 
   @override
-  String toString() => 'PlatformAdminMfaChallenge(methods: ${methods.map((method) => method.name).join(',')})';
+  String toString() =>
+      'PlatformAdminMfaChallenge(methods: ${methods.map((method) => method.name).join(',')})';
 }
 
 /// Why the second step was left without a session, said once on the password step.
@@ -91,7 +95,8 @@ class PlatformAdminMfaStatus {
   /// How it did, or null when it did not.
   final PlatformAdminMfaMethod? method;
 
-  const PlatformAdminMfaStatus({required this.enrolled, required this.verified, this.method});
+  const PlatformAdminMfaStatus(
+      {required this.enrolled, required this.verified, this.method});
 
   /// Null when the answer has no such member: an older server, which has not said.
   static PlatformAdminMfaStatus? fromJson(Object? value) {
@@ -130,7 +135,8 @@ abstract final class PlatformSecondFactorInput {
   }
 
   /// Arabic-Indic and Extended Arabic-Indic digits as the digits 0 to 9, and everything else as it was.
-  static String asciiDigits(String text) => String.fromCharCodes(text.runes.map((int rune) {
+  static String asciiDigits(String text) =>
+      String.fromCharCodes(text.runes.map((int rune) {
         if (rune >= 0x0660 && rune <= 0x0669) return rune - 0x0660 + 0x30;
         if (rune >= 0x06F0 && rune <= 0x06F9) return rune - 0x06F0 + 0x30;
         return rune;

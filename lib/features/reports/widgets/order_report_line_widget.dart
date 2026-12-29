@@ -38,8 +38,8 @@ class OrderReportLineWidget extends StatelessWidget {
             children: <Widget>[
               AuraFairLineWidget(
                 words: Text(auraApart('#${order.id}'),
-                    style: AuraType.figure(17,
-                        weight: 600, color: palette.text)),
+                    style:
+                        AuraType.figure(17, weight: 600, color: palette.text)),
                 figure: AuraFigureText(
                     PriceConverter.convertPrice(context, order.orderAmount),
                     size: 21,

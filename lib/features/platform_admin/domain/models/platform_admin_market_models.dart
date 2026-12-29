@@ -18,7 +18,8 @@ enum PlatformScope {
   all,
   restricted;
 
-  static PlatformScope parse(Object? value) => value == 'all' ? PlatformScope.all : PlatformScope.restricted;
+  static PlatformScope parse(Object? value) =>
+      value == 'all' ? PlatformScope.all : PlatformScope.restricted;
 }
 
 /// One market the viewer may see, with what the platform says about it.
@@ -64,7 +65,8 @@ class PlatformMarketModel {
     this.servedName = const ServedMarketName(),
   });
 
-  factory PlatformMarketModel.fromJson(Map<String, dynamic> json) => PlatformMarketModel(
+  factory PlatformMarketModel.fromJson(Map<String, dynamic> json) =>
+      PlatformMarketModel(
         code: PlatformJson.string(json['code']) ?? '',
         path: PlatformJson.string(json['path']),
         currency: PlatformJson.string(json['currency']),
@@ -72,7 +74,8 @@ class PlatformMarketModel {
         storefrontEnabled: PlatformJson.flag(json['storefront_enabled']),
         legalReady: PlatformJson.flag(json['legal_ready']),
         legalEntity: PlatformJson.string(json['legal_entity']),
-        legalEntityTradeName: PlatformJson.string(json['legal_entity_trade_name']),
+        legalEntityTradeName:
+            PlatformJson.string(json['legal_entity_trade_name']),
         servedName: ServedMarketName.fromJson(json),
       );
 }
@@ -89,13 +92,17 @@ class PlatformMarketDirectory {
     this.generatedAt,
   });
 
-  factory PlatformMarketDirectory.fromJson(Map<String, dynamic> json) => PlatformMarketDirectory(
+  factory PlatformMarketDirectory.fromJson(Map<String, dynamic> json) =>
+      PlatformMarketDirectory(
         scope: PlatformScope.parse(json['scope']),
         generatedAt: PlatformJson.moment(json['generated_at']),
-        markets: PlatformJson.maps(json['markets']).map(PlatformMarketModel.fromJson).toList(),
+        markets: PlatformJson.maps(json['markets'])
+            .map(PlatformMarketModel.fromJson)
+            .toList(),
       );
 
-  List<String> get codes => markets.map((PlatformMarketModel market) => market.code).toList();
+  List<String> get codes =>
+      markets.map((PlatformMarketModel market) => market.code).toList();
 
   PlatformMarketModel? marketOf(String code) {
     for (final PlatformMarketModel market in markets) {

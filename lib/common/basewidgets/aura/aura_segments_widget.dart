@@ -33,8 +33,7 @@ class AuraSegmentsWidget<T> extends StatefulWidget {
   final double height;
 
   @override
-  State<AuraSegmentsWidget<T>> createState() =>
-      _AuraSegmentsWidgetState<T>();
+  State<AuraSegmentsWidget<T>> createState() => _AuraSegmentsWidgetState<T>();
 }
 
 class _AuraSegmentsWidgetState<T> extends State<AuraSegmentsWidget<T>>

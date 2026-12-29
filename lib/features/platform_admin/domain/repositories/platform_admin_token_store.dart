@@ -30,9 +30,12 @@ abstract class PlatformAdminTokenStore {
 /// reset of one store, or a call that clears one, cannot reach the other.
 const FlutterSecureStorage platformAdminSecureStorage = FlutterSecureStorage(
   aOptions: AndroidOptions(storageNamespace: 'aura_platform_admin'),
-  iOptions: IOSOptions(accountName: 'aura.platform_admin', accessibility: KeychainAccessibility.unlocked_this_device),
-  mOptions:
-      MacOsOptions(accountName: 'aura.platform_admin', accessibility: KeychainAccessibility.unlocked_this_device),
+  iOptions: IOSOptions(
+      accountName: 'aura.platform_admin',
+      accessibility: KeychainAccessibility.unlocked_this_device),
+  mOptions: MacOsOptions(
+      accountName: 'aura.platform_admin',
+      accessibility: KeychainAccessibility.unlocked_this_device),
 );
 
 /// Keeps the platform session in [platformAdminSecureStorage], under one key of
@@ -47,7 +50,8 @@ class SecurePlatformAdminTokenStore implements PlatformAdminTokenStore {
 
   final FlutterSecureStorage _storage;
 
-  SecurePlatformAdminTokenStore({FlutterSecureStorage? storage}) : _storage = storage ?? platformAdminSecureStorage;
+  SecurePlatformAdminTokenStore({FlutterSecureStorage? storage})
+      : _storage = storage ?? platformAdminSecureStorage;
 
   @override
   Future<StoredPlatformSession?> read() async {
@@ -87,7 +91,8 @@ class SecurePlatformAdminTokenStore implements PlatformAdminTokenStore {
       final String? token = PlatformJson.string(body['token']);
       return token == null || token.isEmpty
           ? null
-          : StoredPlatformSession(token: token, expiresAt: PlatformJson.moment(body['expires_at']));
+          : StoredPlatformSession(
+              token: token, expiresAt: PlatformJson.moment(body['expires_at']));
     } on FormatException {
       return null;
     }

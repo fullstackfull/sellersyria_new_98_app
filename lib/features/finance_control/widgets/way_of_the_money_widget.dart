@@ -85,8 +85,8 @@ class WayOfTheMoneyWidget extends StatelessWidget {
         ),
         Text(Counted.orderLines.inWords(context, stop.lines),
             textAlign: TextAlign.center,
-            style: AuraType.note
-                .copyWith(fontSize: 13, color: palette.mutedText)),
+            style:
+                AuraType.note.copyWith(fontSize: 13, color: palette.mutedText)),
       ]),
     );
   }

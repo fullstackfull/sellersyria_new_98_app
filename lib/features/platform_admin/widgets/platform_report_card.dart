@@ -307,12 +307,13 @@ class _OrdersAndReturns extends StatelessWidget {
             const SizedBox(height: 10),
           if (report.refundRequests != null)
             PlatformFigureRow(
-                label: getTranslated('platform_admin_refund_requests', context)!,
+                label:
+                    getTranslated('platform_admin_refund_requests', context)!,
                 value: '${report.refundRequests}'),
           if (report.pendingReturns != null)
             PlatformFigureRow(
-                label:
-                    getTranslated('platform_admin_returns_still_open', context)!,
+                label: getTranslated(
+                    'platform_admin_returns_still_open', context)!,
                 value: '${report.pendingReturns}'),
         ]);
   }
@@ -339,7 +340,8 @@ class _State extends StatelessWidget {
           child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('${PlatformAdminTexts.orderStatus(context, status)} $count',
+                Text(
+                    '${PlatformAdminTexts.orderStatus(context, status)} $count',
                     style: AuraType.words(14, FontWeight.w600, palette.text)
                         .copyWith(height: 1.4)),
                 const SizedBox(height: 4),
@@ -386,8 +388,8 @@ class _Station extends StatelessWidget {
           spacing: 8,
           children: <Widget>[
             Text(title,
-                style: AuraType.title
-                    .copyWith(height: 1.5, color: palette.text)),
+                style:
+                    AuraType.title.copyWith(height: 1.5, color: palette.text)),
             ...children,
           ]),
     );

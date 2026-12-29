@@ -42,8 +42,8 @@ class KitSpecimen extends StatelessWidget {
               child: Row(children: <Widget>[
                 Expanded(
                     child: Text('اليوم',
-                        style: AuraType.pageTitle
-                            .copyWith(color: palette.text))),
+                        style:
+                            AuraType.pageTitle.copyWith(color: palette.text))),
                 AuraRoundButtonWidget(
                     icon: Icons.notifications_none_rounded,
                     label: 'bell',
@@ -129,8 +129,7 @@ class KitSpecimen extends StatelessWidget {
                       ],
                       exits: <AuraStop>[
                         AuraStop(name: 'ملغاة', count: '230', onTap: () {}),
-                        AuraStop(
-                            name: 'لم تُسلّم', count: '57', onTap: () {}),
+                        AuraStop(name: 'لم تُسلّم', count: '57', onTap: () {}),
                         AuraStop(name: 'مرتجعة', count: '120', onTap: () {}),
                       ],
                     ),
@@ -200,16 +199,14 @@ class KitSpecimen extends StatelessWidget {
               currentIndex: 1,
               onTap: (_) {},
               places: const <AuraNavPlace>[
-                AuraNavPlace(
-                    icon: Icons.dashboard_outlined, label: 'الرئيسية'),
+                AuraNavPlace(icon: Icons.dashboard_outlined, label: 'الرئيسية'),
                 AuraNavPlace(
                     icon: Icons.receipt_long_outlined,
                     label: 'الطلبات',
                     count: 66),
                 AuraNavPlace(
                     icon: Icons.point_of_sale_rounded, label: 'نقطة بيع'),
-                AuraNavPlace(
-                    icon: Icons.sanitizer_outlined, label: 'المنتجات'),
+                AuraNavPlace(icon: Icons.sanitizer_outlined, label: 'المنتجات'),
                 AuraNavPlace(icon: Icons.menu_rounded, label: 'المزيد'),
               ],
             ),

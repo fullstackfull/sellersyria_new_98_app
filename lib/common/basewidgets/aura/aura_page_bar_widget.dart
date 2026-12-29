@@ -6,8 +6,7 @@ import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
 /// The head of a page: its name, before it the way back, or the sign of the shop on a page one does not come back from, and after it
 /// what the page itself offers.
-class AuraPageBarWidget extends StatelessWidget
-    implements PreferredSizeWidget {
+class AuraPageBarWidget extends StatelessWidget implements PreferredSizeWidget {
   const AuraPageBarWidget({
     super.key,
     required this.name,

@@ -63,8 +63,7 @@ class CancelOrderSheetWidget extends StatelessWidget {
   static const String status = 'canceled';
 
   static Future<void> show(BuildContext context, Order order) =>
-      showAuraSheet<void>(
-          context, (_) => CancelOrderSheetWidget(order: order));
+      showAuraSheet<void>(context, (_) => CancelOrderSheetWidget(order: order));
 
   @override
   Widget build(BuildContext context) => AuraDeedSheetWidget(

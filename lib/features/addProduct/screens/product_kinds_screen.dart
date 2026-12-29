@@ -98,8 +98,8 @@ class ProductKindsScreen extends StatelessWidget {
         const SizedBox(height: 5),
         Text(getTranslated('comes_in_one_kind_note', context)!,
             textAlign: TextAlign.center,
-            style: AuraType.note
-                .copyWith(height: 1.5, color: palette.mutedText)),
+            style:
+                AuraType.note.copyWith(height: 1.5, color: palette.mutedText)),
       ]),
     );
   }

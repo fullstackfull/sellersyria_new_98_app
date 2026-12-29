@@ -10,10 +10,14 @@ class PlatformCodeInputFormatter extends TextInputFormatter {
   const PlatformCodeInputFormatter();
 
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    final String digits = PlatformSecondFactorInput.asciiDigits(newValue.text).replaceAll(RegExp(r'[^0-9]'), '');
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    final String digits = PlatformSecondFactorInput.asciiDigits(newValue.text)
+        .replaceAll(RegExp(r'[^0-9]'), '');
 
-    return TextEditingValue(text: digits, selection: TextSelection.collapsed(offset: digits.length));
+    return TextEditingValue(
+        text: digits,
+        selection: TextSelection.collapsed(offset: digits.length));
   }
 }
 

@@ -7,8 +7,7 @@ import 'package:flutter/widgets.dart';
 /// gets, so that no words are broken beside an empty space. Both stand on the line of their first row; something without
 /// letters stands in the middle.
 class AuraFairLineWidget extends MultiChildRenderObjectWidget {
-  AuraFairLineWidget(
-      {super.key, required Widget words, required Widget figure})
+  AuraFairLineWidget({super.key, required Widget words, required Widget figure})
       : super(children: <Widget>[words, figure]);
 
   @override

@@ -54,6 +54,6 @@ class _AuraReadingWidgetState extends State<AuraReadingWidget> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context,
-      AuraReading(place: _place, onChosen: _choose, onLetGo: _letGo));
+  Widget build(BuildContext context) => widget.builder(
+      context, AuraReading(place: _place, onChosen: _choose, onLetGo: _letGo));
 }

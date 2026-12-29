@@ -29,7 +29,8 @@ class SellerDeepLinkEntry {
   /// The payload of the link that started the app, or null when none did, none was ours, or the link could not be read at all.
   static Future<NotificationBody?> initialPayload({Future<Uri?>? link}) async {
     try {
-      return SellerDeepLink.payloadOf(await (link ?? AppLinks().getInitialLink()));
+      return SellerDeepLink.payloadOf(
+          await (link ?? AppLinks().getInitialLink()));
     } catch (error) {
       if (kDebugMode) {
         debugPrint('Initial deep link error: $error');
@@ -43,7 +44,9 @@ class SellerDeepLinkEntry {
   ///
   /// [onPayload] is the opener -- `MyNotification.open` in the app -- passed in rather than imported, so the one decision about where a
   /// notification opens stays in one place and this file can be read on its own.
-  static void listen({required void Function(NotificationBody payload) onPayload, Stream<Uri>? links}) {
+  static void listen(
+      {required void Function(NotificationBody payload) onPayload,
+      Stream<Uri>? links}) {
     stopListening();
 
     try {

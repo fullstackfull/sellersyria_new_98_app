@@ -111,8 +111,7 @@ class _OneOfThem extends StatelessWidget {
 
     return Row(children: <Widget>[
       AuraBottleWidget(
-        bottle:
-            AuraBottle.values[(product.id ?? 0) % AuraBottle.values.length],
+        bottle: AuraBottle.values[(product.id ?? 0) % AuraBottle.values.length],
         level: after / math.max(1, math.max(after, before ?? 0)),
         state: after == 0 ? AuraLevel.gone : AuraLevel.plenty,
         height: 34,
@@ -120,8 +119,7 @@ class _OneOfThem extends StatelessWidget {
       const SizedBox(width: 10),
       if (before != null) ...<Widget>[
         Text('$before',
-            style:
-                AuraType.figure(15, weight: 450, color: palette.mutedText)),
+            style: AuraType.figure(15, weight: 450, color: palette.mutedText)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Icon(Icons.arrow_forward_rounded,
@@ -136,6 +134,5 @@ class _OneOfThem extends StatelessWidget {
   /// A product chosen from a receipt, whose price is not known until the list has come to it.
   Widget _unknown(BuildContext context) => Text(
       getTranslated('bulk_change_price_unknown', context) ?? '',
-      style:
-          AuraType.note.copyWith(color: AuraPalette.of(context).mutedText));
+      style: AuraType.note.copyWith(color: AuraPalette.of(context).mutedText));
 }

@@ -67,7 +67,9 @@ class PlatformAuditPage {
     required this.hasMore,
   });
 
-  factory PlatformAuditPage.fromJson(List<Map<String, dynamic>> rows, Map<String, dynamic> meta) => PlatformAuditPage(
+  factory PlatformAuditPage.fromJson(
+          List<Map<String, dynamic>> rows, Map<String, dynamic> meta) =>
+      PlatformAuditPage(
         lines: rows.map(PlatformAuditLine.fromJson).toList(),
         scope: PlatformScope.parse(meta['scope']),
         page: PlatformJson.integer(meta['page']) ?? 1,

@@ -71,8 +71,7 @@ class StandingStageWidget extends StatelessWidget {
                 name:
                     '${getTranslated('rating', context)} (${getTranslated('reviews', context)}: ${scorecard.reviewCount})',
                 valueWidget: scorecard.avgRating == null
-                    ? AuraFigureText('\u2014',
-                        size: 16.5, color: palette.text)
+                    ? AuraFigureText('\u2014', size: 16.5, color: palette.text)
                     : Row(
                         mainAxisSize: MainAxisSize.min,
                         spacing: 8,

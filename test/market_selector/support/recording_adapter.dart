@@ -4,7 +4,8 @@ import 'package:dio/dio.dart';
 
 /// What one request looked like when it left the app.
 class RecordedRequest {
-  const RecordedRequest({required this.method, required this.uri, required this.headers});
+  const RecordedRequest(
+      {required this.method, required this.uri, required this.headers});
 
   final String method;
   final Uri uri;
@@ -23,13 +24,14 @@ class RecordingAdapter implements HttpClientAdapter {
   RecordedRequest get last => requests.last;
 
   @override
-  Future<ResponseBody> fetch(
-      RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     requests.add(RecordedRequest(
       method: options.method,
       uri: options.uri,
       headers: <String, Object?>{
-        for (final MapEntry<String, dynamic> entry in options.headers.entries) entry.key.toLowerCase(): entry.value,
+        for (final MapEntry<String, dynamic> entry in options.headers.entries)
+          entry.key.toLowerCase(): entry.value,
       },
     ));
 

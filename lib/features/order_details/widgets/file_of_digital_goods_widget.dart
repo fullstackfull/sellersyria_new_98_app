@@ -98,8 +98,8 @@ class _FileOfDigitalGoodsWidgetState extends State<FileOfDigitalGoodsWidget> {
             const SizedBox(width: 9),
             Expanded(
               child: Text(name,
-                  style: AuraType.note
-                      .copyWith(height: 1.4, color: palette.text)),
+                  style:
+                      AuraType.note.copyWith(height: 1.4, color: palette.text)),
             ),
           ]),
           const SizedBox(height: 10),

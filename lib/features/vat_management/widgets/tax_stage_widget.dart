@@ -49,10 +49,8 @@ class TaxStageWidget extends StatelessWidget {
           return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                AuraStageNameWidget(
-                    getTranslated('total_vat_amount', context)!,
-                    buttons: buttons.length,
-                    note: period),
+                AuraStageNameWidget(getTranslated('total_vat_amount', context)!,
+                    buttons: buttons.length, note: period),
                 const SizedBox(height: 14),
                 if (report.totalsByCurrency.length > 1) ...<Widget>[
                   AuraSegmentsWidget<String>(

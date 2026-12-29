@@ -161,8 +161,8 @@ class _Print extends StatelessWidget {
                 const SizedBox(height: 4),
                 AuraNameText(picture.label,
                     maxLines: 1,
-                    style: AuraType.words(
-                        13, FontWeight.w500, palette.mutedText)),
+                    style:
+                        AuraType.words(13, FontWeight.w500, palette.mutedText)),
               ]),
         ),
       ),

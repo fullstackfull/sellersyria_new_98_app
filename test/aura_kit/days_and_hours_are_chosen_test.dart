@@ -162,9 +162,7 @@ void main() {
             day: DateTime(2020, 1, 5)));
 
     expect(
-        tester
-            .widget<AuraCalendarWidget>(find.byType(AuraCalendarWidget))
-            .from,
+        tester.widget<AuraCalendarWidget>(find.byType(AuraCalendarWidget)).from,
         isNull);
     await tap(tester, '${today.day}');
     await tap(tester, 'Select');

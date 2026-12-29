@@ -24,18 +24,25 @@ class SellerPushTopics {
   const SellerPushTopics._();
 
   /// The topics every seller's device is subscribed to whatever market they work in.
-  static const List<String> platformWide = <String>[AppConstants.topic, AppConstants.maintenanceModeTopic];
+  static const List<String> platformWide = <String>[
+    AppConstants.topic,
+    AppConstants.maintenanceModeTopic
+  ];
 
   /// The maintenance topic of one market, or null while storefronts are off or the scope names no market (All Markets).
   static String? maintenanceOf(MarketScope? scope, {bool? storefrontsEnabled}) {
     final String? code = scope?.countryCode;
 
-    return !(storefrontsEnabled ?? StorefrontConfig.enabled) || code == null ? null : '${AppConstants.maintenanceModeTopic}_$code';
+    return !(storefrontsEnabled ?? StorefrontConfig.enabled) || code == null
+        ? null
+        : '${AppConstants.maintenanceModeTopic}_$code';
   }
 
   /// Every topic a device working in [scope] should be subscribed to, platform-wide ones first.
-  static List<String> forMarket(MarketScope? scope, {bool? storefrontsEnabled}) {
-    final String? market = maintenanceOf(scope, storefrontsEnabled: storefrontsEnabled);
+  static List<String> forMarket(MarketScope? scope,
+      {bool? storefrontsEnabled}) {
+    final String? market =
+        maintenanceOf(scope, storefrontsEnabled: storefrontsEnabled);
 
     return <String>[...platformWide, if (market != null) market];
   }
@@ -49,8 +56,10 @@ class SellerPushTopics {
     required MarketScope? to,
     bool? storefrontsEnabled,
   }) {
-    final String? leaving = maintenanceOf(from, storefrontsEnabled: storefrontsEnabled);
-    final String? joining = maintenanceOf(to, storefrontsEnabled: storefrontsEnabled);
+    final String? leaving =
+        maintenanceOf(from, storefrontsEnabled: storefrontsEnabled);
+    final String? joining =
+        maintenanceOf(to, storefrontsEnabled: storefrontsEnabled);
 
     if (leaving == joining) {
       return const TopicChange();
@@ -65,7 +74,8 @@ class SellerPushTopics {
 
 /// The topics to leave and the topics to take up, for one change of market.
 class TopicChange {
-  const TopicChange({this.unsubscribe = const <String>[], this.subscribe = const <String>[]});
+  const TopicChange(
+      {this.unsubscribe = const <String>[], this.subscribe = const <String>[]});
 
   final List<String> unsubscribe;
   final List<String> subscribe;

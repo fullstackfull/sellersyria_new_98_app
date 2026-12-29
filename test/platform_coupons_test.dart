@@ -94,7 +94,8 @@ void main() {
   Finder menuOf(String code) => find.descendant(
         of: find
             .ancestor(
-                of: find.text('Coupon $code'), matching: find.byType(CouponCardWidget))
+                of: find.text('Coupon $code'),
+                matching: find.byType(CouponCardWidget))
             .first,
         matching: find.byType(AuraMoreWidget),
       );

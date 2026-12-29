@@ -33,7 +33,8 @@ abstract final class DigitalFileAddress {
   /// The seller's credential goes to this app's own authenticated routes and nowhere else: not to a bucket, not to a CDN, not to
   /// a public storage address on the same host, not over a scheme the app was not built for, and not to another host at all. A
   /// bearer token in somebody else's access log is a session that whoever reads that log can use.
-  static Map<String, String> headersFor(String? answered, {required String baseUrl, required String? token}) {
+  static Map<String, String> headersFor(String? answered,
+      {required String baseUrl, required String? token}) {
     final String? address = of(answered);
     if (address == null || token == null || token.isEmpty) {
       return const <String, String>{};
@@ -41,7 +42,11 @@ abstract final class DigitalFileAddress {
 
     final Uri? asked = Uri.tryParse(address);
     final Uri? own = Uri.tryParse(baseUrl);
-    if (asked == null || own == null || !asked.hasAuthority || asked.host != own.host || asked.scheme != own.scheme) {
+    if (asked == null ||
+        own == null ||
+        !asked.hasAuthority ||
+        asked.host != own.host ||
+        asked.scheme != own.scheme) {
       return const <String, String>{};
     }
     if (!authenticatedRoutes.any(asked.path.startsWith)) {

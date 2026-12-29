@@ -172,8 +172,7 @@ class _BannerTile extends StatelessWidget {
               children: <Widget>[
                 if (banner.title != null)
                   Text(place,
-                      style:
-                          AuraType.note.copyWith(color: palette.secondText)),
+                      style: AuraType.note.copyWith(color: palette.secondText)),
                 PlatformAdminTag(
                   label:
                       PlatformAdminTexts.shownOrHidden(context, banner.state),
@@ -560,8 +559,8 @@ class _NewBannerPageState extends State<_NewBannerPage> {
                   const SizedBox(height: 14),
                   Text(
                       getTranslated('platform_admin_new_banner_note', context)!,
-                      style: AuraType.note.copyWith(
-                          color: AuraPalette.of(context).secondText)),
+                      style: AuraType.note
+                          .copyWith(color: AuraPalette.of(context).secondText)),
                 ]),
           ),
         ]),
