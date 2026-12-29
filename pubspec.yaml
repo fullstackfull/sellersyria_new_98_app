@@ -126,32 +126,34 @@ flutter:
     - assets/language/
     - assets/svg/
     - assets/scenes/
+    - assets/font/alexandria/OFL.txt
+    - assets/font/jost/OFL.txt
 
   fonts:
-    # The two families of the look, each under the SIL Open Font License beside it: Tajawal for a page
-    # in Arabic, Montserrat for one in English. AuraFigures is Montserrat again, as one variable file
-    # that keeps only digits, signs and Latin letters: the thin figures of both languages.
-    - family: Tajawal
+    # The two families of the shop, each under the SIL Open Font License beside it: the first for a page in
+    # Arabic, the second for one in English. AuraFigures is the second again, as one variable file that
+    # keeps only digits, signs and Latin letters: the thin figures of both languages.
+    - family: Alexandria
       fonts:
-        - asset: assets/font/tajawal/Tajawal-Regular.ttf
+        - asset: assets/font/alexandria/Alexandria-Regular.ttf
           weight: 400
-        - asset: assets/font/tajawal/Tajawal-Medium.ttf
+        - asset: assets/font/alexandria/Alexandria-Medium.ttf
           weight: 500
-        - asset: assets/font/tajawal/Tajawal-Bold.ttf
+        - asset: assets/font/alexandria/Alexandria-Bold.ttf
           weight: 700
-        - asset: assets/font/tajawal/Tajawal-ExtraBold.ttf
+        - asset: assets/font/alexandria/Alexandria-ExtraBold.ttf
           weight: 800
-    - family: Montserrat
+    - family: Jost
       fonts:
-        - asset: assets/font/montserrat/Montserrat-Regular.ttf
+        - asset: assets/font/jost/Jost-Regular.ttf
           weight: 400
-        - asset: assets/font/montserrat/Montserrat-Medium.ttf
+        - asset: assets/font/jost/Jost-Medium.ttf
           weight: 500
-        - asset: assets/font/montserrat/Montserrat-Bold.ttf
+        - asset: assets/font/jost/Jost-Bold.ttf
           weight: 700
     - family: AuraFigures
       fonts:
-        - asset: assets/font/montserrat/Montserrat-Figures.ttf
+        - asset: assets/font/jost/Jost-Figures.ttf
     # tool/icon_font/README.md says how it is made.
     - family: MaterialIcons
       fonts:
