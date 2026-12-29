@@ -177,6 +177,12 @@ jobs:
         run: |
           xcodebuild -version
           flutter pub get
+      - name: A build that is only tried sends nothing to Firebase
+        run: |
+          # The project ends every build by sending its symbols to the shop's own Firebase, with a tool this machine does not have.
+          mkdir -p "$HOME/.pub-cache/bin"
+          printf '#!/bin/sh\nexit 0\n' > "$HOME/.pub-cache/bin/flutterfire"
+          chmod +x "$HOME/.pub-cache/bin/flutterfire"
       - name: Build without a signature
         run: flutter build ios --simulator --debug
       - name: What was built
