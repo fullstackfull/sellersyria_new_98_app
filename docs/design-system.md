@@ -52,7 +52,7 @@ Every part of a page has four states, and none of them is a blank or a zero that
 | State | Part |
 |---|---|
 | Waiting, a part of the page | `AuraBonesWidget(of: AuraBones.row, count: 4)`: `pane`, `row`, `niches` or `stage`, whatever comes |
-| Waiting, the whole page | `AuraRingsWidget()` in the middle |
+| Waiting, the whole page | `AuraRingsWidget()` in the middle: a light that runs along a ring |
 | Refused or not reached | `AuraUnreadWidget(why: controller.whyNotRead(), again: load, waiting: bones)`; `.line(...)` for one part of a page whose other parts were read. Who may never read it sees the lock and who can change that, and no second try: `lib/helper/refused_for_good.dart` knows those answers |
 | Nothing there | `AuraEmptyWidget(scene: AuraScene.shelf, title: ..., note: ..., action: ...)` |
 
@@ -60,25 +60,36 @@ A controller tells why something could not be read with `with TellsWhatWasNotRea
 `readsAgain('orders')` before the question, `wasNotRead(answer, 'orders')` after a refusal,
 `whyNotRead('orders')` on the page. A field the server did not answer is not drawn at all.
 
+## The shop itself
+
+Who the shop is stands in one place, `brand/brand.json`: its names, its colours, its two families of letters
+and its logo with the least width its guide allows. `php scripts/brand/apply.php` writes from it the colours
+of `lib/theme/` and `lib/theme/aura_identity.dart`; with `--check` it only says whether they agree. No page
+names a colour, a family of letters or a file of the logo.
+
+`AuraLogoWidget(height: 30, width: 56)` puts the logo, the small sign or the name in words into the room it is
+given, whichever of them the guide allows there. Nothing lies behind it, and nothing recolours or turns it.
+
 ## Colours
 
 `final AuraPalette palette = AuraPalette.of(context);` and never a colour written in a page. The five
-colours of the house never change: forest `#053522`, ivory `#F7F4EA`, sand `#C9A77E`, sage `#C7D3C2`,
-rose `#D9A3AD`. Inside a `AuraStageWidget` the same call gives the colours of the night in both lights.
+colours of the house (`forest`, `ivory`, `sand`, `sage`, `rose`) are the names of five places, whatever colour
+the shop has there. Inside a `AuraStageWidget` the same call gives the colours of the night in both lights.
 
-| Name | Night | Day | For |
-|---|---|---|---|
-| `background` | `#04140D` | `#E6EEE4` | the ground |
-| `surface`, `surfaceAlt`, `surfaceOver` | `#0B271C`, `#183F2F`, `#0C2B1F` | `#FBFDF9`, `#E2EBDF`, `#FDFEFC` | a pane, a quieter pane, a sheet |
-| `text`, `secondText`, `mutedText` | `#F7F4EA`, `#CBD8CD`, `#9DB4A5` | `#06291B`, `#2C4A3E`, `#415C50` | three steps of words |
-| `border`, `strongBorder`, `fill`, `strongFill` | sage at 12, 24, 7, 14 % | forest at 11, 22, 5.5, 10 % | lines and quiet fills |
-| `accent`, `accentBright` | `#DFBD8D`, `#F7E6C9` | `#A8702F`, `#8F5D20` | the light itself: chosen, now |
-| `success`, `successMark`, `successLow`, `successSoft` | `#63DCAF`, `#3CC796`, `#17684C`, `#11422F` | `#0B6348`, `#0F7A5A`, `#9ED0BB`, `#D9ECDF` | sold, arrived, enough of it |
-| `warning`, `warningSoft` | `#ECD0A6`, `#3B3A21` | `#764506`, `#F7E6CB` | waits for a hand, runs out, sold out, taken off a price |
-| `error`, `errorMark`, `errorSoft` | `#F4AEBB`, `#EE9AAB`, `#43262D` | `#8B2844`, `#B03F5C`, `#F5E0E4` | **only** what went back, failed or was cancelled, and what deletes |
-| `before`, `rest` | `#9A8058`, `#5F8572` | `#A28453`, `#6F8B7A` | the period before, and everything else |
-| `badge`, `onBadge` | `#DFBD8D`, `#0A2A1E` | `#87520F`, `#FFFFFF` | counts; the theme gives them to every `Badge` |
-| `heat`, `series` | six and six | six and six | hours, and several lines in one chart, always in this order |
+| Name | For |
+|---|---|
+| `background` | the ground |
+| `surface`, `surfaceAlt`, `surfaceOver` | a pane, a quieter pane, a sheet |
+| `text`, `secondText`, `mutedText` | three steps of words |
+| `border`, `strongBorder`, `fill`, `strongFill` | lines and quiet fills |
+| `accent`, `accentBright` | the light itself: chosen, now |
+| `leaf`, `leafSoft` | the living colour of the shop: the light in a niche, a figure of its own, its side of a talk; it says nothing |
+| `success`, `successMark`, `successLow`, `successSoft` | green in every shop: sold, arrived, enough of it |
+| `warning`, `warningSoft` | waits for a hand, runs out, sold out, taken off a price |
+| `error`, `errorMark`, `errorSoft` | **only** what went back, failed or was cancelled, and what deletes |
+| `before`, `rest` | the period before, and everything else |
+| `badge`, `onBadge` | counts; the theme gives them to every `Badge` |
+| `heat`, `series` | six and six: hours, and several lines in one chart, always in this order |
 
 * **Rose is not a colour for attention.** Attention is sand. A figure that fell is quiet, not rose.
 * One measure has three steps of light: chosen, the period before, the rest.
@@ -98,7 +109,7 @@ rose `#D9A3AD`. Inside a `AuraStageWidget` the same call gives the colours of th
 | `AuraType.axis` | 12, 500 | a number on the axis of a chart, the smallest there is |
 | `AuraType.figure(size)` | thin | a number that stands alone |
 
-* Arabic is written in Tajawal, English in Montserrat, figures in `AuraFigures` (Montserrat drawn between 200 and 700, all digits equally wide). Digits are 0 to 9 in both languages.
+* Arabic and English are each written in the shop's own family, figures in `AuraFigures` (its Latin letters drawn between 200 and 700, all digits equally wide). Digits are 0 to 9 in both languages.
 * Figures are thin and large, words heavy and small. Currency and fraction are set smaller by the part that writes the figure, not by the page.
 * No word below 12.5 (12 only for the numbers on the axis of a chart), none written in capitals. Facts are not joined into "A · B · C": each has its line, or room between it and the next.
 * Pages from before this look read their sizes from `Dimensions`; its two smallest are 13 and 12.5 now.
@@ -313,7 +324,6 @@ first. What cannot be taken back stands apart from the next step, in an outline 
 | `AuraSectionTitleWidget` | the name of a part of a page, with the way to all of it |
 | `AuraPageBarWidget` | the head of a page: its name, the way back and what the page offers; a name that is too long for one line stands on two. `AuraPageBarWidget.withHead(head: ...)` where a person stands in place of a name |
 | `CustomAppBarWidget` | the same head for the pages of a shop, with the market and the bill on it |
-| `AuraMonogramWidget` | the two rings as faint as a watermark, on a dark ground before the app is open |
 | `AuraFlagWidget` | a flag on a small card with an edge: `AuraFlagWidget(code: 'SA', width: 24)` |
 
 ### Names and words

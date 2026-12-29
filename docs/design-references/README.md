@@ -24,14 +24,14 @@ An idea was taken, never a file, a picture, a layout or a line of code. Everythi
 | A marker that slides to the chosen part | Motion, smooth tabs | `AuraSegmentsWidget` |
 | A row that is pushed aside to act on it | React Bits | `AuraSwipeRowWidget`; the same act always stands on the page as a button too |
 | A liquid that shows how full something is | React Bits | `AuraVesselWidget`, `AuraLevelsWidget`: the stock is the bottle itself |
-| A clear moment when something worked | LottieFiles, order success | `AuraStrip.ringsLink`: the two rings of the logo close into each other |
+| A clear moment when something worked | LottieFiles, order success | `AuraStrip.ringsLink`: two halves close into one |
 | A delivery told by a small scene | Rive, delivery options | the van, the door and the parcel of `AuraScene` and `AuraStrip` |
 
 ## What is shipped with the app and under which terms
 
 | What | Terms |
 |---|---|
-| Tajawal, Montserrat (`assets/font`) | SIL Open Font License 1.1, shipped beside the files |
+| The two families of letters (`assets/font`) | SIL Open Font License 1.1, shipped beside the files and shown among the licences of the app |
 | The line icons (`assets/font/icons`), drawn from Lucide | ISC, and MIT for those that come from Feather; the text is shipped beside the font |
 | `readmore`, `just_the_tooltip`, `dotted_border`, `flutter_slidable`, `chewie` | MIT |
 | `shimmer`, `flutter_animate`, `flutter_switch`, `flutter_map` | BSD |
