@@ -1,0 +1,130 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_tap_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/pick_aura_days.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
+
+/// A field of a form of the shell under its name.
+class PlatformTextField extends StatelessWidget {
+  const PlatformTextField({
+    super.key,
+    required this.name,
+    required this.controller,
+    this.note,
+    this.error,
+    this.isRequired = false,
+    this.lines = 1,
+    this.most,
+    this.keyboard,
+    this.formatters,
+    this.direction,
+    this.onChanged,
+    this.leading,
+    this.isEnabled = true,
+  });
+
+  final String name;
+  final TextEditingController controller;
+  final String? note;
+  final String? error;
+  final bool isRequired;
+  final int lines;
+  final int? most;
+  final TextInputType? keyboard;
+  final List<TextInputFormatter>? formatters;
+
+  /// The way the words in it are written, where that is not the way of the page.
+  final TextDirection? direction;
+  final ValueChanged<String>? onChanged;
+  final Widget? leading;
+  final bool isEnabled;
+
+  @override
+  Widget build(BuildContext context) => AuraFieldWidget(
+        name: name,
+        note: note,
+        fault: error,
+        isRequired: isRequired,
+        child: TextField(
+          controller: controller,
+          enabled: isEnabled,
+          minLines: lines,
+          maxLines: lines == 1 ? 1 : lines + 4,
+          maxLength: most,
+          keyboardType: keyboard ??
+              (lines == 1 ? TextInputType.text : TextInputType.multiline),
+          inputFormatters: formatters,
+          textDirection: direction,
+          onChanged: onChanged,
+          style: AuraType.words(
+              15, FontWeight.w600, AuraPalette.of(context).text),
+          decoration: InputDecoration(prefixIcon: leading, counterText: ''),
+        ),
+      );
+}
+
+/// A day of a form, chosen from the calendar.
+class PlatformDayField extends StatelessWidget {
+  const PlatformDayField(
+      {super.key,
+      required this.name,
+      required this.day,
+      required this.first,
+      required this.onChosen});
+
+  final String name;
+  final DateTime day;
+  final DateTime first;
+  final ValueChanged<DateTime> onChosen;
+
+  static const int _yearsAhead = 5;
+
+  Future<void> _choose(BuildContext context) async {
+    final DateTime? chosen = await pickAuraDay(
+      context,
+      title: name,
+      day: day.isBefore(first) ? first : day,
+      first: first,
+      last: DateTime(first.year + _yearsAhead),
+    );
+    if (chosen != null) onChosen(chosen);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: AuraTapFieldWidget(
+          label: name,
+          isRequired: true,
+          icon: Icons.calendar_today_outlined,
+          value: DayNames.day(context, day),
+          onTap: () => _choose(context),
+        ),
+      );
+}
+
+/// The one button at the foot of a form.
+class PlatformFormFoot extends StatelessWidget {
+  const PlatformFormFoot(
+      {super.key,
+      required this.text,
+      required this.onPressed,
+      required this.isBusy,
+      this.icon});
+
+  final String text;
+  final IconData? icon;
+  final VoidCallback? onPressed;
+  final bool isBusy;
+
+  @override
+  Widget build(BuildContext context) => AuraBottomBarWidget(
+        children: <Widget>[
+          AuraBusyButtonWidget(
+              text: text, icon: icon, isBusy: isBusy, onPressed: onPressed)
+        ],
+      );
+}
