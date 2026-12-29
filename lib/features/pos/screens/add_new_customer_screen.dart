@@ -1,18 +1,25 @@
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/ask_before_leaving_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_haptics.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_notice_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_section_widget.dart';
+import 'package:syriacosmeticsmanger/features/auth/widgets/code_picker_widget.dart';
+import 'package:syriacosmeticsmanger/features/pos/controllers/cart_controller.dart';
 import 'package:syriacosmeticsmanger/features/pos/domain/models/customer_body.dart';
+import 'package:syriacosmeticsmanger/features/pos/widgets/customer_card_widget.dart';
+import 'package:syriacosmeticsmanger/helper/country_code_helper.dart';
 import 'package:syriacosmeticsmanger/helper/email_checker.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/pos/controllers/cart_controller.dart';
-import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/custom_text_feild_widget.dart';
-import 'package:syriacosmeticsmanger/features/auth/widgets/code_picker_widget.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// Writes a new customer down at the counter. The card of the customer stands over the fields and fills while they are
+/// written.
 class AddNewCustomerScreen extends StatefulWidget {
   const AddNewCustomerScreen({super.key});
 
@@ -20,8 +27,13 @@ class AddNewCustomerScreen extends StatefulWidget {
   State<AddNewCustomerScreen> createState() => _AddNewCustomerScreenState();
 }
 
-class _AddNewCustomerScreenState extends State<AddNewCustomerScreen> {
+/// A field of the page: what is written in it, its name, and what is said when it stays empty.
+typedef _Part = ({TextEditingController text, FocusNode node, String name, String missing});
 
+class _AddNewCustomerScreenState extends State<AddNewCustomerScreen> {
+  static const EdgeInsets _headingRoom = EdgeInsets.fromLTRB(4, 26, 4, 12);
+
+  final GlobalKey<FormState> _form = GlobalKey<FormState>();
   final TextEditingController _fName = TextEditingController();
   final TextEditingController _lName = TextEditingController();
   final TextEditingController _email = TextEditingController();
@@ -31,227 +43,213 @@ class _AddNewCustomerScreenState extends State<AddNewCustomerScreen> {
   final TextEditingController _zipCode = TextEditingController();
   final TextEditingController _address = TextEditingController();
 
+  late final List<_Part> _parts = <_Part>[
+    _part(_fName, 'first_name', 'first_name_is_required'),
+    _part(_lName, 'last_name', 'last_name_is_required'),
+    _part(_email, 'email_address', 'email_is_required'),
+    _part(_phone, 'ENTER_MOBILE_NUMBER', 'phone_is_required'),
+    _part(_country, 'country', 'country_is_required'),
+    _part(_city, 'city', 'city_is_required'),
+    _part(_zipCode, 'zip_code', 'zip_is_required'),
+    _part(_address, 'address', 'address_is_required'),
+  ];
+  late final Listenable _written = Listenable.merge(<Listenable>[
+    for (final _Part part in _parts) part.text,
+  ]);
 
-  final FocusNode _fNameNode = FocusNode();
-  final FocusNode _lNameNode = FocusNode();
-  final FocusNode _emailNode = FocusNode();
-  final FocusNode _phoneNode = FocusNode();
-  final FocusNode _countryNode = FocusNode();
-  final FocusNode _cityNode = FocusNode();
-  final FocusNode _zipCodeNode = FocusNode();
-  final FocusNode _addressNode = FocusNode();
-  String? _countryDialCode = "+880";
+  late String _dialCode = CountryCodeHelper.ofTheShop(context);
+  bool _isSent = false;
+  String? _whyNot;
+
+  static _Part _part(TextEditingController text, String name, String missing) =>
+      (text: text, node: FocusNode(), name: name, missing: missing);
+
   @override
-  void initState() {
-    _countryDialCode = CountryCode.fromCountryCode(Provider.of<SplashController>(context, listen: false).configModel!.countryCode!).dialCode;
-    super.initState();
+  void dispose() {
+    for (final _Part part in _parts) {
+      part.text.dispose();
+      part.node.dispose();
+    }
+    super.dispose();
   }
+
+  String? _faultOf(_Part part, String written) {
+    if (written.trim().isEmpty) return getTranslated(part.missing, context);
+
+    return part.text == _email && EmailChecker.isNotValid(written.trim())
+        ? getTranslated('email_is_ot_valid', context)
+        : null;
+  }
+
+  Future<void> _add() async {
+    if (!_form.currentState!.validate()) {
+      AuraHaptics.warning();
+
+      return _parts
+          .firstWhere((_Part part) => _faultOf(part, part.text.text) != null)
+          .node
+          .requestFocus();
+    }
+
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isSent = true;
+      _whyNot = null;
+    });
+    final String? why = await context.read<CartController>().addNewCustomer(
+          CustomerBody(
+            fName: _fName.text.trim(),
+            lName: _lName.text.trim(),
+            email: _email.text.trim(),
+            phone: '$_dialCode${_phone.text.trim()}',
+            country: _country.text.trim(),
+            city: _city.text.trim(),
+            zipCode: _zipCode.text.trim(),
+            address: _address.text.trim(),
+          ),
+        );
+    if (!mounted) return;
+    if (why != null) {
+      AuraHaptics.error();
+
+      return setState(() {
+        _isSent = false;
+        _whyNot = why;
+      });
+    }
+    showCustomSnackBarWidget(
+        getTranslated('customer_is_written_down', context), context,
+        isError: false);
+    Navigator.pop(context);
+  }
+
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: CustomAppBarWidget(title: getTranslated('add_new_customer', context), isBackButtonExist: true),
-      body: Consumer<CartController>(
-        builder: (context,customerProvider,_) {
-          return Column(children: [
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-                    Container(
-                        margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge, right: Dimensions.paddingSizeLarge,
-                            bottom: Dimensions.paddingSizeSmall),
-                        child: CustomTextFieldWidget(
-                          border: true,
-                          hintText: getTranslated('first_name', context),
-                          focusNode: _fNameNode,
-                          nextNode: _lNameNode,
-                          textInputType: TextInputType.name,
-                          controller: _fName,
-                          textInputAction: TextInputAction.next,
-                          formProduct: true,
-                        )),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                    Container(
-                        margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge, right: Dimensions.paddingSizeLarge,
-                            bottom: Dimensions.paddingSizeSmall),
-                        child: CustomTextFieldWidget(
-                          border: true,
-                          hintText: getTranslated('last_name', context),
-                          focusNode: _lNameNode,
-                          nextNode: _emailNode,
-                          textInputType: TextInputType.name,
-                          controller: _lName,
-                          textInputAction: TextInputAction.next,
-                          formProduct: true,
-                        )),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-                    Container(
-                        margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge, right: Dimensions.paddingSizeLarge,
-                            bottom: Dimensions.paddingSizeSmall),
-                        child: CustomTextFieldWidget(
-                          border: true,
-                          hintText: getTranslated('email_address', context),
-                          focusNode: _emailNode,
-                          nextNode: _phoneNode,
-                          textInputType: TextInputType.name,
-                          controller: _email,
-                          textInputAction: TextInputAction.next,
-                          formProduct: true,
-                        )),
-
-                    Container(
-                      margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault,
-                          vertical: Dimensions.paddingSizeSmall),
-                      child: Row(children: [
-                        CodePickerWidget(
-                          onChanged: (CountryCode countryCode) {
-                            _countryDialCode = countryCode.dialCode;
-                          },
-                          initialSelection: _countryDialCode,
-                          favorite: [_countryDialCode!],
-                          showDropDownButton: true,
-                          padding: EdgeInsets.zero,
-                          showFlagMain: true,
-                          textStyle: TextStyle(color: Theme.of(context).textTheme.displayLarge!.color),
-                        ),
-
-
-                        Expanded(child: CustomTextFieldWidget(
-                          hintText: getTranslated('ENTER_MOBILE_NUMBER', context),
-                          controller: _phone,
-                          focusNode: _phoneNode,
-                          nextNode: _countryNode,
-                          isPhoneNumber: true,
-                          border: true,
-                          textInputAction: TextInputAction.next,
-                          textInputType: TextInputType.phone,
-                          formProduct: true,
-                        )),
-                      ]),
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _written,
+        builder: (BuildContext context, Widget? form) => AskBeforeLeavingWidget(
+          isChanged: !_isSent &&
+              _parts.any((_Part part) => part.text.text.trim().isNotEmpty),
+          child: Scaffold(
+            appBar: CustomAppBarWidget(
+                title: getTranslated('add_new_customer', context),
+                onBackPressed: () => Navigator.of(context).maybePop()),
+            body: form,
+          ),
+        ),
+        child: Column(children: <Widget>[
+          Expanded(
+            child: Form(
+              key: _form,
+              autovalidateMode: AutovalidateMode.onUnfocus,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                children: <Widget>[
+                  ListenableBuilder(
+                    listenable: _written,
+                    builder: (BuildContext context, _) => CustomerCardWidget(
+                      name: '${_fName.text.trim()} ${_lName.text.trim()}'.trim(),
+                      phone: _phone.text.trim().isEmpty
+                          ? ''
+                          : '$_dialCode ${_phone.text.trim()}',
+                      email: _email.text.trim(),
+                      place: <String>[
+                        _city.text.trim(),
+                        _country.text.trim(),
+                      ],
                     ),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                    Container(
-                      margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge, right: Dimensions.paddingSizeLarge,
-                          bottom: Dimensions.paddingSizeSmall),
-                      child: CustomTextFieldWidget(
-                        border: true,
-                        hintText: getTranslated('country', context),
-                        focusNode: _countryNode,
-                        nextNode: _cityNode,
-                        textInputType: TextInputType.name,
-                        controller: _country,
-                        textInputAction: TextInputAction.next,
-                        formProduct: true,
-                      )
-                    ),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                    Container(
-                        margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge, right: Dimensions.paddingSizeLarge,
-                            bottom: Dimensions.paddingSizeSmall),
-                        child: CustomTextFieldWidget(
-                          border: true,
-                          hintText: getTranslated('city', context),
-                          focusNode: _cityNode,
-                          nextNode: _zipCodeNode,
-                          textInputType: TextInputType.name,
-                          controller: _city,
-                          textInputAction: TextInputAction.next,
-                          formProduct: true,
-                        )),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                    Container(
-                        margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge, right: Dimensions.paddingSizeLarge,
-                            bottom: Dimensions.paddingSizeSmall),
-                        child: CustomTextFieldWidget(
-                          border: true,
-                          hintText: getTranslated('zip_code', context),
-                          focusNode: _zipCodeNode,
-                          nextNode: _addressNode,
-                          textInputType: TextInputType.name,
-                          controller: _zipCode,
-                          textInputAction: TextInputAction.next,
-                          formProduct: true,
-                        )),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                    Container(
-                        margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge, right: Dimensions.paddingSizeLarge,
-                            bottom: Dimensions.paddingSizeSmall),
-                        child: CustomTextFieldWidget(
-                          border: true,
-                          hintText: getTranslated('address', context),
-                          focusNode: _addressNode,
-                          textInputType: TextInputType.name,
-                          controller: _address,
-                          textInputAction: TextInputAction.done,
-                          formProduct: true,
-                        )),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-                  ],
-                ),
-              )
+                  ),
+                  ..._who(),
+                  ..._where(),
+                ],
+              ),
             ),
+          ),
+          AuraBottomBarWidget(
+            above: _whyNot == null
+                ? null
+                : AuraNoticeWidget(
+                    icon: Icons.error_outline_rounded,
+                    color: AuraPalette.of(context).error,
+                    title: getTranslated('customer_was_not_added', context),
+                    margin: EdgeInsets.zero,
+                    child: Text(_whyNot!)),
+            children: <Widget>[
+              AuraBusyButtonWidget(
+                text: getTranslated('add_the_customer', context)!,
+                isBusy: _isSent,
+                onPressed: _add,
+              ),
+            ],
+          ),
+        ]),
+      );
 
-            Padding(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-              child:customerProvider.isLoading?const CircularProgressIndicator():
-              CustomButtonWidget(btnTxt: getTranslated('add', context),
-                onTap: (){
-                String firstName = _fName.text.trim();
-                String lastName = _lName.text.trim();
-                String email = _email.text.trim();
-                String phone =  _phone.text.trim();
-                String country = _country.text.trim();
-                String city = _city.text.trim();
-                String zip = _zipCode.text.trim();
-                String address = _address.text.trim() ;
+  List<Widget> _who() => <Widget>[
+        AuraSectionTitleWidget(
+            title: getTranslated('who_it_is', context)!, padding: _headingRoom),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: <Widget>[
+          Expanded(child: _field(_fName, type: TextInputType.name, hint: AutofillHints.givenName)),
+          Expanded(child: _field(_lName, type: TextInputType.name, hint: AutofillHints.familyName)),
+        ]),
+        _field(_phone,
+            type: TextInputType.phone,
+            hint: AutofillHints.telephoneNumberNational,
+            before: CodePickerWidget(
+              onChanged: (CountryCode country) =>
+                  setState(() => _dialCode = country.dialCode ?? _dialCode),
+              initialSelection: _dialCode,
+              favorite: <String>[CountryCodeHelper.ofTheShop(context)],
+              showDropDownButton: true,
+              padding: EdgeInsets.zero,
+              showFlagMain: true,
+              textStyle: AuraType.label
+                  .copyWith(color: AuraPalette.of(context).text),
+            )),
+        _field(_email, type: TextInputType.emailAddress, hint: AutofillHints.email),
+      ];
 
-                if(firstName.isEmpty){
-                  showCustomSnackBarWidget(getTranslated('first_name_is_required', context), context,  sanckBarType: SnackBarType.warning);
-                }else if(lastName.isEmpty){
-                  showCustomSnackBarWidget(getTranslated('last_name_is_required', context), context, sanckBarType: SnackBarType.warning);
-                }else if(email.isEmpty){
-                  showCustomSnackBarWidget(getTranslated('email_is_required', context), context, sanckBarType: SnackBarType.warning);
-                }else if(email.isEmpty){
-                  showCustomSnackBarWidget(getTranslated('email_name_is_required', context), context, sanckBarType: SnackBarType.warning);
-                }else if (EmailChecker.isNotValid(email)) {
-                  showCustomSnackBarWidget(getTranslated('email_is_ot_valid', context), context, sanckBarType: SnackBarType.warning);
-                }else if(phone.isEmpty){
-                  showCustomSnackBarWidget(getTranslated('phone_is_required', context), context, sanckBarType: SnackBarType.warning );
-                }else if(country.isEmpty){
-                  showCustomSnackBarWidget(getTranslated('country_is_required', context), context, sanckBarType: SnackBarType.warning);
-                }else if(city.isEmpty){
-                  showCustomSnackBarWidget(getTranslated('city_is_required', context), context, sanckBarType: SnackBarType.warning);
-                }else if(zip.isEmpty){
-                  showCustomSnackBarWidget(getTranslated('zip_is_required', context), context, sanckBarType: SnackBarType.warning);
-                }else if(address.isEmpty){
-                  showCustomSnackBarWidget(getTranslated('address_is_required', context), context, sanckBarType: SnackBarType.warning);
-                }else{
-                  phone = _countryDialCode! + phone;
-                  CustomerBody customerBody = CustomerBody(
-                    fName :  firstName,
-                    lName: lastName,
-                    email: email,
-                    phone: phone,
-                    country: country,
-                    city: city,
-                    zipCode: zip,
-                    address: address
+  List<Widget> _where() => <Widget>[
+        AuraSectionTitleWidget(
+            title: getTranslated('where_they_live', context)!,
+            padding: _headingRoom),
+        _field(_country, type: TextInputType.text, hint: AutofillHints.countryName),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: <Widget>[
+          Expanded(flex: 3, child: _field(_city, type: TextInputType.streetAddress, hint: AutofillHints.addressCity)),
+          Expanded(flex: 2, child: _field(_zipCode, type: TextInputType.text, hint: AutofillHints.postalCode)),
+        ]),
+        _field(_address, type: TextInputType.streetAddress, hint: AutofillHints.fullStreetAddress),
+      ];
 
-                  );
-                  customerProvider.addNewCustomer(context, customerBody);
-                }},),
-            )
-          ]);
-        }
-      ),
+  Widget _field(TextEditingController text,
+      {required TextInputType type, required String hint, Widget? before}) {
+    final _Part part = _parts.firstWhere((_Part part) => part.text == text);
+    final bool isLatin = text == _phone || text == _email || text == _zipCode;
+    final Widget field = TextFormField(
+      controller: text,
+      focusNode: part.node,
+      keyboardType: type,
+      autofillHints: <String>[hint],
+      textDirection: isLatin ? TextDirection.ltr : null,
+      textAlign: isLatin && Directionality.of(context) == TextDirection.rtl
+          ? TextAlign.right
+          : TextAlign.start,
+      textCapitalization: type == TextInputType.name
+          ? TextCapitalization.words
+          : TextCapitalization.none,
+      textInputAction: part == _parts.last
+          ? TextInputAction.done
+          : TextInputAction.next,
+      validator: (String? written) => _faultOf(part, written ?? ''),
+    );
+
+    return AuraFieldWidget(
+      name: getTranslated(part.name, context)!,
+      isRequired: true,
+      child: before == null
+          ? field
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[before, Expanded(child: field)]),
     );
   }
 }

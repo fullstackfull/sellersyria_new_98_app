@@ -1,34 +1,59 @@
-import 'package:flutter/material.dart';
-import 'package:syriacosmeticsmanger/features/product/domain/models/product_model.dart';
-import 'package:syriacosmeticsmanger/features/product/controllers/product_controller.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/paginated_list_view_widget.dart';
-import 'package:syriacosmeticsmanger/features/pos/widgets/pos_product_card_widget.dart';
+import 'dart:math' as math;
 
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/lazy_paginated_list_view.dart';
+import 'package:syriacosmeticsmanger/features/pos/widgets/pos_product_card_widget.dart';
+import 'package:syriacosmeticsmanger/features/product/controllers/product_controller.dart';
+import 'package:syriacosmeticsmanger/features/product/domain/models/product_model.dart';
+import 'package:syriacosmeticsmanger/helper/number_of.dart';
+
+/// The goods of the counter, as many side by side as there is room for.
 class PosProductListWidget extends StatelessWidget {
-  final List<Product>? productList;
-  final ScrollController? scrollController;
-  final ProductController? productProvider;
-  const PosProductListWidget({super.key, this.productList, this.scrollController, this.productProvider});
+  const PosProductListWidget({super.key, required this.goods, this.padding});
+
+  final ProductModel goods;
+  final EdgeInsetsGeometry? padding;
+
+  static const double _gap = 12;
+  static const double _widest = 200;
 
   @override
   Widget build(BuildContext context) {
-    return PaginatedListViewWidget(
-        reverse: true,
-        scrollController: scrollController,
-        totalSize: productProvider!.posProductModel?.totalSize,
-        offset: productProvider!.posProductModel != null ? int.parse(productProvider!.posProductModel!.offset.toString()) : null,
-        onPaginate: (int? offset) async {
-          await productProvider!.getPosProductList(offset!, context, productProvider!.posSelectedCategoryIds, reload: false);
+    final List<Product> products = goods.products ?? const <Product>[];
+
+    return LayoutBuilder(builder: (BuildContext context, BoxConstraints room) {
+      final int abreast = math.max(2, (room.maxWidth / _widest).ceil());
+
+      return LazyPaginatedListView(
+        padding: padding,
+        totalSize: goods.totalSize,
+        offset: intOf(goods.offset),
+        onPaginate: (int page) {
+          final ProductController controller =
+              Provider.of<ProductController>(context, listen: false);
+          return controller.getPosProductList(
+              page, context, controller.posSelectedCategoryIds,
+              reload: false);
         },
-        itemView: ListView.builder(
-          itemCount: productList!.length,
-          padding: const EdgeInsets.all(0),
-          physics: const NeverScrollableScrollPhysics(),
-          shrinkWrap: true,
-          itemBuilder: (BuildContext context, int index) {
-            return POSProductWidget(productModel: productList![index], index: index,);
-          },
+        itemCount: (products.length / abreast).ceil(),
+        itemBuilder: (BuildContext context, int row) => Padding(
+          padding: const EdgeInsets.only(bottom: 22),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: _gap,
+            children: <Widget>[
+              for (int place = 0; place < abreast; place++)
+                Expanded(
+                  child: row * abreast + place < products.length
+                      ? POSProductWidget(
+                          productModel: products[row * abreast + place])
+                      : const SizedBox.shrink(),
+                ),
+            ],
+          ),
         ),
       );
+    });
   }
 }
