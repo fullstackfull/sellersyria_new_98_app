@@ -1,0 +1,30 @@
+{
+  "data": {
+    "scope": "restricted",
+    "generated_at": "2026-11-17T06:00:00Z",
+    "markets": [
+      {
+        "code": "AE",
+        "path": "ae",
+        "currency": "AED",
+        "active": true,
+        "storefront_enabled": true,
+        "legal_ready": true,
+        "legal_entity": "Aura Emirates FZ-LLC",
+        "legal_entity_id": 2,
+        "legal_entity_trade_name": "Aura"
+      },
+      {
+        "code": "KW",
+        "path": "kw",
+        "currency": "KWD",
+        "active": true,
+        "storefront_enabled": true,
+        "legal_ready": false,
+        "legal_entity": "Aura Kuwait W.L.L.",
+        "legal_entity_id": 3,
+        "legal_entity_trade_name": null
+      }
+    ]
+  }
+}
