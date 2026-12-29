@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_haptics.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_toast_widget.dart';
 import 'package:syriacosmeticsmanger/core/app_context.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
 import 'package:syriacosmeticsmanger/utill/dimensions.dart';
 import 'custom_toast.dart';
 
@@ -10,18 +13,23 @@ enum SnackBarType {
   success,
 }
 
-void showCustomSnackBarWidget(String? message, BuildContext? context, {bool isError = true, bool isToaster = false, SnackBarType sanckBarType = SnackBarType.success}) {
+void showCustomSnackBarWidget(String? message, BuildContext? context, {bool isError = true, bool isToaster = false, SnackBarType? sanckBarType}) {
     final scaffold = ScaffoldMessenger.of(context ?? Get.context!);
-    scaffold.showSnackBar(
-      SnackBar(
-        elevation: 0.0,
-        backgroundColor: Colors.transparent,
-        padding: EdgeInsets.zero,
-        content: CustomToast(text: message ?? '', sanckBarType: sanckBarType),
-        duration: const Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    final SnackBarType kind = sanckBarType ?? (isError ? SnackBarType.error : SnackBarType.success);
+    switch (kind) {
+      case SnackBarType.success:
+        AuraHaptics.success();
+      case SnackBarType.warning:
+        AuraHaptics.warning();
+      case SnackBarType.error:
+        AuraHaptics.error();
+    }
+    // The last word counts: it does not wait behind one that is no longer so.
+    scaffold.removeCurrentSnackBar();
+    scaffold.clearSnackBars();
+    // A refusal comes here as the app's own key for it as often as in words.
+    final String words = getTranslated(message, scaffold.context) ?? '';
+    scaffold.showSnackBar(auraMessage(toast: CustomToast(text: words, sanckBarType: kind)));
 }
 
 
@@ -32,7 +40,7 @@ void showCustomToast({bool isSuccess = true, required String message, required B
       gravity: ToastGravity.BOTTOM,
       timeInSecForIosWeb: 1,
       backgroundColor: isSuccess ? Theme.of(context).colorScheme.onTertiaryContainer : Theme.of(context).colorScheme.error,
-      textColor: Colors.white,
+      textColor: Theme.of(context).colorScheme.onPrimary,
       fontSize: Dimensions.fontSizeDefault
   );
 }

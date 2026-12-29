@@ -1,6 +1,6 @@
 class Dimensions {
-  static const double fontSizeExtraSmall = 10.0;
-  static const double fontSizeSmall = 12.0;
+  static const double fontSizeExtraSmall = 12.5;
+  static const double fontSizeSmall = 13.0;
   static const double fontSizeDefault = 14.0;
   static const double fontSizeLarge = 16.0;
   static const double fontSizeExtraLarge = 16.0;
@@ -12,7 +12,7 @@ class Dimensions {
   static const double fontSizeHeaderLarge = 48.0;
 
 
-  static const double radiusSmall = 5.0;
+  static const double radiusSmall = 10.0;
   static const double paddingSizeVeryTiny = 2.0;
   static const double paddingSizeOrder = 4.0;
   static const double paddingSizeExtraSmall = 5.0;
@@ -59,16 +59,16 @@ class Dimensions {
   static const double deliveryManIconSize = 50.0;
   static const double barWidthFlowChart = 2.0;
   static const double topSpace = 30.0;
-  static const double radiusExtraLarge = 20.0;
-  static const double radiusDefault = 10.0;
+  static const double radiusExtraLarge = 24.0;
+  static const double radiusDefault = 16.0;
 
   static const double uploadFile = 110.0;
 
   // --- glass / elevation design system ---
-  static const double radiusTiny = 6.0;
-  static const double radiusMedium = 14.0;
-  static const double radiusLarge = 18.0;
-  static const double radiusXLarge = 26.0;
+  static const double radiusTiny = 10.0;
+  static const double radiusMedium = 16.0;
+  static const double radiusLarge = 24.0;
+  static const double radiusXLarge = 28.0;
   static const double radiusPill = 999.0;
 
   static const double blurLight = 12.0;

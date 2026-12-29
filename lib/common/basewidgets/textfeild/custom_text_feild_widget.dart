@@ -4,9 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:syriacosmeticsmanger/features/auth/widgets/code_picker_widget.dart';
 import 'package:syriacosmeticsmanger/localization/controllers/localization_controller.dart';
-import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
 extension EmailValidator on String {
   bool isValidEmail() {
@@ -39,18 +38,15 @@ class CustomTextFieldWidget extends StatefulWidget {
   final bool isPassword;
   final Function(String text)? onChanged;
   final Function(String text)? onFieldSubmit;
-  final String? prefixIconImage;
-  final String? suffixIconImage;
   final bool isPos;
   final int? maxSize;
   final bool variant;
   final bool focusBorder;
   final bool showBorder;
-  final Color borderColor;
+  final Color? borderColor;
   final bool required;
   final bool formProduct;
   final List<TextInputFormatter>? inputFormatters;
-  final double focusedBorderRadius;
   final bool readOnly;
   final bool showCodePicker;
   final bool isShowBorder;
@@ -58,6 +54,9 @@ class CustomTextFieldWidget extends StatefulWidget {
   final String? countryDialCode;
   final bool? showIconDecorationColor;
   final IconData? prefixIcon;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final bool enableIMEPersonalizedLearning;
   const CustomTextFieldWidget(
       {super.key, this.controller,
         this.hintText,
@@ -80,19 +79,16 @@ class CustomTextFieldWidget extends StatefulWidget {
         this.onChanged,
         this.onFieldSubmit,
         this.idDate = false,
-        this.prefixIconImage,
-        this.suffixIconImage,
         this.isPassword = false,
         this.isPos = false,
         this.maxSize,
         this.variant = false,
         this.focusBorder = true,
         this.showBorder = false,
-        this.borderColor = const Color(0x261455AC),
+        this.borderColor,
         this.required = false,
         this.formProduct = false,
         this.inputFormatters,
-        this.focusedBorderRadius = 8,
         this.readOnly = false,
         this.showCodePicker = false,
         this.isShowBorder = false,
@@ -100,6 +96,9 @@ class CustomTextFieldWidget extends StatefulWidget {
         this.countryDialCode,
         this.showIconDecorationColor = true,
         this.prefixIcon,
+        this.autocorrect = true,
+        this.enableSuggestions = true,
+        this.enableIMEPersonalizedLearning = true,
       });
 
   @override
@@ -115,37 +114,28 @@ class _CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
   }
   @override
   Widget build(context) {
-    return Container(
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return SizedBox(
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Theme.of(context).hintColor.withValues(alpha: .10),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: .03),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
       child: TextFormField(
         readOnly: widget.readOnly,
         controller: widget.controller,
         maxLines: widget.maxLine ?? 1,
         textCapitalization: widget.capitalization,
+        autocorrect: widget.autocorrect,
+        enableSuggestions: widget.enableSuggestions,
+        enableIMEPersonalizedLearning: widget.enableIMEPersonalizedLearning,
         maxLength: widget. maxSize ?? (widget.isPhoneNumber ? 15 : null),
         focusNode: widget.focusNode,
+        style: AuraType.words(15, FontWeight.w600, palette.text),
         initialValue: null,
         obscureText: widget.isPassword?_obscureText: false,
         onChanged: widget.onChanged,
         enabled: widget.idDate ? false : true,
         inputFormatters: widget.inputFormatters ?? ((widget.textInputType == TextInputType.phone || widget.isPhoneNumber) ? <TextInputFormatter>[FilteringTextInputFormatter.allow(RegExp('[0-9+]'))]
             : widget.isAmount ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))] : widget.isFullNumber ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9]'))]  : null),
-        keyboardType: widget.isAmount ? TextInputType.number : widget.textInputType ?? TextInputType.text,
+        keyboardType: widget.isAmount ? const TextInputType.numberWithOptions(decimal: true) : widget.textInputType ?? TextInputType.text,
         textInputAction: widget.textInputAction ?? TextInputAction.next,
         onFieldSubmitted: widget.onFieldSubmit ?? (v) {
           FocusScope.of(context).requestFocus(widget.nextNode);
@@ -179,15 +169,15 @@ class _CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor.withValues(alpha: 0.08), // لون الخلفية الخفيف تماماً كالـصورة
-                  borderRadius: BorderRadius.circular(10), // زوايا دائرية للخلفية
+                  color: palette.fill,
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: Center(
                   child: Icon(
-                  widget.prefixIcon,
-                  size: 20,
-                  color: Theme.of(context).primaryColor,
-                ),
+                    widget.prefixIcon,
+                    size: 20,
+                    color: palette.accent,
+                  ),
                 ),
               ),
             ),
@@ -198,22 +188,11 @@ class _CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
               child: Row(children: [
                 CodePickerWidget(
                   padding: const EdgeInsetsDirectional.only(start: 0),
-                  flagWidth: Dimensions.paddingSizeExtraLarge,
                   onChanged: widget.onCountryChanged,
                   initialSelection: widget.countryDialCode,
                   favorite: [widget.countryDialCode != null ? widget.countryDialCode! : 'BD'],
                   showDropDownButton: true,
-                  showCountryOnly: false,
-                  showOnlyCountryWhenClosed: false,
-                  showFlagDialog: true,
-                  hideMainText: false,
                   showFlagMain: false,
-                  dialogBackgroundColor: Theme.of(context).cardColor,
-                  barrierColor: Provider.of<ThemeController>(context).darkTheme ? Colors.black.withValues(alpha:0.4) : null,
-                  textStyle: robotoRegular.copyWith(
-                    fontSize: Dimensions.fontSizeLarge,
-                    color: Theme.of(context).textTheme.bodyLarge!.color,
-                  ),
                 ),
               ]),
             ),
@@ -222,79 +201,34 @@ class _CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
 
 
           suffixIconConstraints:  BoxConstraints(minWidth:widget.variant ? 5 : widget.isPos ? 0 : 40,
-            minHeight:widget.variant ? 5 : 20),
+              minHeight:widget.variant ? 5 : 20),
 
-          suffixIcon: widget.suffixIconImage != null ?
-          Padding(padding: EdgeInsets.fromLTRB(
-            Provider.of<LocalizationController>(context, listen: false).isLtr ? 0 : Dimensions.paddingSizeSmall, 0,
-            Provider.of<LocalizationController>(context, listen: false).isLtr ? Dimensions.paddingSizeSmall : 0, 0),
-            child: Container(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall+3),
-              child: Image.asset(widget.suffixIconImage!, width: 20, height: 20))
-          ) :
-
-          widget.isPassword? GestureDetector(onTap: _toggle,
-            child: Icon(_obscureText ? Icons.visibility_off : Icons.visibility)):const SizedBox.shrink(),
+          suffixIcon: widget.isPassword? IconButton(onPressed: _toggle,
+              tooltip: getTranslated(_obscureText ? 'show_password' : 'hide_password', context),
+              icon: Icon(_obscureText ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 21, color: palette.mutedText)):const SizedBox.shrink(),
           hintText: widget.hintText ?? '',
-          focusedBorder: widget.focusBorder ? OutlineInputBorder(
-              borderSide: BorderSide(color: widget.borderColor.withValues(alpha: 1)),
-              borderRadius: BorderRadius.circular(widget.focusedBorderRadius),
-          ) : null,
-          disabledBorder: widget.border ? OutlineInputBorder(borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide(color: widget.borderColor,
-                width: widget.showBorder ? 0 : .75,)) : null,
-
-
-
-          // OutlineInputBorder(borderRadius: BorderRadius.circular(8),
-          //   borderSide: BorderSide(color: Theme.of(context).primaryColor,//widget.borderColor,
-          //   width: widget.showBorder ? 0 : .75,)),
+          focusedBorder: AuraShape.field(widget.borderColor?.withValues(alpha: 1) ?? palette.accent, 1.6),
+          enabledBorder: AuraShape.field(widget.borderColor ?? palette.border),
+          disabledBorder: AuraShape.field(palette.border),
           filled: true,
-          fillColor: Provider.of<ThemeController>(context).darkTheme ? Theme.of(context).cardColor : Colors.white,
+          fillColor: palette.surface,
           isDense: true,
           contentPadding:  EdgeInsets.symmetric(vertical: 12.0, horizontal:widget.variant ? 0 : 10),
           alignLabelWithHint: true,
           counterText: '',
-          hintStyle: titilliumRegular.copyWith(color: widget.idDate ? Theme.of(context).textTheme.bodyLarge?.color : Theme.of(context).hintColor,),
+          hintStyle: AuraType.words(15, FontWeight.w500, widget.idDate ? palette.text : palette.mutedText),
           errorStyle: const TextStyle(height: 1.5),
-          border: widget.formProduct ? InputBorder.none : widget.border ?
-          OutlineInputBorder(
-            borderRadius: BorderRadius.circular(18),
-            borderSide: BorderSide(
-              color: widget.borderColor,
-              width: widget.showBorder ? 0 : .75,
-            ),
-          ) : InputBorder.none,
-
-
-          /*
-          enabledBorder: widget.border ? OutlineInputBorder(
-            borderRadius: BorderRadius.circular(18),
-            borderSide: BorderSide(
-              color: widget.borderColor,
-              width: widget.showBorder ? 0 : .75,
-            ),
-          ) : null,
-           */
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(5),
-            borderSide: BorderSide(
-              color: Theme.of(context).hintColor.withValues(alpha: .20),
-              width: 0.4,
-            ),
-          ),
-
-
-          labelStyle: titilliumRegular.copyWith(color: widget.idDate ? Theme.of(context).textTheme.bodyLarge?.color : Theme.of(context).hintColor),
+          labelStyle: AuraType.words(15, FontWeight.w500, widget.idDate ? palette.text : palette.mutedText),
 
 
           label: widget.formProduct ? Text.rich(
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            TextSpan(children: [
-            TextSpan(text: widget. labelText ?? widget.hintText ?? '', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)),
-            if(widget.required && widget.hintText != null)
-              TextSpan(text : ' *', style: robotoRegular.copyWith(color: Theme.of(context).colorScheme.error, fontSize: Dimensions.fontSizeDefault))
-          ])) : null,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              TextSpan(children: [
+                TextSpan(text: widget. labelText ?? widget.hintText ?? '', style: AuraType.words(15, FontWeight.w500, palette.text)),
+                if(widget.required && widget.hintText != null)
+                  TextSpan(text : ' *', style: AuraType.words(15, FontWeight.w500, palette.warning))
+              ])) : null,
 
         ),
       ),

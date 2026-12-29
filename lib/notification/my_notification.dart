@@ -13,17 +13,15 @@ import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.d
 import 'package:syriacosmeticsmanger/features/auth/screens/login_screen.dart';
 import 'package:syriacosmeticsmanger/features/dashboard/screens/dashboard_screen.dart';
 import 'package:syriacosmeticsmanger/features/maintenance/maintenance_screen.dart';
-import 'package:syriacosmeticsmanger/features/product/screens/product_list_screen.dart';
-import 'package:syriacosmeticsmanger/features/refund/domain/models/refund_model.dart';
-import 'package:syriacosmeticsmanger/features/refund/screens/refund_details_screen.dart';
+import 'package:syriacosmeticsmanger/features/platform_admin/platform_admin_push.dart';
 import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
 import 'package:syriacosmeticsmanger/features/splash/domain/models/config_model.dart';
-import 'package:syriacosmeticsmanger/features/wallet/screens/wallet_screen.dart';
 import 'package:syriacosmeticsmanger/notification/models/notification_body.dart';
+import 'package:get_it/get_it.dart';
+import 'package:syriacosmeticsmanger/features/storefront/controllers/seller_market_controller.dart';
+import 'package:syriacosmeticsmanger/notification/notification_market.dart';
+import 'package:syriacosmeticsmanger/notification/notification_screens.dart';
 import 'package:syriacosmeticsmanger/utill/app_constants.dart';
-import 'package:syriacosmeticsmanger/features/chat/screens/inbox_screen.dart';
-import 'package:syriacosmeticsmanger/features/notification/screens/notification_screen.dart';
-import 'package:syriacosmeticsmanger/features/order_details/screens/order_details_screen.dart';
 
 import '../firebase_options.dart';
 import 'package:syriacosmeticsmanger/core/app_context.dart';
@@ -37,26 +35,12 @@ class MyNotification {
     flutterLocalNotificationsPlugin.initialize(settings: initializationsSettings, onDidReceiveNotificationResponse: (NotificationResponse data) async {
 
 
-
-
-
       try{
-        NotificationBody payload;
         if(data.payload != null && data.payload!.isNotEmpty) {
-          payload = NotificationBody.fromJson(jsonDecode(data.payload!));
-          if(payload.type == 'chatting'){
-            Get.navigator!.push(MaterialPageRoute(builder: (context) => InboxScreen(fromNotification: true, initIndex: payload.messageKey ==  'message_from_delivery_man' ? 1 : 0)));
-          } else if(payload.type == 'Theme'){
-            Get.navigator!.push(MaterialPageRoute(builder: (context) => const NotificationScreen( )));
-          } else if(payload.orderId != null && payload.type != 'refund'){
-            Get.navigator!.push(MaterialPageRoute(builder: (context) => OrderDetailsScreen(orderId: payload.orderId, fromNotification: true)));
-          } else if(payload.type  == 'wallet_withdraw'){
-            Get.navigator!.push(MaterialPageRoute(builder: (context) => const WalletScreen(fromNotification: true)));
-          } else if(payload.type == 'product_request_approved_message'){
-            Get.navigator!.push(MaterialPageRoute(builder: (context) => const ProductListMenuScreen(fromNotification: true)));
-          }else if(payload.type == 'refund'){
-            Get.navigator!.push(MaterialPageRoute(builder: (context) => RefundDetailsScreen(fromNotification: true, refundModel: RefundModel(id: payload.refundId), orderDetailsId: payload.orderDetailsId)));
+          if (_openPlatformPush(PlatformAdminPush.of(jsonDecode(data.payload!)))) {
+            return;
           }
+          open(NotificationBody.fromJson(jsonDecode(data.payload!)));
         }
       } catch (e) {
         if (kDebugMode) {
@@ -156,38 +140,12 @@ class MyNotification {
 
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message)  async {
       if (kDebugMode) {
-        debugPrint("onOpenApp: ${message.notification!.title}/${message.toMap()}/${message.notification!.titleLocKey}");
+        debugPrint("onOpenApp: ${message.notification?.title}/${message.toMap()}/${message.notification?.titleLocKey}");
       }
-      NotificationBody? payload;
-      if(message.data.isNotEmpty) {
-        payload = NotificationBody.fromJson(message.data);
+      if (_openPlatformPush(PlatformAdminPush.of(message.data, sentTo: message.from))) {
+        return;
       }
-      if(message.notification!.title!.contains('chatting')) {
-        Get.navigator!.push(MaterialPageRoute(builder: (context) => InboxScreen(fromNotification: true, initIndex: payload?.messageKey ==  'message_from_delivery_man' ? 1 : 0)));
-
-      } else if(message.notification!.title!.contains('Theme')){
-        Get.navigator!.push(MaterialPageRoute(builder: (context) => const NotificationScreen( )));
-      } else if (message.notification!.title!.contains('Order') && payload != null && payload.orderId != null && payload.type != 'refund') {
-        Get.navigator!.push(
-          MaterialPageRoute(builder: (context) => OrderDetailsScreen(orderId: int.parse(payload!.orderId.toString()), fromNotification: true)));
-      } else if(payload?.type == 'wallet_withdraw'){
-        Get.navigator!.push(MaterialPageRoute(builder: (context) => const WalletScreen(fromNotification: true)));
-      } else if(payload?.type == 'product_request_approved_message'){
-        Get.navigator!.push(MaterialPageRoute(builder: (context) => const ProductListMenuScreen(fromNotification: true)));
-      }else if(payload?.type == 'refund'){
-        Get.navigator!.push(MaterialPageRoute(builder: (context) => RefundDetailsScreen(fromNotification: true, refundModel: RefundModel(id: payload?.refundId), orderDetailsId: payload?.orderDetailsId)));
-      }
-      try{
-        if(message.notification!.titleLocKey != null && message.notification!.titleLocKey!.isNotEmpty) {
-          Get.navigator!.push(
-              MaterialPageRoute(builder: (context) => OrderDetailsScreen(orderId: int.parse(message.notification!.titleLocKey!), fromNotification: true,)));
-        }
-      }catch (e) {
-        if (kDebugMode) {
-          print(e);
-        }
-      }
-
+      open(message.data.isNotEmpty ? NotificationBody.fromJson(message.data) : null, legacyOrderKey: message.notification?.titleLocKey);
 
       if(message.data['type'] == 'maintenance_mode') {
         final SplashController splashProvider = Provider.of<SplashController>(Get.context!,listen: false);
@@ -216,6 +174,96 @@ class MyNotification {
 
     });
   }
+
+  /// The push of the platform that started the app, kept until the app has a first screen to open it over.
+  static PlatformAdminPush? _platformPushThatStartedTheApp;
+
+  /// Keeps the push that started the app when it is the platform's, and answers whether it is: it is then not the shop's to open.
+  static bool keepsForThePlatform(RemoteMessage message) {
+    _platformPushThatStartedTheApp = PlatformAdminPush.of(message.data, sentTo: message.from);
+
+    return _platformPushThatStartedTheApp != null;
+  }
+
+  /// Opens the push of the platform that started the app, once. The splash calls it after it has left for the seller's own first screen,
+  /// so that the platform's screens lie over it, and never where it stopped at an update or at the maintenance screen.
+  static void openWhatThePlatformSent() {
+    final PlatformAdminPush? push = _platformPushThatStartedTheApp;
+    _platformPushThatStartedTheApp = null;
+    _openPlatformPush(push);
+  }
+
+  /// Hands a push of the platform to the platform's own opener, and answers whether it was one. It is never read as a notification of the
+  /// shop, not even where the platform's opener opens nothing: its market is the operator's to see and not the shop's (GCC-20).
+  static bool _openPlatformPush(PlatformAdminPush? push) {
+    final NavigatorState? navigator = Get.navigator;
+    if (push != null && navigator != null) {
+      push.open(navigator);
+    }
+
+    return push != null;
+  }
+
+  /// Opens the screen a notification is about (NotificationRoute): from the data it carries, in whatever language its title is written, and
+  /// in the market the notification is about rather than the one the app happens to be showing (NotificationMarket).
+  ///
+  /// Public because a `syriavendor://` link opens through this same door (K-11): a link and a push about the same thing must land on one
+  /// decision and one opener, or a screen added to one path quietly stays missing from the other.
+  static Future<void> open(NotificationBody? payload, {String? legacyOrderKey}) async {
+    final NavigatorState? navigator = Get.navigator;
+    if (navigator == null) {
+      return;
+    }
+
+    final bool signedIn = Provider.of<AuthController>(navigator.context, listen: false).isLoggedIn();
+    final Widget? screen = NotificationScreens.of(payload, signedIn: signedIn, legacyOrderKey: legacyOrderKey);
+
+    if (screen == null) {
+      return;
+    }
+
+    if (!await marketIsReady(payload)) {
+      return;
+    }
+
+    // `navigator` is a NavigatorState and not a BuildContext, but the market switch above is awaited, so the app may have been torn down
+    // while it ran.
+    if (navigator.mounted) {
+      navigator.push(MaterialPageRoute(builder: (BuildContext context) => screen));
+    }
+  }
+
+  /// Puts the app in the market the notification is about, and answers whether its screen may be opened at all.
+  ///
+  /// A notification about another market opened as-is would ask that market's order of THIS market's storefront, and the server would
+  /// answer -- correctly -- that no such order exists. So the market is changed first. A market the seller is not granted opens nothing:
+  /// switching would set a header the server refuses and not switching would ask the wrong market, and both of those end in a screen that
+  /// is wrong without saying so.
+  ///
+  /// False on a switch that did not take, because the market is the one thing the screen cannot be wrong about.
+  static Future<bool> marketIsReady(NotificationBody? payload) async {
+    if (!GetIt.instance.isRegistered<SellerMarketController>()) {
+      return true;
+    }
+
+    final SellerMarketController markets = GetIt.instance<SellerMarketController>();
+    final NotificationMarketDecision decision = NotificationMarket.decide(
+      payload,
+      current: markets.market,
+      grant: markets.grant,
+      marketNamed: markets.marketNamed,
+    );
+
+    if (!decision.mayOpen) {
+      return false;
+    }
+    if (!decision.mustSwitch) {
+      return true;
+    }
+
+    return markets.choose(decision.market!);
+  }
+
 
   static Future<void> showNotification(
       RemoteMessage message,

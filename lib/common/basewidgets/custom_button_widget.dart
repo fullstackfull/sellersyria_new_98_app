@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_busy_mark_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_haptics.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
 
 class CustomButtonWidget extends StatelessWidget {
   final Function? onTap;
@@ -10,9 +12,7 @@ class CustomButtonWidget extends StatelessWidget {
   final Color? backgroundColor;
   final Color? fontColor;
   final Color? borderColor;
-  final double? borderRadius;
   final double? buttonHeight;
-  final double? textSize;
   final bool isLoading;
   final TextStyle? textStyle;
 
@@ -22,58 +22,52 @@ class CustomButtonWidget extends StatelessWidget {
     this.backgroundColor,
     this.isColor = false,
     this.fontColor,
-    this.borderRadius,
     this.borderColor,
-    this.buttonHeight = 40,
-    this.textSize = Dimensions.fontSizeDefault,
+    this.buttonHeight = AuraShape.touch,
     this.isLoading = false, this.textStyle,
   });
 
   @override
   Widget build(BuildContext context) {
-    return isLoading ? Center(child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-       SizedBox(
-        height: 15, width: 15,
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor),
-          strokeWidth: 2,
-        ),
-      ),
-      const SizedBox(width: Dimensions.paddingSizeSmall),
+    final AuraPalette palette = AuraPalette.of(context);
+    // The quiet button of a pair, and one that cannot be pressed yet, are asked for in the colour of quiet words.
+    final bool isQuiet = backgroundColor == palette.mutedText;
+    final Color? fill = isQuiet ? palette.strongFill : backgroundColor == palette.primary ? null : backgroundColor;
+    final Color? ink = fontColor ?? (fill == null ? null : isQuiet ? palette.text : palette.wordsOn(fill));
 
-      Text(getTranslated('loading', context)!, style: robotoBold.copyWith(color: Theme.of(context).primaryColor)),
-
-    ])) : GestureDetector(
-      onTap: onTap as void Function()?,
-      child: Container(
-        width: double.infinity,
-        height: buttonHeight, alignment: Alignment.center,
-        decoration: BoxDecoration(
-            color: backgroundColor ?? Theme.of(context).primaryColor,          borderRadius: BorderRadius.circular(borderRadius != null? borderRadius! : Dimensions.radiusDefault),
-          border: Border.all(color: borderColor ?? Colors.transparent, width: borderColor != null ? 1 : 0),
-          boxShadow: [
-            if (backgroundColor == null || backgroundColor == Theme.of(context).primaryColor)
-              BoxShadow(
-                color: Theme.of(context).primaryColor.withValues(alpha: 0.25),
-                blurRadius: 15,
-                spreadRadius: 1,
-                offset: const Offset(0, 5),
-              )
-            else
-              BoxShadow(
-                color: Theme.of(context).hintColor.withValues(alpha: 0.1),
-                blurRadius: 10,
-                spreadRadius: 0,
-                offset: const Offset(0, 3),
-              ),
-          ]
+    return SizedBox(
+      width: double.infinity,
+      height: buttonHeight,
+      child: FilledButton(
+        onPressed: isLoading || onTap == null ? null : () {
+          AuraHaptics.light();
+          onTap!();
+        },
+        style: FilledButton.styleFrom(
+          minimumSize: Size.zero,
+          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+          backgroundColor: fill,
+          foregroundColor: ink,
+          side: borderColor == null ? null : BorderSide(color: borderColor!),
         ),
-        child: Text(btnTxt!,
-            style: textStyle ?? robotoBold.copyWith(
-              fontSize: textSize,
-              color: fontColor ?? Colors.white,
-            )),
+        child: isLoading ? const _Working() : Text(btnTxt!,
+          maxLines: 2,
+          textAlign: TextAlign.center,
+          overflow: TextOverflow.ellipsis,
+          style: (textStyle ?? const TextStyle()).copyWith(height: 1.15),
+        ),
       ),
     );
   }
+}
+
+class _Working extends StatelessWidget {
+  const _Working();
+
+  @override
+  Widget build(BuildContext context) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+    const AuraBusyMarkWidget(size: 16),
+    const SizedBox(width: Dimensions.paddingSizeSmall),
+    Text(getTranslated('loading', context)!),
+  ]);
 }

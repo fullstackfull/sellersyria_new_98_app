@@ -1,29 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_image_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_round_button_widget.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-
-
+/// One picture held up to the light: as large as the page allows, drawn nearer with two fingers, and put
+/// away with the button under it, where the thumb is.
 class ImageDialogWidget extends StatelessWidget {
   final String imageUrl;
   const ImageDialogWidget({super.key, required this.imageUrl});
 
   @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,surfaceTintColor: Colors.transparent,
-      child: Stack(clipBehavior: Clip.none, children: [
-          CustomImageWidget(image: imageUrl,),
-          Positioned(top: 0, right: 0,
-            child:  InkWell(onTap: ()=> Navigator.of(context).pop(),splashColor: Colors.transparent,highlightColor: Colors.transparent,
-              child: Padding(
-                padding: const EdgeInsets.all(2.0),
-                child: Container(decoration: BoxDecoration(color: Theme.of(context).hintColor,
-                    borderRadius: BorderRadius.circular(100)),
-                    child: Icon(Icons.clear, color: Theme.of(context).cardColor,size: 25,)),
-              ),
+  Widget build(BuildContext context) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        child:
+            Column(mainAxisSize: MainAxisSize.min, spacing: 18, children: <
+                Widget>[
+          Flexible(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AuraShape.card),
+              child: InteractiveViewer(
+                  maxScale: 4, child: CustomImageWidget(image: imageUrl)),
             ),
           ),
+          AuraRoundButtonWidget(
+            icon: Icons.close_rounded,
+            label: MaterialLocalizations.of(context).closeButtonTooltip,
+            look: AuraRoundLook.lamp,
+            size: 54,
+            onTap: () => Navigator.of(context).pop(),
+          ),
         ]),
-    );
-  }
+      );
 }
