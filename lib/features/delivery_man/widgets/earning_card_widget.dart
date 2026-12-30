@@ -1,97 +1,55 @@
 import 'package:flutter/material.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_fair_line_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_figure_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_pill_widget.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/delivery_man_earning_model.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
-import 'package:syriacosmeticsmanger/helper/price_converter.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/rider_money.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_divider_widget.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-
-
+/// One line of a statement of earnings: the order, its hour and what it brought him.
 class EarningCardWidget extends StatelessWidget {
+  const EarningCardWidget({super.key, required this.earning, this.isWithDay = false});
+
   final Earning earning;
-  final int? index;
-  const EarningCardWidget({super.key, required this.earning, this.index});
+
+  /// Whether the line says its day too, where no heading above it does.
+  final bool isWithDay;
 
   @override
   Widget build(BuildContext context) {
-    return Column( crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              boxShadow: [BoxShadow(color: Theme.of(context).primaryColor.withValues(alpha:.09),blurRadius: 5, spreadRadius: 1, offset: const Offset(1,2))]
-          ),
-          child: Column( crossAxisAlignment: CrossAxisAlignment.start,children: [
+    final AuraPalette palette = AuraPalette.of(context);
 
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical : Dimensions.paddingSizeMedium, horizontal: Dimensions.paddingSizeMedium),
-              child: Row(mainAxisAlignment : MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Text('${getTranslated('order_no', context)}# ',
-                        style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),),
-                      Text('${earning.id}',
-                        style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),),
-                    ],
-                  ),
-
-                  Container(
-                    decoration: BoxDecoration(
-                        color: Colors.green.withValues(alpha:.125),
-                        borderRadius: BorderRadius.circular(100)
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal : Dimensions.paddingSizeSmall, vertical: Dimensions.paddingEye),
-                      child: Text(PriceConverter.convertPrice(context, earning.deliverymanCharge),
-                        style: robotoMedium.copyWith(color: Colors.green),),
-                    ),),
-                ],
-              ),
-            ),
-
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeMedium),
-              child: Text(DateConverter.localDateToIsoStringAMPM(DateTime.parse(earning.updatedAt!)),
-                  style: titilliumRegular.copyWith(color: Theme.of(context).hintColor)),
-            ),
-
-
-            Container(decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(Dimensions.paddingSizeSmall),
-                    bottomRight: Radius.circular(Dimensions.paddingSizeSmall))
-            ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical : Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeMedium),
-                child: Column(children: [
-
-                  Row( mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      SizedBox(height: Dimensions.iconSizeSmall, width: Dimensions.iconSizeSmall,
-
-                        child: Image.asset(Images.orderPendingIcon),),
-                      Padding(padding: const EdgeInsets.all(8.0),
-                        child: Text(getTranslated(earning.orderStatus, context)!,
-                            style: robotoRegular.copyWith(color: Theme.of(context).primaryColor)),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                ],),
-              ),)
-          ],),),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeMedium),
-          child: CustomDividerWidget(height: .5,),
-        )
-
-      ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: AuraFairLineWidget(
+        words: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 3,
+          children: <Widget>[
+            Text('${getTranslated('order_no', context)} \u2066#${earning.id}\u2069',
+                style: AuraType.label.copyWith(color: palette.text)),
+            Text(
+                isWithDay
+                    ? DayNames.dayAndHour(context, earning.updatedAt)
+                    : DayNames.hour(context, earning.updatedAt),
+                style: AuraType.note
+                    .copyWith(fontSize: 13, color: palette.mutedText)),
+            // What is not delivered yet has not earned him anything for certain.
+            if (earning.orderStatus != 'delivered')
+              AuraPillWidget.ofOrder(context,
+                  status: earning.orderStatus,
+                  text: getTranslated(earning.orderStatus, context) ??
+                      earning.orderStatus ??
+                      ''),
+          ],
+        ),
+        figure: AuraFigureText(
+            RiderMoney.ofRow(
+                context, earning.deliverymanCharge, earning.currencyCode),
+            size: 18),
+      ),
     );
   }
 }
-

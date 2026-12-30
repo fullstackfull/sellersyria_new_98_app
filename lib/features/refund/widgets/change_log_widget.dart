@@ -1,128 +1,98 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/refund/controllers/refund_controller.dart';
-import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/no_data_screen.dart';
-import 'package:syriacosmeticsmanger/features/addProduct/screens/add_product_screen.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_empty_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_history_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/features/refund/controllers/refund_controller.dart';
+import 'package:syriacosmeticsmanger/features/refund/domain/models/refund_details_model.dart';
+import 'package:syriacosmeticsmanger/features/refund/enums/refund_stand_enum.dart';
+import 'package:syriacosmeticsmanger/features/refund/widgets/refund_pricing_widget.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
 
-
+/// Every step a request has taken, who took it and what they wrote, down to where it stands now.
 class ChangeLogWidget extends StatelessWidget {
-  final String paidBy;
   const ChangeLogWidget({super.key, required this.paidBy});
 
+  final String paidBy;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Scaffold(
+        appBar: CustomAppBarWidget(title: getTranslated('change_log', context)),
+        body: Consumer<RefundController>(
+          builder: (BuildContext context, RefundController refunds, _) {
+            final RefundDetailsModel? details = refunds.refundDetailsModel;
+            if (details == null) {
+              return const AuraBonesWidget(
+                  of: AuraBones.row,
+                  count: 5,
+                  padding: EdgeInsets.fromLTRB(16, 12, 16, 0));
+            }
+            final RefundRequest? request = details.refundRequest?.firstOrNull;
+            final List<RefundStatus> steps =
+                request?.refundStatus ?? const <RefundStatus>[];
 
-    return Scaffold(
-      appBar: CustomAppBarWidget(title: getTranslated('change_log', context),),
-      body: Consumer<RefundController>(
-        builder: (context, refundReq, _) {
-          String payment = paidBy.replaceAll('_', ' ');
-
-          return Container(
-            padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              boxShadow: [BoxShadow(
-                color: Colors.grey[Provider.of<ThemeController>(context).darkTheme ? 800 : 200]!,
-                spreadRadius: 0.5,
-                blurRadius: 0.3,
-              )],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
-              child: Column( children: [
-                if(refundReq.refundDetailsModel != null && refundReq.refundDetailsModel!.refundRequest != null && refundReq.refundDetailsModel!.refundRequest!.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                    child: ItemWidget(
-                      lestValue: 'refund_request',
-                      rightValue: DateConverter.localDateToIsoStringDate(DateTime.parse(refundReq.refundDetailsModel!.refundRequest![0].createdAt!)),
-                    ),
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+              children: <Widget>[
+                AuraHistoryWidget(happenings: <AuraHappening>[
+                  if (request != null) _asked(context, request, steps.isEmpty),
+                  for (final RefundStatus step in steps)
+                    _step(context, step, isLast: step == steps.last),
+                ]),
+                if (steps.isEmpty)
+                  AuraEmptyWidget(
+                    scene: AuraScene.hourglass,
+                    title: getTranslated('refund_no_change_yet', context)!,
                   ),
-                ItemWidget(lestValue: 'paid_by', rightValue: payment.capitalize(), isPayment: true,),
-                const SizedBox(height: Dimensions.paddingSizeButton),
-
-                refundReq.refundDetailsModel != null? (refundReq.refundDetailsModel!.refundRequest != null && refundReq.refundDetailsModel!.refundRequest!.isNotEmpty) ?
-                Expanded(
-                  child: ListView.builder(
-                      shrinkWrap: true,
-                      physics: const BouncingScrollPhysics(),
-                      itemCount: refundReq.refundDetailsModel!.refundRequest![0].refundStatus!.length,
-                      itemBuilder: (context,index) {
-                        return IntrinsicHeight(
-                          child: Row(mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Expanded(flex: 1, child:Column(crossAxisAlignment: CrossAxisAlignment.center, mainAxisAlignment: MainAxisAlignment.start, children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeLarge),
-                                  color: Theme.of(context).primaryColor,),
-                                child: Icon(Icons.info_outline,color: Theme.of(context).cardColor),
-                              ),
-                          
-                              index == refundReq.refundDetailsModel!.refundRequest![0].refundStatus!.length - 1 ?
-                              const SizedBox() : Expanded(child: Container(width: 2, color: Theme.of(context).primaryColor)),
-                          
-                            ])),
-                          
-                          
-                            Expanded(flex:6,
-                              child: Container(
-                                margin: const EdgeInsetsDirectional.only(start: Dimensions.paddingSizeExtraSmall, end: Dimensions.paddingSizeExtraSmall),
-                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          
-                                  ItemWidget(lestValue: 'status',rightValue: refundReq.refundDetailsModel!.refundRequest![0].refundStatus![index].status!.capitalize()),
-                          
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                                    child: ItemWidget(lestValue: 'updated_by',rightValue: refundReq.refundDetailsModel!.refundRequest![0].refundStatus![index].changeBy ?? ''),
-                                  ),
-                          
-                                  ItemWidget(lestValue: 'reason', rightValue: refundReq.refundDetailsModel!.refundRequest![0].refundStatus![index].message ?? ''),
-
-                                  const SizedBox(height: Dimensions.paddingSizeSmall)
-                          
-                                ]),
-                              ),
-                            ),
-
-                          ],
-                          ),
-                        );
-                      }
-                  ),
-                ) : const NoDataScreen(): const Expanded(child: Center(child: CircularProgressIndicator())),
               ],
-              ),
-            ),
-          );
-        }
-      ),
+            );
+          },
+        ),
+      );
+
+  AuraHappening _asked(
+          BuildContext context, RefundRequest request, bool isLast) =>
+      AuraHappening(
+        name: getTranslated('refund_is_asked', context)!,
+        when: DayNames.dayAndHour(context, request.createdAt),
+        note: <String>[
+          if (paidBy.isNotEmpty)
+            '${getTranslated('paid_by', context)}: ${paymentMethodName(context, paidBy)}',
+          if (request.refundReason?.trim().isNotEmpty ?? false)
+            '${getTranslated('reason', context)}: ${request.refundReason!.trim()}',
+        ].join('\n'),
+        icon: Icons.mail_outline_rounded,
+        happened: isLast ? AuraHappened.last : AuraHappened.once,
+      );
+
+  AuraHappening _step(BuildContext context, RefundStatus step,
+      {required bool isLast}) {
+    final RefundStand stand = RefundStand.of(step.status);
+    final String by = step.changeBy ?? '';
+    final String words = step.message?.trim() ?? '';
+
+    return AuraHappening(
+      name: getTranslated(stand.word, context)!,
+      when: DayNames.dayAndHour(context, step.createdAt),
+      note: <String>[
+        if (by.isNotEmpty)
+          '${getTranslated('updated_by', context)}: ${getTranslated(by, context) ?? by}',
+        if (words.isNotEmpty) words,
+      ].join('\n'),
+      icon: switch (stand) {
+        RefundStand.rejected => Icons.close_rounded,
+        RefundStand.refunded => Icons.payments_outlined,
+        RefundStand.waiting => Icons.hourglass_empty_rounded,
+        RefundStand.approved => Icons.check_rounded,
+      },
+      happened: stand == RefundStand.rejected
+          ? AuraHappened.wrong
+          : isLast
+              ? AuraHappened.last
+              : AuraHappened.once,
     );
-  }
-}
-
-class ItemWidget extends StatelessWidget {
-  final String? lestValue;
-  final String? rightValue;
-  final bool isPayment;
-  const ItemWidget({super.key, required this.lestValue, required this.rightValue,  this.isPayment = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('${getTranslated(lestValue, context)} : ',
-          style: titilliumRegular.copyWith(color: Theme.of(context).hintColor,
-              fontSize: Dimensions.fontSizeDefault)),
-      Expanded(
-        child: Text(rightValue ?? '', style: robotoBold.copyWith(color: rightValue! == 'Pending'? Theme.of(context).primaryColor : rightValue! == 'Refunded'? Theme.of(context).colorScheme.onTertiaryContainer : rightValue! == 'Rejected'? Theme.of(context).colorScheme.error : rightValue! == 'Approved'? Theme.of(context).colorScheme.onTertiaryContainer : isPayment? Theme.of(context).colorScheme.onTertiaryContainer : Theme.of(context).textTheme.bodyLarge?.color,
-                fontSize: Dimensions.fontSizeDefault), maxLines: 30, overflow: TextOverflow.ellipsis),
-      )]);
   }
 }

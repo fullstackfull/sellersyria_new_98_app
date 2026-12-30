@@ -1,262 +1,186 @@
-
 import 'package:flutter/material.dart';
-import 'package:percent_indicator/linear_percent_indicator.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_segments_widget.dart';
+import 'package:syriacosmeticsmanger/core/app_context.dart';
+import 'package:syriacosmeticsmanger/data/model/response/response_model.dart';
 import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/delivery_man_body.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/top_delivery_man.dart';
-import 'package:syriacosmeticsmanger/helper/email_checker.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
-import 'package:syriacosmeticsmanger/core/app_context.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/helper/faults_of_a_rider.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/screens/delivery_man_setup_screen.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/widgets/delivery_man_info_widget.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_motion.dart';
 
+/// Adds a delivery man or changes one: his badge fills while two steps are written, who he is and how he
+/// signs in. What is missing is said at its field.
 class AddNewDeliveryManScreen extends StatefulWidget {
-  final DeliveryMan? deliveryMan;
   const AddNewDeliveryManScreen({super.key, this.deliveryMan});
 
+  final DeliveryMan? deliveryMan;
+
   @override
-  State<AddNewDeliveryManScreen> createState() => _AddNewDeliveryManScreenState();
+  State<AddNewDeliveryManScreen> createState() =>
+      _AddNewDeliveryManScreenState();
 }
 
-class _AddNewDeliveryManScreenState extends State<AddNewDeliveryManScreen> with TickerProviderStateMixin{
-  TabController? _tabController;
-  int selectedIndex = 0;
+class _AddNewDeliveryManScreenState extends State<AddNewDeliveryManScreen>
+    with TickerProviderStateMixin {
+  late final TabController _tabController =
+      TabController(length: 2, vsync: this);
+  late final DeliveryManController _riders =
+      context.read<DeliveryManController>();
+  late final AuthController _auth = context.read<AuthController>();
+  final Map<RiderField, GlobalKey> _places = <RiderField, GlobalKey>{
+    for (final RiderField field in RiderField.values) field: GlobalKey(),
+  };
+  Map<RiderField, String> _faults = <RiderField, String>{};
 
-  void _loadData(){
-    if(widget.deliveryMan != null){
-      Provider.of<DeliveryManController>(context, listen: false).firstNameController.text = widget.deliveryMan?.fName ?? '';
-      Provider.of<DeliveryManController>(context, listen: false).lastNameController.text = widget.deliveryMan?.lName ?? '';
-      Provider.of<DeliveryManController>(context, listen: false).emailController.text = widget.deliveryMan?.email ?? '';
-      Provider.of<DeliveryManController>(context, listen: false).phoneController.text = widget.deliveryMan?.phone ?? '';
-      Provider.of<DeliveryManController>(context, listen: false).addressController.text = widget.deliveryMan?.address ?? '';
-      Provider.of<DeliveryManController>(context, listen: false).identityNumber.text = widget.deliveryMan?.identityNumber ?? '';
-      Provider.of<DeliveryManController>(context, listen: false).passwordController.text = '';
-      Provider.of<DeliveryManController>(context, listen: false).confirmPasswordController.text = '';
-    }
-    else{
-      Provider.of<DeliveryManController>(context, listen: false).firstNameController.clear();
-      Provider.of<DeliveryManController>(context, listen: false).lastNameController.clear();
-      Provider.of<DeliveryManController>(context, listen: false).emailController.clear();
-      Provider.of<DeliveryManController>(context, listen: false).phoneController.clear();
-      Provider.of<DeliveryManController>(context, listen: false).addressController.clear();
-      Provider.of<DeliveryManController>(context, listen: false).identityNumber.clear();
-    }
-  }
-
+  bool get _isNew => widget.deliveryMan == null;
 
   @override
   void initState() {
     super.initState();
-    Provider.of<DeliveryManController>(context, listen: false).setIndexForTabBar(1, isNotify: false);
-    _tabController = TabController(length: 2, initialIndex: 0, vsync: this);
-
-    if (Provider.of<AuthController>(context, listen: false).showPassView) {
-      Provider.of<AuthController>(context, listen: false).showHidePass(isUpdate: false);
-    }
-
-
-    _tabController?.addListener((){
-      switch (_tabController!.index){
-        case 0:
-          Provider.of<DeliveryManController>(context, listen: false).setIndexForTabBar(1, isNotify: true);
-          break;
-        case 1:
-          Provider.of<DeliveryManController>(context, listen: false).setIndexForTabBar(0, isNotify: true);
-          break;
-      }
-    });
-
-
+    _riders.setIndexForTabBar(1, isNotify: false);
+    if (_auth.showPassView) _auth.showHidePass(isUpdate: false);
+    _tabController.addListener(
+        () => _riders.setIndexForTabBar(_tabController.index == 0 ? 1 : 0));
     _loadData();
-
   }
 
+  /// What was typed for somebody else is not his.
+  void _loadData() {
+    final DeliveryMan? rider = widget.deliveryMan;
+    _riders.firstNameController.text = rider?.fName ?? '';
+    _riders.lastNameController.text = rider?.lName ?? '';
+    _riders.emailController.text = rider?.email ?? '';
+    _riders.phoneController.text = rider?.phone ?? '';
+    _riders.addressController.text = rider?.address ?? '';
+    _riders.identityNumber.text = rider?.identityNumber ?? '';
+    _riders.passwordController.clear();
+    _riders.confirmPasswordController.clear();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  void _next() {
+    if (!_isRight(faultsOfThePerson(_riders, isNew: _isNew))) return;
+    _tabController.animateTo(1);
+  }
+
+  /// Shows [faults] at their fields, and leads to the first of them.
+  bool _isRight(Map<RiderField, String> faults) {
+    setState(() => _faults = faults);
+    if (faults.isEmpty) return true;
+
+    final RiderField first = RiderField.values.firstWhere(faults.containsKey);
+    final int step = first.index < RiderField.password.index ? 0 : 1;
+    if (_tabController.index != step) _tabController.animateTo(step);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final BuildContext? place = _places[first]!.currentContext;
+      if (place == null) return;
+      Scrollable.ensureVisible(place,
+          alignment: .2, duration: AuraMotion.of(context).duration);
+    });
+
+    return false;
+  }
+
+  /// A field that is being put right says nothing more until it is looked at again.
+  void _typed(RiderField field) {
+    if (_faults.containsKey(field)) {
+      setState(() => _faults = Map<RiderField, String>.of(_faults)..remove(field));
+    }
+  }
+
+  Future<void> _submit() async {
+    if (!_isRight(<RiderField, String>{
+      ...faultsOfThePerson(_riders, isNew: _isNew),
+      ...faultsOfTheSignIn(_riders,
+          isNew: _isNew, isStrong: _auth.isPasswordValid()),
+    })) {
+      return;
+    }
+
+    final DeliveryManBody body = DeliveryManBody(
+        id: widget.deliveryMan?.id ?? 0,
+        fName: _riders.firstNameController.text.trim(),
+        lName: _riders.lastNameController.text.trim(),
+        address: _riders.addressController.text.trim(),
+        phone: _riders.phoneController.text.trim(),
+        email: _riders.emailController.text.trim(),
+        countryCode: _riders.countryDialCode,
+        identityNumber: _riders.identityNumber.text.trim(),
+        identityType: _riders.identityType,
+        password: _riders.passwordController.text.trim(),
+        confirmPassword: _riders.confirmPasswordController.text.trim());
+    final ResponseModel answer =
+        await _riders.addNewDeliveryMan(context, body, isUpdate: !_isNew);
+    if (!answer.isSuccess) return;
+
+    await Navigator.of(Get.context!).pushReplacement(MaterialPageRoute<void>(
+        builder: (_) => const DeliveryManSetupScreen()));
+  }
 
   @override
   Widget build(BuildContext context) {
+    final DeliveryManController riders = context.watch<DeliveryManController>();
+    final bool isFirstStep = riders.selectionTabIndex == 1;
+
     return Scaffold(
-
-      appBar: CustomAppBarWidget(title:  getTranslated(widget.deliveryMan != null ? 'edit_profile' : 'add_delivery_man', context), isBackButtonExist: true),
-
-      body: Consumer<DeliveryManController>(
-          builder: (authContext,deliveryManProvider, _) {
-            return Column( children: [
-              Center(
-                child: Container(
-                  width: MediaQuery.of(context).size.width,
-                  color: Theme.of(context).cardColor,
-                  child: TabBar(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraLarge),
-                    controller: _tabController,
-                    labelColor: Theme.of(context).primaryColor,
-                    unselectedLabelColor: Theme.of(context).hintColor,
-                    indicatorColor: Theme.of(context).primaryColor,
-                    indicatorWeight: 1,
-                    dividerColor: Colors.transparent,
-                    unselectedLabelStyle: robotoRegular.copyWith(
-                      fontSize: Dimensions.fontSizeDefault,
-                      fontWeight: FontWeight.w400,
-                    ),
-                    labelStyle: robotoRegular.copyWith(
-                      fontSize: Dimensions.fontSizeDefault,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    tabs: [
-                      Tab(text: getTranslated("delivery_man_info", context)),
-                      Tab(text: getTranslated("account_info", context)),
-                    ],
-                  ),
-                ),
+      appBar: CustomAppBarWidget(
+          title: getTranslated(
+              _isNew ? 'add_delivery_man' : 'edit_profile', context)),
+      body: Column(children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+          child: AuraSegmentsWidget<int>(
+            isWide: true,
+            segments: <int, String>{
+              0: '1. ${getTranslated('delivery_man_info', context)}',
+              1: '2. ${getTranslated('account_info', context)}',
+            },
+            chosen: isFirstStep ? 0 : 1,
+            onChosen: _tabController.animateTo,
+          ),
+        ),
+        Expanded(
+          child: TabBarView(controller: _tabController, children: <Widget>[
+            for (final bool isPassword in const <bool>[false, true])
+              DeliveryManInfoWidget(
+                isPassword: isPassword,
+                deliveryMan: widget.deliveryMan,
+                faults: _faults,
+                places: _places,
+                onTyped: _typed,
               ),
-
-              const SizedBox(height: Dimensions.paddingSizeSmall,),
-              Expanded(child: TabBarView(
-                controller: _tabController,
-                children: [
-                  DeliveryManInfoWidget(deliveryMan: widget.deliveryMan),
-                  DeliveryManInfoWidget(isPassword : true, deliveryMan: widget.deliveryMan),
-                ],
-              )),
-            ]);
-          }
-      ),
-
-      bottomNavigationBar: Consumer<DeliveryManController>(
-          builder: (context, deliveryManProvider, _) {
-            return Consumer<AuthController>(
-              builder: (context, authController, _) {
-                return Column(mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeDefault),
-                        child: LinearPercentIndicator(
-                            width: MediaQuery.of(context).size.width,
-                            lineHeight: 4.0,
-                            percent: deliveryManProvider.selectionTabIndex ==1?0.5:0.9,
-                            backgroundColor: Theme.of(context).hintColor,
-                            progressColor: Theme.of(context).primaryColor)),
-                    Container(height: 70,
-                      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                      decoration: BoxDecoration(
-                          color: Theme.of(context).cardColor
-                      ),
-                      child:(deliveryManProvider.selectionTabIndex ==1)?
-
-                      CustomButtonWidget(btnTxt: getTranslated('next', context), onTap: (){
-                        if(deliveryManProvider.firstNameController.text.trim().isEmpty){
-                          showCustomSnackBarWidget(getTranslated('first_name_is_required', context), context);
-                        }else if(deliveryManProvider.lastNameController.text.trim().isEmpty){
-                          showCustomSnackBarWidget(getTranslated('last_name_is_required', context), context);
-                        }else if(deliveryManProvider.emailController.text.trim().isEmpty){
-                          showCustomSnackBarWidget(getTranslated('email_is_required', context), context);
-                        }
-                        else if (EmailChecker.isNotValid(deliveryManProvider.emailController.text.trim())) {
-                          showCustomSnackBarWidget(getTranslated('email_is_ot_valid', context), context);
-                        }else if(deliveryManProvider.phoneController.text.trim().isEmpty){
-                          showCustomSnackBarWidget(getTranslated('phone_is_required', context), context);
-                        }
-                        else if(deliveryManProvider.phoneController.text.trim().length < 8){
-                          showCustomSnackBarWidget(getTranslated('phone_number_is_not_valid', context), context);
-                        }
-                        else if(deliveryManProvider.profileImage == null && widget.deliveryMan == null){
-                          showCustomSnackBarWidget(getTranslated('profile_image_is_required', context), context);
-                        }
-                        else if(deliveryManProvider.identityNumber.text.trim().isEmpty){
-                          showCustomSnackBarWidget(getTranslated('identity_number_is_required', context), context);
-                        }else if(deliveryManProvider.identityImages.isEmpty && widget.deliveryMan == null){
-                          showCustomSnackBarWidget(getTranslated('identity_image_is_required', context), context);
-                        }
-                        else{
-                          _tabController!.animateTo((_tabController!.index + 1) % 2);
-                          selectedIndex = _tabController!.index + 1;
-                          deliveryManProvider.setIndexForTabBar(selectedIndex);
-                        }
-                      }) :
-
-                      Row(children: [
-                          SizedBox(width: 120,
-                            child: CustomButtonWidget(btnTxt: getTranslated('back', context),
-                              backgroundColor: Theme.of(context).hintColor,
-                              isColor: true,
-                              onTap: (){
-                                _tabController!.animateTo((_tabController!.index + 1) % 2);
-                                selectedIndex = _tabController!.index + 1;
-                                deliveryManProvider.setIndexForTabBar(selectedIndex);
-                              },),
-                          ),
-                          const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                          Expanded(child: deliveryManProvider.isLoading? const Center(child: CircularProgressIndicator()):
-                            CustomButtonWidget(btnTxt: getTranslated('submit', context), onTap:(){
-                              if(deliveryManProvider.firstNameController.text.trim().isEmpty && widget.deliveryMan == null){
-                                showCustomSnackBarWidget(getTranslated('first_name_is_required', context), context, sanckBarType: SnackBarType.warning);
-                              }else if(deliveryManProvider.lastNameController.text.trim().isEmpty && widget.deliveryMan == null){
-                                showCustomSnackBarWidget(getTranslated('last_name_is_required', context), context,sanckBarType: SnackBarType.warning);
-                              }else if(deliveryManProvider.emailController.text.trim().isEmpty && widget.deliveryMan == null){
-                                showCustomSnackBarWidget(getTranslated('email_is_required', context), context, sanckBarType: SnackBarType.warning);
-                              }
-                              else if (EmailChecker.isNotValid(deliveryManProvider.emailController.text.trim()) && widget.deliveryMan == null) {
-                                showCustomSnackBarWidget(getTranslated('email_is_ot_valid', context), context, sanckBarType: SnackBarType.warning);
-                              }else if(deliveryManProvider.phoneController.text.trim().isEmpty && widget.deliveryMan == null){
-                                showCustomSnackBarWidget(getTranslated('phone_is_required', context), context, sanckBarType: SnackBarType.warning);
-                              }
-                              else if(deliveryManProvider.phoneController.text.trim().length<8){
-                                showCustomSnackBarWidget(getTranslated('phone_number_is_not_valid', context), context, sanckBarType: SnackBarType.warning);
-                              }else if(deliveryManProvider.passwordController.text.trim().isEmpty && widget.deliveryMan == null){
-                                showCustomSnackBarWidget(getTranslated('password_is_required', context), context, sanckBarType: SnackBarType.warning);
-                              }
-                              else if(deliveryManProvider.passwordController.text.trim().length<8 && widget.deliveryMan == null){
-                                showCustomSnackBarWidget(getTranslated('password_minimum_length_is_6', context), context, sanckBarType: SnackBarType.warning);
-                              }
-                              else if(deliveryManProvider.confirmPasswordController.text.trim().isEmpty && widget.deliveryMan == null){
-                                showCustomSnackBarWidget(getTranslated('confirm_password_is_required', context), context, sanckBarType: SnackBarType.warning);
-                              }else if(deliveryManProvider.passwordController.text.trim() != deliveryManProvider.confirmPasswordController.text.trim()){
-                                showCustomSnackBarWidget(getTranslated('password_is_mismatch', context), context , sanckBarType: SnackBarType.warning);
-                              } else if (deliveryManProvider.passwordController.text.trim().isNotEmpty && !authController.isPasswordValid()) {
-                                showCustomSnackBarWidget(getTranslated('enter_valid_password', context), context, sanckBarType: SnackBarType.warning);
-                              } else if(deliveryManProvider.identityNumber.text.trim().isEmpty){
-                                showCustomSnackBarWidget(getTranslated('identity_number_is_required', context), context, sanckBarType: SnackBarType.warning);
-                              }else if(deliveryManProvider.identityImages.isEmpty && widget.deliveryMan == null){
-                                showCustomSnackBarWidget(getTranslated('identity_image_is_required', context), context, sanckBarType: SnackBarType.warning);
-                              }else{
-                                DeliveryManBody deliveryManBody =  DeliveryManBody(
-                                  id: widget.deliveryMan != null ?widget.deliveryMan!.id : 0,
-                                    fName: deliveryManProvider.firstNameController.text.trim(),
-                                    lName: deliveryManProvider.lastNameController.text.trim(),
-                                    address: deliveryManProvider.addressController.text.trim(),
-                                    phone: deliveryManProvider.phoneController.text.trim(),
-                                    email: deliveryManProvider.emailController.text.trim(),
-                                    countryCode: deliveryManProvider.countryDialCode?.substring(1),
-                                    identityNumber: deliveryManProvider.identityNumber.text.trim(),
-                                    identityType: deliveryManProvider.identityType,
-                                    password: deliveryManProvider.passwordController.text.trim(),
-                                    confirmPassword: deliveryManProvider.confirmPasswordController.text.trim());
-                                deliveryManProvider.addNewDeliveryMan(context, deliveryManBody, isUpdate: widget.deliveryMan != null).then((value){
-                                  if(value.isSuccess){
-                                    _tabController!.animateTo((_tabController!.index + 1) % 2);
-                                    selectedIndex = _tabController!.index + 1;
-                                    deliveryManProvider.setIndexForTabBar(selectedIndex);
-                                    Navigator.of(Get.context!).pushReplacement(MaterialPageRoute(
-                                        builder: (BuildContext context) => const DeliveryManSetupScreen()));
-                                  }
-                                });
-                              }
-                            },),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              }
-            );
-          }
+          ]),
+        ),
+      ]),
+      bottomNavigationBar: AuraBottomBarWidget(
+        children: isFirstStep
+            ? <Widget>[
+                FilledButton(
+                    onPressed: _next,
+                    child: Text(getTranslated('next', context)!)),
+              ]
+            : <Widget>[
+                OutlinedButton(
+                    onPressed: () => _tabController.animateTo(0),
+                    child: Text(getTranslated('back', context)!)),
+                AuraBusyButtonWidget(
+                  text: getTranslated(_isNew ? 'add' : 'save', context)!,
+                  isBusy: riders.isLoading,
+                  onPressed: _submit,
+                ),
+              ],
       ),
     );
   }

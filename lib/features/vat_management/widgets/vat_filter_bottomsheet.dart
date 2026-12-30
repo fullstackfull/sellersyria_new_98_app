@@ -1,164 +1,109 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_date_picker_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_leaves_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_widget.dart';
 import 'package:syriacosmeticsmanger/features/refund/controllers/refund_controller.dart';
 import 'package:syriacosmeticsmanger/features/vat_management/controllers/vat_controller.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-import 'package:syriacosmeticsmanger/core/app_context.dart';
-
-class VatFilterBottomSheet extends StatelessWidget {
+/// Chooses the days a report or a list of returns is about: the two leaves of a calendar, and nothing is
+/// read before the button says so.
+class VatFilterBottomSheet extends StatefulWidget {
   final bool formRefund;
   const VatFilterBottomSheet({super.key, this.formRefund = false});
 
   @override
+  State<VatFilterBottomSheet> createState() => _VatFilterBottomSheetState();
+}
+
+class _VatFilterBottomSheetState extends State<VatFilterBottomSheet> {
+  String? _fault;
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-      child: Consumer<VatController>(
-        builder: (context, vatController, child) {
-          return Column(mainAxisSize: MainAxisSize.min,children: [
+    return Consumer2<VatController, RefundController>(
+        builder: (BuildContext context, VatController tax,
+            RefundController refunds, _) {
+      final DateTime? from = tax.startDate;
+      final DateTime? to = tax.endDate;
 
-            Align(
-              alignment: Alignment.center,
-              child: Container(
-                height: 4, width: 40,
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.all(Radius.circular(20)),
-                  color: Theme.of(context).hintColor.withValues(alpha: 0.5),
+      return AuraSheetWidget(
+        title: getTranslated('filter_date', context)!,
+        actions: <Widget>[
+          if (from != null || to != null)
+            OutlinedButton(
+              onPressed: () => _reset(context, tax, refunds),
+              child: Text(getTranslated('reset', context)!),
+            ),
+          AuraBusyButtonWidget(
+            isBusy: widget.formRefund ? refunds.isLoading : tax.isLoading ?? false,
+            onPressed: () => _filter(context, tax),
+            text: getTranslated('filter', context)!,
+          ),
+        ],
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              AuraLeavesWidget(
+                from: from,
+                to: to,
+                onFrom: () => _pick('start', context, tax),
+                onTo: () => _pick('end', context, tax),
+              ),
+              if (_fault != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(getTranslated(_fault!, context)!,
+                      style: AuraType.label
+                          .copyWith(color: AuraPalette.of(context).error)),
                 ),
-              ),
-            ),
-
-            Transform.translate(
-              offset: const Offset(0, -7),
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: InkWell(
-                  onTap: () => Navigator.of(context).pop(),
-                  child: Icon(
-                    Icons.cancel_outlined,
-                    size: Dimensions.iconSizeMedium,
-                    color: Theme.of(context).hintColor,
-                  ),
-                ),
-              ),
-            ),
-           // SizedBox(height: Dimensions.paddingSizeSmall),
-
-            Row(
-              children: [
-                const Expanded(flex: 1, child: SizedBox()),
-
-                Expanded(
-                  flex: 1,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Padding(padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault,
-                        top: Dimensions.paddingSizeExtraLarge,),
-                        child: Text(getTranslated('filter_date', context)!, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color),),),
-                    ],
-                  ),
-                ),
-
-                Expanded(
-                  flex: 1,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      (vatController.startDate != null || vatController.endDate != null )  ?
-                      InkWell(
-                        onTap: () async {
-                          vatController.resetReviewData();
-                          await Provider.of<VatController>(context, listen: false).getVatReportList(1);
-                          if(context.mounted) {
-                            Navigator.of(context).pop();
-                          }
-                        },
-                        child: Row(children: [
-                          SizedBox(width: 20, child: Image.asset(Images.reset)),
-                          Text('${getTranslated('reset', context)}', style: robotoRegular.copyWith(color: Theme.of(context).primaryColor)),
-                          const SizedBox(width: Dimensions.paddingSizeDefault,)
-                        ]),
-                      ) : const SizedBox(),
-                    ],
-                  ))
-              ],
-            ),
-
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
-              child: Row(
-                children: [
-                  Expanded(child: CustomDatePickerWidget(
-                    fromClearance: true,
-                    title: getTranslated('start_date', context),
-                    image: Images.calenderIcon,
-                    text: vatController.startDate != null ?
-                    vatController.dateFormat.format(vatController.startDate!).toString() : getTranslated('select_date', context),
-                    selectDate: () {
-                      vatController.selectDate("start", context);
-                    },
-                  )),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                  Expanded(child: CustomDatePickerWidget(
-                    fromClearance: true,
-                    title: getTranslated('end_date', context),
-                    image: Images.calenderIcon,
-                    text: vatController.endDate != null ?
-                    vatController.dateFormat.format(vatController.endDate!).toString() : getTranslated('select_date', context),
-                    selectDate: () => vatController.selectDate("end", context),
-                  )),
-                ],
-              ),
-            ),
-
-            Padding(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-              child: Consumer<RefundController>(
-                builder: (context, refundController, child) {
-                  return CustomButtonWidget(
-                    isLoading: formRefund ? refundController.isLoading : vatController.isLoading!,
-                    buttonHeight: 50,
-                    btnTxt: getTranslated('filter', context),
-                    onTap: () async {
-                      if ((vatController.startDate != null &&  vatController.endDate == null) || (vatController.startDate == null &&  vatController.endDate != null)) {
-                        showCustomToast(message: getTranslated('select_start_and_end_time', context)!, context:  context, isSuccess: false);
-                      } else if(vatController.startDate != null && vatController.endDate != null && !isEndDateValid(vatController.startDate!, vatController.endDate!)) {
-                        showCustomToast(message: getTranslated('end_date_should_not_before_start_date', context)!, context:  context, isSuccess: false);
-                      } else {
-                        if(formRefund) {
-                          await Provider.of<RefundController>(context, listen: false).getRefundList(context, type: 'custom_date', startDate: vatController.startDate.toString(), endDate: vatController.endDate.toString(), isReload: true);
-                          Navigator.of(Get.context!).pop();
-                        } else {
-                          await vatController.getVatReportList(1, startDate: vatController.startDate.toString(), endDate: vatController.endDate.toString());
-                          vatController.setFilterActive(true);
-                        }
-                      }
-                    }
-                  );
-                }
-              ),
-            ),
-
-          ]);
-        }
-      ),
-    );
-  }
-  bool isEndDateValid(DateTime startDate, DateTime endDate) {
-    return endDate.isAfter(startDate) || endDate.isAtSameMomentAs(startDate);
+            ]),
+      );
+    });
   }
 
+  void _pick(String which, BuildContext context, VatController tax) {
+    setState(() => _fault = null);
+    tax.selectDate(which, context);
+  }
 
+  Future<void> _reset(BuildContext context, VatController tax,
+      RefundController refunds) async {
+    tax.resetReviewData();
+    await (widget.formRefund
+        ? refunds.getRefundList(context, isReload: true)
+        : tax.getVatReportList(1));
+    if (context.mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _filter(BuildContext context, VatController tax) async {
+    final DateTime? from = tax.startDate;
+    final DateTime? to = tax.endDate;
+    final String? fault = _faultOf(from, to);
+    if (fault != null) {
+      setState(() => _fault = fault);
+      return;
+    }
+
+    if (widget.formRefund) {
+      await context.read<RefundController>().getRefundList(context,
+          type: 'custom_date',
+          startDate: '$from',
+          endDate: '$to',
+          isReload: true);
+    } else {
+      await tax.getVatReportList(1, startDate: '$from', endDate: '$to');
+      tax.setFilterActive(true);
+    }
+    if (context.mounted) Navigator.of(context).pop();
+  }
+
+  static String? _faultOf(DateTime? from, DateTime? to) {
+    if (from == null || to == null) return 'select_start_and_end_time';
+    if (to.isBefore(from)) return 'end_date_should_not_before_start_date';
+
+    return null;
+  }
 }

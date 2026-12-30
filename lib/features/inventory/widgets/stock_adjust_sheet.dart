@@ -1,29 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_choices_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_deed_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_figure_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_name_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_segments_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_vessel_widget.dart';
 import 'package:syriacosmeticsmanger/features/inventory/controllers/inventory_controller.dart';
+import 'package:syriacosmeticsmanger/helper/counted.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-/// Correcting a stock level, with the reason it changed.
-///
-/// The reason is not optional here because it is not optional in the ledger: a
-/// history of unexplained corrections is barely more useful than no history. The
-/// direction is chosen explicitly rather than typed as a minus sign, which is
-/// the kind of thing people get wrong at speed and only notice a week later.
+/// Corrects how much there is of a product, with the reason. What there is now and what there will be stand beside each
+/// other as two bottles, and the second one moves with the number: the result is what people check, not the change.
 class StockAdjustSheet extends StatefulWidget {
-  final int productId;
-  final String? productName;
-  final int currentStock;
-
   const StockAdjustSheet({
     super.key,
     required this.productId,
     required this.currentStock,
     this.productName,
   });
+
+  final int productId;
+  final String? productName;
+  final int currentStock;
 
   @override
   State<StockAdjustSheet> createState() => _StockAdjustSheetState();
@@ -35,7 +38,7 @@ class _StockAdjustSheetState extends State<StockAdjustSheet> {
 
   bool _isAdding = true;
   String? _reason;
-  String? _refusal;
+  bool _wasTried = false;
 
   @override
   void dispose() {
@@ -46,131 +49,196 @@ class _StockAdjustSheetState extends State<StockAdjustSheet> {
 
   int get _quantity => int.tryParse(_quantityController.text.trim()) ?? 0;
 
-  /// What the level will read once this lands, shown before it does. The number
-  /// people check is the result, not the change.
-  int get _resulting => widget.currentStock + (_isAdding ? _quantity : -_quantity);
+  int get _change => _isAdding ? _quantity : -_quantity;
 
-  Future<void> _submit(InventoryController inventory) async {
-    if (_quantity <= 0 || _reason == null) return;
+  int get _resulting => widget.currentStock + _change;
 
-    final String? refusal = await inventory.adjust(
-      productId: widget.productId,
-      delta: _isAdding ? _quantity : -_quantity,
-      reason: _reason!,
-      note: _noteController.text.trim(),
-    );
+  bool _isWhole() {
+    setState(() => _wasTried = true);
 
-    if (!mounted) return;
-
-    if (refusal == null) {
-      Navigator.of(context).pop(true);
-      return;
-    }
-
-    // Shown in place rather than as a snackbar over a closed sheet: the seller
-    // still has the numbers in front of them and can correct the entry.
-    setState(() => _refusal = refusal);
+    return _quantity > 0 && _reason != null;
   }
+
+  Future<String?> _correct() => context.read<InventoryController>().adjust(
+        productId: widget.productId,
+        delta: _change,
+        reason: _reason!,
+        note: _noteController.text.trim(),
+      );
+
+  @override
+  Widget build(BuildContext context) => AuraDeedSheetWidget(
+        title: getTranslated('correct_stock', context)!,
+        about: (BuildContext context, bool isDone) => _bottles(context, isDone),
+        action: getTranslated('apply', context)!,
+        mayGo: _isWhole,
+        filled: (_change, _reason),
+        onDeed: _correct,
+        done: getTranslated('stock_was_corrected', context)!,
+        refused: getTranslated('stock_was_not_corrected', context)!,
+        strip: AuraStrip.bottleLevel,
+        child: _form(context),
+      );
+
+  Widget _bottles(BuildContext context, bool isDone) {
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Column(children: <Widget>[
+        if (widget.productName != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: AuraNameText(widget.productName!,
+                style: AuraType.label.copyWith(color: palette.secondText)),
+          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: <Widget>[
+            Expanded(
+                child: _Bottle(
+                    product: widget.productId,
+                    pieces: widget.currentStock,
+                    word: 'current_stock',
+                    isQuiet: true)),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 66),
+              child: Column(children: <Widget>[
+                AuraFigureText(
+                    _quantity == 0
+                        ? '0'
+                        : _isAdding
+                            ? '+$_quantity'
+                            : '-$_quantity',
+                    size: 24,
+                    color: _quantity == 0
+                        ? palette.mutedText
+                        : _isAdding
+                            ? palette.success
+                            : palette.warning),
+                Icon(Icons.arrow_forward_rounded,
+                    size: 22, color: palette.mutedText),
+              ]),
+            ),
+            Expanded(
+                child: _Bottle(
+                    product: widget.productId,
+                    pieces: _resulting,
+                    word: 'will_become',
+                    isQuiet: false)),
+          ],
+        ),
+      ]),
+    );
+  }
+
+  Widget _form(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+    final List<String> reasons = context.watch<InventoryController>().reasons;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        AuraSegmentsWidget<bool>(
+          segments: <bool, String>{
+            true: getTranslated('add', context)!,
+            false: getTranslated('remove', context)!,
+          },
+          chosen: _isAdding,
+          onChosen: (bool isAdding) => setState(() => _isAdding = isAdding),
+        ),
+        const SizedBox(height: 16),
+        AuraFieldWidget(
+          name: getTranslated('quantity', context)!,
+          isRequired: true,
+          child: TextFormField(
+            controller: _quantityController,
+            keyboardType: TextInputType.number,
+            inputFormatters: <TextInputFormatter>[
+              FilteringTextInputFormatter.digitsOnly
+            ],
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: '0',
+              errorText: _wasTried && _quantity == 0
+                  ? getTranslated('quantity_is_missing', context)
+                  : null,
+            ),
+          ),
+        ),
+        Text(getTranslated('why_the_change', context)!,
+            style: AuraType.label.copyWith(color: palette.text)),
+        const SizedBox(height: 8),
+        AuraChoicesWidget<String?>(
+          padding: EdgeInsets.zero,
+          clipBehavior: Clip.none,
+          choices: <String?, String>{
+            for (final String reason in reasons)
+              reason: getTranslated('reason_$reason', context)!,
+          },
+          chosen: _reason,
+          onChosen: (String? reason) => setState(() => _reason = reason),
+        ),
+        if (_wasTried && _reason == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(getTranslated('reason_is_missing', context)!,
+                style: AuraType.note.copyWith(color: palette.error)),
+          ),
+        const SizedBox(height: 18),
+        AuraFieldWidget(
+          name: getTranslated('note_optional', context)!,
+          margin: EdgeInsets.zero,
+          child: TextFormField(
+            controller: _noteController,
+            maxLength: 255,
+            minLines: 1,
+            maxLines: 3,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Bottle extends StatelessWidget {
+  const _Bottle({
+    required this.product,
+    required this.pieces,
+    required this.word,
+    required this.isQuiet,
+  });
+
+  final int product;
+  final int pieces;
+  final String word;
+
+  /// How it was, beside how it will be.
+  final bool isQuiet;
 
   @override
   Widget build(BuildContext context) {
-    final InventoryController inventory = Provider.of<InventoryController>(context);
-    final List<String> reasons = inventory.reasons;
+    final AuraPalette palette = AuraPalette.of(context);
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(Dimensions.radiusLarge)),
+    return MergeSemantics(
+      child: Column(children: <Widget>[
+        Opacity(
+          opacity: isQuiet ? .55 : 1,
+          child: AuraVesselWidget(
+              product: product, left: pieces, height: isQuiet ? 74 : 98),
         ),
-        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(getTranslated('correct_stock', context) ?? '',
-              style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge)),
-          if (widget.productName != null) ...[
-            const SizedBox(height: 2),
-            Text(widget.productName!,
-                maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: robotoRegular.copyWith(
-                    fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor)),
-          ],
-          const SizedBox(height: Dimensions.paddingSizeDefault),
-
-          Row(children: [
-            Expanded(
-              child: SegmentedButton<bool>(
-                segments: [
-                  ButtonSegment<bool>(value: true, label: Text(getTranslated('add', context) ?? '')),
-                  ButtonSegment<bool>(value: false, label: Text(getTranslated('remove', context) ?? '')),
-                ],
-                selected: {_isAdding},
-                onSelectionChanged: (selection) => setState(() => _isAdding = selection.first),
-              ),
-            ),
-          ]),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
-
-          TextField(
-            controller: _quantityController,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            onChanged: (_) => setState(() => _refusal = null),
-            decoration: InputDecoration(
-              labelText: getTranslated('quantity', context),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(Dimensions.radiusDefault)),
-            ),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-
-          Row(children: [
-            Text('${getTranslated('current_stock', context) ?? ''}: ${widget.currentStock}',
-                style: robotoRegular.copyWith(
-                    fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor)),
-            const Spacer(),
-            if (_quantity > 0)
-              Text('${getTranslated('will_become', context) ?? ''} $_resulting',
-                  style: robotoMedium.copyWith(
-                      fontSize: Dimensions.fontSizeExtraSmall,
-                      color: _resulting < 0
-                          ? Theme.of(context).colorScheme.error
-                          : Theme.of(context).primaryColor)),
-          ]),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
-
-          Wrap(spacing: Dimensions.paddingSizeExtraSmall, children: reasons.map((reason) => ChoiceChip(
-                label: Text(getTranslated('reason_$reason', context) ?? reason),
-                selected: _reason == reason,
-                onSelected: (_) => setState(() => _reason = reason),
-              )).toList()),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
-
-          TextField(
-            controller: _noteController,
-            maxLength: 255,
-            decoration: InputDecoration(
-              labelText: getTranslated('note_optional', context),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(Dimensions.radiusDefault)),
-            ),
-          ),
-
-          if (_refusal != null) ...[
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-            Text(_refusal!,
-                style: robotoRegular.copyWith(
-                    fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).colorScheme.error)),
-          ],
-          const SizedBox(height: Dimensions.paddingSizeDefault),
-
-          CustomButtonWidget(
-            btnTxt: getTranslated('apply', context),
-            isLoading: inventory.isAdjusting,
-            // A reason is required, so the button says so by staying inert until
-            // one is chosen.
-            onTap: (_quantity <= 0 || _reason == null || inventory.isAdjusting) ? null : () => _submit(inventory),
-          ),
-        ]),
-      ),
+        const SizedBox(height: 6),
+        AuraFigureText(pieces.grouped,
+            size: isQuiet ? 26 : 38,
+            color: pieces < 0
+                ? palette.error
+                : isQuiet
+                    ? palette.secondText
+                    : palette.text),
+        Text(getTranslated(word, context)!,
+            textAlign: TextAlign.center,
+            style: AuraType.small.copyWith(color: palette.mutedText)),
+      ]),
     );
   }
 }

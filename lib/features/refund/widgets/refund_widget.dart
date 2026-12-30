@@ -1,227 +1,153 @@
 import 'package:flutter/material.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_asset_image_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_fair_line_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_figure_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_paper_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_photo_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_swipe_row_widget.dart';
+import 'package:syriacosmeticsmanger/features/refund/domain/models/refund_facts.dart';
 import 'package:syriacosmeticsmanger/features/refund/domain/models/refund_model.dart';
-import 'package:syriacosmeticsmanger/features/refund/widgets/refund_attachment_list_widget.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
+import 'package:syriacosmeticsmanger/features/refund/enums/refund_stand_enum.dart';
+import 'package:syriacosmeticsmanger/features/refund/screens/refund_details_screen.dart';
+import 'package:syriacosmeticsmanger/features/refund/widgets/refund_decision_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/features/refund/widgets/refund_letter_widget.dart';
+import 'package:syriacosmeticsmanger/features/refund/widgets/refund_stand_widget.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
 import 'package:syriacosmeticsmanger/helper/price_converter.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_image_widget.dart';
-import 'package:syriacosmeticsmanger/features/refund/screens/refund_details_screen.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// A request in the list. One that waits is the letter of its customer with what it asks for; one that was
+/// decided is a quiet line.
 class RefundWidget extends StatelessWidget {
-  final RefundModel? refundModel;
-  final bool isDetails;
-  final bool isLast;
-  const RefundWidget({super.key, required this.refundModel, this.isDetails = false, this.isLast = false});
+  const RefundWidget({super.key, required this.refundModel});
+
+  final RefundModel refundModel;
+
+  /// Under this name the list keeps which of the two ways were already swiped.
+  static const String list = 'refunds';
+
+  @override
+  Widget build(BuildContext context) => refundModel.stand == RefundStand.waiting
+      ? _Waiting(refund: refundModel)
+      : _Decided(refund: refundModel);
+}
+
+void _open(BuildContext context, RefundModel refund) => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+        builder: (_) => RefundDetailsScreen(
+              refundModel: refund,
+              orderDetailsId: refund.orderDetailsId,
+              variation: refund.orderDetails?.variant,
+            )));
+
+class _Waiting extends StatelessWidget {
+  const _Waiting({required this.refund});
+
+  final RefundModel refund;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: isDetails ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => RefundDetailsScreen(
-          refundModel: refundModel, orderDetailsId: refundModel!.orderDetailsId,
-          variation: refundModel!.orderDetails!.variant))),
-      child: Padding(
-        padding: isDetails ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-        child: Stack(
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+    final AuraPalette palette = AuraPalette.of(context);
+    final bool canBeAnswered = refund.customer != null;
 
-                if(!isDetails)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall, top: Dimensions.paddingSizeMedium),
-                    child: Text(
-                        DateConverter.isoStringToLocalDateAndTime(refundModel!.createdAt!),
-                        style: robotoRegular.copyWith(
-                            color: Theme.of(context).hintColor,
-                            fontSize: Dimensions.fontSizeSmall
-                        )
-                    ),
-                  ),
-
-
-                Container(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Theme.of(context).primaryColor.withValues(alpha: 0.05),
-                        blurRadius: 10,
-                        spreadRadius: 1,
-                        offset: const Offset(0, 2),
-                      )
-                    ],
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        TextSpan(
-                                          text: '${getTranslated('refund', context)} ',
-                                          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault,
-                                              color: Theme.of(context).textTheme.bodyLarge?.color                                          )
-                                        ),
-                                        TextSpan(
-                                          text: '#${refundModel!.id}',
-                                          style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)
-                                        ),
-                                      ]
-                                    )
-                                  ),
-                                ),
-
-
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: refundModel!.status?.toLowerCase() == 'pending'
-                                        ? Theme.of(context).primaryColor.withValues(alpha: 0.1)
-                                        : (refundModel?.status?.toLowerCase() == 'approved' || refundModel?.status?.toLowerCase() == 'refunded')
-                                        ? Theme.of(context).colorScheme.onTertiaryContainer.withValues(alpha: 0.1)
-                                        : Theme.of(context).colorScheme.error.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                                  ),
-                                  child: Text(
-                                      getTranslated(refundModel!.status, context)!,
-                                      style: robotoMedium.copyWith(
-                                          fontSize: Dimensions.fontSizeSmall,
-                                          color: refundModel!.status?.toLowerCase() == 'pending'
-                                              ? Theme.of(context).primaryColor
-                                              : (refundModel!.status?.toLowerCase() == 'approved' || refundModel!.status?.toLowerCase() == 'refunded')
-                                              ? Theme.of(context).colorScheme.onTertiaryContainer
-                                              : Theme.of(context).colorScheme.error
-                                      )
-                                  ),
-                                ),
-                              ],
-                            ),
-
-
-
-                            Text(
-                              PriceConverter.convertPrice(context, refundModel!.amount),
-                              style: robotoBold.copyWith(
-                                fontSize: Dimensions.fontSizeDefault,
-                                color: Theme.of(context).primaryColor
-                              )
-                            ),
-                            const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                            Row(
-                              children: [
-                                SizedBox(
-                                  height: 16, width: 16,
-                                  child: CustomAssetImageWidget(
-                                    refundModel!.order!.paymentMethod == 'cash_on_delivery' ? Images.cashPaymentIcon :
-                                    refundModel!.order!.paymentMethod == 'pay_by_wallet' ? Images.payByWalletIcon : Images.digitalPaymentIcon
-                                  ),
-                                ),
-                                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                                Text(
-                                  refundModel!.order != null ? getTranslated(refundModel!.order!.paymentMethod, context) ?? '' : '',
-                                  style: robotoRegular.copyWith(
-                                    fontSize: Dimensions.fontSizeSmall,
-                                    color: Theme.of(context).textTheme.bodyLarge?.color
-                                  )
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-
-                            Container(
-                              width: MediaQuery.of(context).size.width -130,
-                              padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall, horizontal: Dimensions.paddingSizeSmall),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).hintColor.withValues(alpha: 0.05),
-                                borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                              ),
-                              child: Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: '${getTranslated('reason', context)}: ',
-                                      style: robotoMedium.copyWith(
-                                        fontSize: Dimensions.fontSizeSmall,
-                                        color: Theme.of(context).primaryColor,
-                                      ),
-                                    ),
-                                    TextSpan(
-                                      text: refundModel!.refundReason ?? '',
-                                      style: robotoRegular.copyWith(
-                                        fontSize: Dimensions.fontSizeSmall,
-                                        color: Theme.of(context).textTheme.bodyLarge?.color,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                maxLines: 1,                     // ← Only one line
-                                overflow: TextOverflow.ellipsis, // ← Add overflow dots
-                              ),
-                            ),
-
-
-
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                if(isDetails && (refundModel?.images?.isNotEmpty ?? false))
-                  Padding(
-                    padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-                    child: RefundAttachmentListWidget(refundModel: refundModel),
-                  ),
-
-                if(isLast) const SizedBox(height: Dimensions.paddingSizeSmall)
-              ]
-            ),
-
-
-
-            if (refundModel!.product != null)
-              Positioned(
-                bottom: isLast ? 20 : 10, right: 10,
-                child: Container(
-                  width: 60, height: 60,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.1)),
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                  ),
-                  child: ClipRRect(
-                      borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                      child: CustomImageWidget(
-                          image: '${refundModel!.product!.thumbnailFullUrl?.path}',
-                          fit: BoxFit.cover
-                      )
-                  )
-                ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: AuraSwipeRowWidget(
+        list: RefundWidget.list,
+        corner: AuraShape.card,
+        towardsEnd: !canBeAnswered
+            ? null
+            : AuraSwipeAct(
+                icon: Icons.check_rounded,
+                label: getTranslated('approve', context)!,
+                onDone: () =>
+                    RefundDecisionSheetWidget.approve(context, refund),
               ),
-
-
-
-          ],
+        towardsStart: !canBeAnswered
+            ? null
+            : AuraSwipeAct(
+                icon: Icons.close_rounded,
+                label: getTranslated('reject', context)!,
+                isForward: false,
+                onDone: () => RefundDecisionSheetWidget.reject(context, refund),
+              ),
+        child: AuraPaperWidget(
+          onTap: () => _open(context, refund),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              RefundLetterWidget(refund: refund),
+              const SizedBox(height: 14),
+              Row(children: <Widget>[
+                AuraPhotoWidget.arched(url: refund.goodsPhoto, size: 52),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: AuraFairLineWidget(
+                    words: Text(refund.product?.name ?? '',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AuraType.note.copyWith(
+                            height: 1.4, color: palette.secondText)),
+                    figure: AuraFigureText(
+                        PriceConverter.convertPrice(context, refund.amount),
+                        size: 24,
+                        color: palette.text),
+                  ),
+                ),
+              ]),
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _Decided extends StatelessWidget {
+  const _Decided({required this.refund});
+
+  final RefundModel refund;
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return AuraPaperWidget(
+      corner: 20,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 14, 10),
+      onTap: () => _open(context, refund),
+      child: Row(children: <Widget>[
+        AuraPhotoWidget.arched(url: refund.goodsPhoto, size: 48),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(children: <Widget>[
+            AuraFairLineWidget(
+              words: Text(
+                  refund.customerName ??
+                      getTranslated('customer_not_available', context)!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AuraType.label
+                      .copyWith(fontSize: 14.5, color: palette.text)),
+              figure: AuraFigureText(
+                  PriceConverter.convertPrice(context, refund.amount),
+                  size: 17),
+            ),
+            const SizedBox(height: 3),
+            AuraFairLineWidget(
+              words: Text(DayNames.day(context, refund.createdAt),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AuraType.small.copyWith(
+                      fontWeight: FontWeight.w500, color: palette.mutedText)),
+              figure: RefundStandWidget(stand: refund.stand),
+            ),
+          ]),
+        ),
+      ]),
     );
   }
 }

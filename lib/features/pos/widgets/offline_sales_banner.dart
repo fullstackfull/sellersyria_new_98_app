@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/glass/glass_container.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_busy_mark_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_grow_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_notice_widget.dart';
 import 'package:syriacosmeticsmanger/features/pos/controllers/offline_sales_controller.dart';
+import 'package:syriacosmeticsmanger/features/pos/widgets/failed_sales_sheet.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/theme/app_glass.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
 /// Shows how many sales are waiting to reach the server, with a manual retry.
 ///
@@ -17,66 +18,50 @@ class OfflineSalesBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<OfflineSalesController>(
-      builder: (context, offline, _) {
-        if (!offline.hasPending && offline.isOnline) return const SizedBox.shrink();
+    final OfflineSalesController offline = context.watch<OfflineSalesController>();
+    final bool isCalm = !offline.hasPending && offline.isOnline;
 
-        final AppGlass glass = AppGlass.of(context);
-        final bool syncing = offline.isSyncing;
-        final Color tone = offline.hasPending
-            ? glass.warningGradient.last
-            : glass.dangerGradient.last;
-
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Dimensions.paddingSize, Dimensions.paddingSizeSmall, Dimensions.paddingSize, 0),
-          child: GlassContainer(
-            enableBlur: false,
-            elevation: GlassElevation.soft,
-            tint: tone.withValues(alpha: 0.12),
-            border: Border.all(color: tone.withValues(alpha: 0.35)),
-            padding: const EdgeInsets.symmetric(
-              horizontal: Dimensions.paddingSize, vertical: Dimensions.paddingSizeSmall),
-            child: Row(children: [
-              Icon(
-                offline.isOnline ? Icons.cloud_upload_rounded : Icons.cloud_off_rounded,
-                color: tone,
-                size: Dimensions.iconSizeMedium,
-              ),
-              const SizedBox(width: Dimensions.paddingSizeSmall),
-              Expanded(
-                child: Text(
-                  offline.hasPending
-                      ? '${getTranslated('unsynced_sales', context)}: ${offline.pendingCount}'
-                      : getTranslated('working_offline', context) ?? '',
-                  style: robotoMedium.copyWith(
-                    fontSize: Dimensions.fontSizeSmall,
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
-                  ),
-                ),
-              ),
-              if (offline.hasPending)
-                syncing
-                    ? SizedBox(
-                        height: 18, width: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: tone),
-                      )
-                    : TextButton(
-                        onPressed: offline.isOnline ? () => offline.syncPending() : null,
-                        style: TextButton.styleFrom(
-                          foregroundColor: tone,
-                          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                          minimumSize: const Size(0, 36),
-                        ),
-                        child: Text(
-                          getTranslated('retry', context) ?? '',
-                          style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall),
-                        ),
-                      ),
-            ]),
-          ),
-        );
-      },
+    return AuraGrowWidget(
+      child: isCalm ? const SizedBox(width: double.infinity) : _slip(context, offline),
     );
   }
+
+  Widget _slip(BuildContext context, OfflineSalesController offline) {
+    final List<String> more = <String>[
+      if (!offline.isOnline) getTranslated('sales_are_kept_until_the_connection', context)!,
+      if (offline.failedCount > 0) '${getTranslated('sales_not_sent', context)}: ${offline.failedCount}',
+      if (offline.overdueSales.isNotEmpty) '${getTranslated('sales_waiting_too_long', context)}: ${offline.overdueSales.length}',
+    ];
+
+    return AuraNoticeWidget(
+      icon: offline.isOnline ? Icons.cloud_upload_rounded : Icons.cloud_off_rounded,
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      title: offline.hasPending
+          ? '${getTranslated('unsynced_sales', context)}: ${offline.pendingCount}'
+          : getTranslated('working_offline', context),
+      action: offline.hasPending ? _ways(context, offline) : null,
+      child: more.isEmpty ? const SizedBox.shrink() : Text(more.join('\n')),
+    );
+  }
+
+  Widget _ways(BuildContext context, OfflineSalesController offline) => Row(
+        spacing: 8,
+        children: <Widget>[
+          if (offline.salesNeedingAttention.isNotEmpty)
+            OutlinedButton(
+              onPressed: () => FailedSalesSheet.show(context),
+              child: Text(getTranslated('details', context)!),
+            ),
+          if (offline.isSyncing)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: AuraBusyMarkWidget(color: AuraPalette.of(context).warning),
+            )
+          else
+            TextButton(
+              onPressed: FailedSalesSheet.retryOf(offline),
+              child: Text(getTranslated('retry', context)!),
+            ),
+        ],
+      );
 }

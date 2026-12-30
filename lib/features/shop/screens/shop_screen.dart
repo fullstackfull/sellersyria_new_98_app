@@ -1,154 +1,91 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_switch/flutter_switch.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
 import 'package:syriacosmeticsmanger/features/dashboard/screens/dashboard_screen.dart';
+import 'package:syriacosmeticsmanger/features/shop/controllers/shop_controller.dart';
 import 'package:syriacosmeticsmanger/features/shop/screens/other_setup_screen.dart';
 import 'package:syriacosmeticsmanger/features/shop/screens/payment_info_screen.dart';
 import 'package:syriacosmeticsmanger/features/shop/widgets/my_shop_appbar.dart';
 import 'package:syriacosmeticsmanger/features/shop/widgets/shop_details_widget.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/profile/controllers/profile_controller.dart';
-import 'package:syriacosmeticsmanger/features/shop/controllers/shop_controller.dart';
 import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_loader_widget.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_motion.dart';
 
-import 'package:syriacosmeticsmanger/core/app_context.dart';
-
+/// The shop itself, in three parts: how it looks from the street, where its money goes, and its rules.
 class ShopScreen extends StatefulWidget {
-  final int? tabIndex;
   const ShopScreen({super.key, this.tabIndex});
+
+  /// The part that is open first.
+  final int? tabIndex;
 
   @override
   ShopScreenState createState() => ShopScreenState();
 }
 
 class ShopScreenState extends State<ShopScreen> {
-  String sellerId = '0';
-  TextEditingController vacationNote = TextEditingController();
-  bool freeDeliveryOver = false;
-  TextEditingController minimumOrderAmountController = TextEditingController();
-  TextEditingController freeDeliveryOverAmountController = TextEditingController();
-  bool freeDeliveryOn = false;
-
-  ShopController shopController = Provider.of<ShopController>(Get.context!, listen: false);
-
-
   @override
   void initState() {
-    if(widget.tabIndex != null || widget.tabIndex != 0) {
-      shopController.setShopPageIndex(widget.tabIndex ?? 0, isUpdate: false);
-    }
-    Provider.of<ShopController>(context, listen: false).getPaymentWithdrawalMethodList();
-    freeDeliveryOn = Provider.of<ProfileController>(context, listen: false).userInfoModel?.freeOverDeliveryAmountStatus == 1;
-    minimumOrderAmountController.text = Provider.of<ProfileController>(context, listen: false).userInfoModel!.minimumOrderAmount.toString();
-    freeDeliveryOverAmountController.text = Provider.of<ProfileController>(context, listen: false).userInfoModel!.freeOverDeliveryAmount.toString();
     super.initState();
+    context.read<ShopController>()
+      ..setShopPageIndex(widget.tabIndex ?? 0, isUpdate: false)
+      ..getPaymentWithdrawalMethodList()
+      ..getShopInfo();
   }
 
+  Future<void> _readAgain() => Future.wait<void>(<Future<void>>[
+        context.read<ShopController>().getShopInfo(),
+        context.read<SplashController>().initConfig(),
+      ]);
+
+  /// Back goes to the first part, and from there out of the shop.
+  void _back(ShopController shops) {
+    if (shops.myShopPageIndex != 0) {
+      shops.setShopPageIndex(0);
+    } else {
+      Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const DashboardScreen()),
+          (_) => false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    Provider.of<ShopController>(context, listen: false).selectedIndex;
-    sellerId = Provider.of<ProfileController>(context, listen: false).userInfoModel!.id.toString();
-    Provider.of<ShopController>(context, listen: false).getShopInfo();
+    final ShopController shops = context.watch<ShopController>();
+
     return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) async {
-        final navigator = Navigator.of(Get.context!);
-
-        if(shopController.myShopPageIndex != 0) {
-          shopController.setShopPageIndex(0, isUpdate: true);
-        }else if (navigator.canPop()){
-          Future.microtask(() {
-            Navigator.of(Get.context!).pop();
-          });
-        }else{
-          Future.microtask(() {
-            Navigator.pushAndRemoveUntil(Get.context!, MaterialPageRoute(builder: (_) => const DashboardScreen()), (route) => false);
-          });
-        }
+      canPop: shops.myShopPageIndex == 0 && Navigator.canPop(context),
+      onPopInvokedWithResult: (bool didPop, _) {
+        if (!didPop) _back(shops);
       },
-
       child: Scaffold(
         resizeToAvoidBottomInset: false,
-          appBar: MyShopAppBar(title: getTranslated('my_shop', context)),
-          body: RefreshIndicator(
-            onRefresh: () async{
-              Provider.of<SplashController>(context, listen: false).initConfig();
-            },
-            child: Consumer<ShopController>(
-                builder: (context, shopInfo, child) {
-                  return shopInfo.shopModel != null?
-                  Consumer<ProfileController>(
-                    builder: (context, profileProvider,_) {
-                      return Consumer<SplashController>(
-                        builder: (context, splashProvider,_) {
-                          return shopInfo.myShopPageIndex == 0 ?
-                             const ShopDetailsWidget() :
-                            shopInfo.myShopPageIndex == 1 ?
-                             const PaymentInfoScreen() :
-                             const OtherSetupScreen();
-                        }
-                      );
-                    }
-                  ):const CustomLoaderWidget();
-                }),
-          ),
-      ),
-    );
-  }
-}
-
-class ShopSettingWidget extends StatelessWidget {
-  final String? title;
-  final String? icon;
-  final bool? mode;
-  final Function(bool value)? onTap;
-  final Function()? onPress;
-  final bool dateSelection;
-  const ShopSettingWidget({super.key, this.title, this.icon, this.mode, this.onTap, this.dateSelection = false, this.onPress});
-
-  @override
-  Widget build(BuildContext context) {
-    return Consumer<ShopController>(
-      builder: (context, shop,_) {
-        return Container(padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-          decoration: BoxDecoration(color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-            border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:.125))),
-          child: Row(children: [
-            Expanded(child: Text(getTranslated(title, context)!,style: robotoMedium.copyWith(color: Theme.of(context).primaryColor),)),
-            dateSelection?
-            InkWell(onTap: onPress ,
-              child: Container(decoration: BoxDecoration(border: Border.all(color: Theme.of(context).primaryColor, width: .25),
-                  borderRadius: BorderRadius.circular(50)),
-                child: Padding(padding: const EdgeInsets.all(8.0),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                      Text((shop.shopModel != null && shop.shopModel!.vacationStartDate != null) ? shop.shopModel!.vacationStartDate!:'${getTranslated('start_date', context)}', style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                      Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
-                        child: Icon(Icons.arrow_forward_rounded,size: Dimensions.iconSizeDefault,
-                            color:  Theme.of(context).primaryColor)),
-                      Text((shop.shopModel != null && shop.shopModel!.vacationEndDate != null)? shop.shopModel!.vacationEndDate! : '${getTranslated("end_date", context)}', style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                    ],
+        appBar: MyShopAppBar(title: getTranslated('my_shop', context)),
+        body: shops.shopModel == null
+            ? AuraUnreadWidget(
+                why: shops.whyNotRead('shop'),
+                again: shops.getShopInfo,
+                waiting: const AuraBonesWidget(
+                    of: AuraBones.stage,
+                    height: 330,
+                    padding: EdgeInsets.all(16)),
+              )
+            : RefreshIndicator(
+                onRefresh: _readAgain,
+                child: AnimatedSwitcher(
+                  duration: AuraMotion.of(context).duration,
+                  child: KeyedSubtree(
+                    key: ValueKey<int>(shops.myShopPageIndex),
+                    child: switch (shops.myShopPageIndex) {
+                      0 => const ShopDetailsWidget(),
+                      1 => const PaymentInfoScreen(),
+                      _ => const OtherSetupScreen(),
+                    },
                   ),
                 ),
               ),
-            ) :
-            FlutterSwitch(
-              value: mode!,
-              width: 50,
-              height: 27,
-              activeColor: Theme.of(context).primaryColor,
-              toggleSize: 20,
-              padding: 2,
-              onToggle: onTap!
-            )
-          ],),
-
-        );
-      }
+      ),
     );
   }
 }

@@ -2,13 +2,17 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:syriacosmeticsmanger/data/datasource/local/seller_session_token.dart';
 import 'package:syriacosmeticsmanger/data/datasource/remote/dio/logging_interceptor.dart';
+import 'package:syriacosmeticsmanger/data/datasource/remote/dio/storefront_interceptor.dart';
+import 'package:syriacosmeticsmanger/features/storefront/seller_market_choice.dart';
 import 'package:syriacosmeticsmanger/utill/app_constants.dart';
 
 class DioClient {
   final String baseUrl;
   final LoggingInterceptor loggingInterceptor;
   final SharedPreferences sharedPreferences;
+  final SellerMarketChoice _marketChoice;
 
   Dio? dio;
   String? token;
@@ -27,12 +31,22 @@ class DioClient {
     }
   }
 
+  /// Where the session token is kept: the platform secure store, read into
+  /// memory before this client is built (K-268). A client built WITHOUT one —
+  /// a test, or any caller not yet moved — reads the token where this app has
+  /// always read it, so nothing that worked before this store existed stops
+  /// working.
+  final SellerSessionToken? sessionToken;
+
   DioClient(this.baseUrl,
       Dio? dioC, {
         required this.loggingInterceptor,
         required this.sharedPreferences,
-      }) {
-    token = sharedPreferences.getString(AppConstants.token);
+        this.sessionToken,
+        bool? storefrontsEnabled,
+      }) : _marketChoice = SellerMarketChoice(sharedPreferences, enabled: storefrontsEnabled) {
+    final String? stored = sessionToken == null ? sharedPreferences.getString(AppConstants.token) : sessionToken!.value;
+    token = stored == null || stored.isEmpty ? null : stored;
     _language = sharedPreferences.getString(AppConstants.languageCode) ?? 'en';
     dio = dioC ?? Dio();
     dio!
@@ -50,11 +64,10 @@ class DioClient {
         // Without a localization header every server-rendered string (category
         // names, order statuses, validation messages, push notifications)
         // came back in the panel's default language.
-        AppConstants.langKey: _language,
-        'X-localization': _language,
-        'Accept-Language': _language,
+        ..._languageHeaders,
       };
     _instances.add(this);
+    dio!.interceptors.add(StorefrontInterceptor(marketChoice: _marketChoice));
     // The logging interceptor stringifies every response body; that cost (and
     // the token in the log) has no place in a release build.
     if (kDebugMode) {
@@ -82,6 +95,21 @@ class DioClient {
     token = sessionToken;
     dio?.options.headers['Authorization'] = 'Bearer $sessionToken';
   }
+
+  /// The headers of a multipart upload, which goes through package:http and so
+  /// never meets this client's interceptors: the seller's token when there is
+  /// one, and the storefront every other request of this client names.
+  Map<String, String> multipartHeaders({String? token}) => <String, String>{
+        if (token != null) 'Authorization': 'Bearer $token',
+        ..._languageHeaders,
+        ..._marketChoice.requestHeaders(),
+      };
+
+  Map<String, String> get _languageHeaders => <String, String>{
+        AppConstants.langKey: _language,
+        'X-localization': _language,
+        'Accept-Language': _language,
+      };
 
   /// Drop the credential on sign-out, so the next request cannot be made with
   /// the session that was just abandoned.

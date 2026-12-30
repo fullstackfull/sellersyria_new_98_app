@@ -1,4 +1,5 @@
 import 'package:syriacosmeticsmanger/data/model/image_full_url.dart';
+import 'package:syriacosmeticsmanger/features/storefront/domain/models/storefront_pause.dart';
 
 class ConfigModel {
   int? _systemDefaultCurrency;
@@ -29,6 +30,7 @@ class ConfigModel {
   String? _companyPhone;
   String? _companyEmail;
   int? _decimalPointSetting;
+  Map<String, int> _currencyDecimals = const <String, int>{};
   String? _companyLogo;
   ImageFullUrl? _companyLogoImage;
   int? _posActive;
@@ -42,12 +44,19 @@ class ConfigModel {
   bool? reviewReplyStatus;
   MaintenanceMode? maintenanceModeData;
   bool? maintenanceMode;
+
+  /// The markets the server says are stopped, by country code (K-V4). Empty when the server sent none, which is every answer of a platform
+  /// with storefronts off and every answer of a platform whose markets are all selling.
+  Map<String, StorefrontPause> storefrontPause = const <String, StorefrontPause>{};
   String? currencySymbolPosition;
   bool? walletStatus;
   double? productMaxPriceRange;
   String? serverUploadMaxFileSize;
   SellerAppVersionControl? _sellerAppVersionControl;
   String? systemTaxType;
+
+  /// Whether the shop sells in several countries, null where the server does not say.
+  bool? sellsInSeveralCountries;
   int? systemTaxIncludeStatus;
   int? isAiFeatureActive;
   String? vendorForgotPasswordSmsMethod;
@@ -202,6 +211,10 @@ class ConfigModel {
   String? get companyPhone => _companyPhone;
   String? get companyEmail => _companyEmail;
   int? get decimalPointSetting => _decimalPointSetting;
+
+  /// How many decimals the shop writes each of its currencies with, by currency
+  /// code. Empty for a server that names none.
+  Map<String, int> get currencyDecimals => _currencyDecimals;
   String? get companyLogo => _companyLogo;
   ImageFullUrl? get companyLogoImage => _companyLogoImage;
   int? get posActive => _posActive;
@@ -210,6 +223,14 @@ class ConfigModel {
   int? get otpResendTime => _otpResendTime;
 
 
+
+  static Map<String, int> _decimalsByCurrency(Object? named) => <String, int>{
+        if (named is Map)
+          for (final MapEntry<dynamic, dynamic> currency in named.entries)
+            if (int.tryParse('${currency.value}') case final int decimals
+                when decimals >= 0 && decimals <= 4)
+              '${currency.key}'.trim().toUpperCase(): decimals,
+      };
 
   ConfigModel.fromJson(Map<String, dynamic> json) {
     _systemDefaultCurrency = json['system_default_currency'];
@@ -254,6 +275,7 @@ class ConfigModel {
     _sellerRegistration = json['seller_registration'].toString();
     _companyPhone = json['company_phone'].toString();
     _companyEmail = json['company_email'].toString();
+    _currencyDecimals = _decimalsByCurrency(json['currency_decimals']);
     if(json['decimal_point_settings'] != null && json['decimal_point_settings'] != "" ){
       _decimalPointSetting = int.parse(json['decimal_point_settings'].toString());
     }
@@ -316,7 +338,8 @@ class ConfigModel {
     }
 
 
-    maintenanceModeData = json['maintenance_mode'] != null ? MaintenanceMode.fromJson(json['maintenance_mode']) : null;
+    maintenanceModeData = json['maintenance_mode'] is Map ? MaintenanceMode.fromJson(json['maintenance_mode']) : null;
+    storefrontPause = StorefrontPause.mapFromJson(json['storefront_pause']);
     currencySymbolPosition = json['currency_symbol_position'];
     if(json['wallet_status'] != null) {
       walletStatus = json['wallet_status'] == 0 ? false : true;
@@ -333,6 +356,8 @@ class ConfigModel {
     }
 
     systemTaxType = json['system_tax_type'];
+    final Object? sellsInSeveral = json['sells_in_several_countries'];
+    sellsInSeveralCountries = sellsInSeveral is bool ? sellsInSeveral : null;
     systemTaxIncludeStatus = json['system_tax_include_status'];
     isAiFeatureActive = json['is_ai_features_enabled'];
     vendorForgotPasswordSmsMethod = json['vendor_forgot_password_sms_method'];
@@ -1020,15 +1045,16 @@ class MaintenanceMode {
 
   MaintenanceMode.fromJson(Map<String, dynamic> json) {
     maintenanceStatus = int.tryParse(json['maintenance_status'].toString());
-    selectedMaintenanceSystem = (json['selected_maintenance_system'] != null && json['selected_maintenance_system'] is !List)
+    // A shop that never set its maintenance answers each of these with an empty list.
+    selectedMaintenanceSystem = json['selected_maintenance_system'] is Map
         ? SelectedMaintenanceSystem.fromJson(
         json['selected_maintenance_system'])
         : null;
-    maintenanceMessages = json['maintenance_messages'] != null
+    maintenanceMessages = json['maintenance_messages'] is Map
         ? MaintenanceMessages.fromJson(json['maintenance_messages'])
         : null;
 
-    maintenanceTypeAndDuration = json['maintenance_type_and_duration'] != null
+    maintenanceTypeAndDuration = json['maintenance_type_and_duration'] is Map
         ? MaintenanceTypeAndDuration.fromJson(
         json['maintenance_type_and_duration'])
         : null;
@@ -1169,6 +1195,14 @@ class SellerAppVersionControl {
 }
 
 class PlatformVersion {
+  /// Whether the platform's force-update gate is on for this platform: 1 on,
+  /// 0 off, null for a platform that published no switch.
+  ///
+  /// It used to be read as 0 whenever the key was absent or unreadable, which
+  /// is indistinguishable from a platform that switched the gate OFF — and
+  /// nothing read it, so nothing noticed. The gate honours it now
+  /// (`AppVersion.refusesEntryUntilUpdated`), so the difference matters: an
+  /// absent switch has to stay absent and leave the gate where it was.
   final int? status;
   final String? version;
   final String? link;
@@ -1181,7 +1215,7 @@ class PlatformVersion {
 
   factory PlatformVersion.fromJson(Map<String, dynamic> json) {
     return PlatformVersion(
-      status: int.tryParse(json['status']?.toString() ?? '0') ?? 0,
+      status: int.tryParse(json['status']?.toString() ?? ''),
       version: json['version'],
       link: json['link'],
     );

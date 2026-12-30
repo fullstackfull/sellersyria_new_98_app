@@ -1,24 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/bottom_sheet_topbar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_asset_image_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/custom_text_feild_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/guideline_warning_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_count_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_group_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_haptics.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_night_panel_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_notice_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_pane_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/core/app_context.dart';
+import 'package:syriacosmeticsmanger/features/profile/controllers/profile_controller.dart';
 import 'package:syriacosmeticsmanger/features/profile/domain/models/withdraw_model.dart';
+import 'package:syriacosmeticsmanger/features/shop/domain/models/payment_information_model.dart';
+import 'package:syriacosmeticsmanger/features/shop/helper/words_of_a_field.dart';
 import 'package:syriacosmeticsmanger/features/shop/screens/shop_screen.dart';
+import 'package:syriacosmeticsmanger/features/storefront/market_money.dart';
 import 'package:syriacosmeticsmanger/features/transaction/domain/models/transaction_model.dart';
 import 'package:syriacosmeticsmanger/features/wallet/controllers/wallet_controller.dart';
+import 'package:syriacosmeticsmanger/features/wallet/widgets/withdraw_balance_widget.dart';
 import 'package:syriacosmeticsmanger/helper/price_converter.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
+import 'package:syriacosmeticsmanger/theme/aura_motion.dart';
 
-import 'package:syriacosmeticsmanger/core/app_context.dart';
-
+/// How much of the balance is taken out, written as large as the balance itself, and where it goes: the
+/// ways the shop has kept first, then every other one with what it asks for. A request that waits is
+/// corrected on the same sheet.
 class CustomEditDialogWidget extends StatefulWidget {
   final double totalEarning;
   final TransactionModel? existingTransaction;
@@ -31,8 +40,10 @@ class CustomEditDialogWidget extends StatefulWidget {
 class CustomEditDialogWidgetState extends State<CustomEditDialogWidget> {
 
   final TextEditingController _balanceController = TextEditingController();
-  final List<String> groupItems = ['my_methods', 'other'];
   final WalletController walletController = Provider.of<WalletController>(Get.context!, listen: false);
+
+  /// Whether the button was pressed while something was still missing: from then on each field says so itself.
+  bool _wasAsked = false;
 
   @override
   void initState() {
@@ -78,424 +89,316 @@ class CustomEditDialogWidgetState extends State<CustomEditDialogWidget> {
   }
 
   @override
+  void dispose() {
+    _balanceController.dispose();
+    super.dispose();
+  }
+
+  bool get _isAmountMissing => (double.tryParse(_balanceController.text.trim()) ?? 0) <= 0;
+
+  @override
   Widget build(BuildContext context) {
-    List<DropdownMenuItem<MethodModel>> dropdownItems = [];
+    final bool isNew = widget.existingTransaction == null;
 
-
-
-    for (var values in groupItems) {
-      if((values == 'my_methods' &&  walletController.myMethodsIds.isNotEmpty) || values == 'other') {
-        dropdownItems.add(
-          DropdownMenuItem<MethodModel>(
-            enabled: false,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 8.0),
-              child: Text(
-                getTranslated(values, context) ?? '',
-                style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
-              ),
+    return Consumer<WalletController>(
+      builder: (BuildContext context, WalletController withdraw, _) => AuraSheetWidget(
+        title: getTranslated(isNew ? 'withdraw_balance' : 'withdraw_request', context)!,
+        actions: <Widget>[
+          if (!isNew)
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(getTranslated('cancel', context)!),
             ),
+          AuraBusyButtonWidget(
+            text: getTranslated(isNew ? 'withdraw' : 'update', context)!,
+            isBusy: withdraw.isLoading,
+            onPressed: () => _onSubmitTap(withdraw),
           ),
-        );
-      }
-
-      if(values == 'my_methods') {
-        dropdownItems.addAll(walletController.myMethodsIds.map((item) {
-          return DropdownMenuItem<MethodModel>(
-            value: item,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 16.0),
-              child: Text(item?.inputName ?? ''),
+        ],
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: <Widget>[
+          _amount(context),
+          const SizedBox(height: 22),
+          Text(getTranslated('withdrawn_method', context)!,
+              style: AuraType.title.copyWith(color: AuraPalette.of(context).text)),
+          const SizedBox(height: 12),
+          if (_wasAsked && withdraw.methodSelected == null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _missing(context, 'select_withdraw_method'),
             ),
-          );
-        }));
-      }
-
-      if(values == 'other') {
-        dropdownItems.addAll(walletController.methodsIds.map((item) {
-          return DropdownMenuItem<MethodModel>(
-            value: item,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 16.0),
-              child: Text(item?.inputName ?? ''),
-            ),
-          );
-        }));
-      }
-    }
-
-
-
-    return SingleChildScrollView(
-      child: Padding(padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom,),
-        child: Container(decoration: BoxDecoration(
-          color: Provider.of<ThemeController>(context).darkTheme ?
-          Theme.of(context).cardColor :
-          Theme.of(context).highlightColor,
-          borderRadius: const BorderRadius.only(topLeft:  Radius.circular(25), topRight: Radius.circular(25)),),
-          child: Container(width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-
-              const BottomSheetTopBarWidget(),
-
-              const SizedBox(height: Dimensions.paddingSizeExtraSmall,),
-              Consumer<WalletController>(
-                  builder: (context, withdraw,_) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault, horizontal: Dimensions.paddingSizeSmall),
-
-                      child: Column(children: [
-                        if(groupItems.isEmpty)
-                          GuidelineWarningWidget(
-                            guidelineStatus: GuidelineStatus.warning,
-                            content: RichText(
-                              text: TextSpan(
-                                style: DefaultTextStyle.of(context).style.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color),
-                                children: <InlineSpan>[
-                                  TextSpan(text: getTranslated('you_have_setup_any_payment_information', context) ?? ''),
-
-                                  WidgetSpan(
-                                    alignment: PlaceholderAlignment.baseline,
-                                    baseline: TextBaseline.alphabetic,
-                                    child: IntrinsicWidth(
-                                      child: InkWell(
-                                        onTap: () {
-                                          Navigator.pop(context);
-
-                                          Future.microtask(
-                                                  () =>Navigator.push(Get.context!, MaterialPageRoute(builder: (_)=> const ShopScreen(tabIndex: 1)))
-                                          );
-                                        },
-                                        child: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              getTranslated('payment_options', context) ?? '',
-                                              style: robotoRegular.copyWith(
-                                                color: Theme.of(context).colorScheme.surfaceTint,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 1),
-                                            Container(
-                                              height: 1,
-                                              color: Theme.of(context).colorScheme.surfaceTint,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  TextSpan(text: getTranslated('page', context) ?? ''),
-                                ],
-                              ),
-                              textAlign: TextAlign.left,
-                            ),
-                            showCrossButton: false,
-                          ),
-
-                        if(groupItems.isEmpty)
-                          const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal:Dimensions.paddingSizeSmall),
-                          decoration: BoxDecoration(color: Theme.of(context).cardColor,
-                            border: Border.all(width: .5, color: Theme.of(context).hintColor.withValues(alpha:.7)),
-                            borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall)),
-                          child: DropdownButton<MethodModel>(
-                            hint: Text(getTranslated('select_withdraw_method', context) ?? ''),
-                            value: (dropdownItems.isEmpty ? null : withdraw.methodSelected),
-                            items: dropdownItems,
-                            onChanged: (MethodModel? value) {
-                              withdraw.setMethodTypeIndex(value);
-                            },
-                            isExpanded: true, underline: const SizedBox()
-                          ),
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeDefault),
-
-
-                        if(withdraw.methodList.isNotEmpty &&
-                            withdraw.methodSelected?.methodInfo != null &&
-                            withdraw.methodSelected!.methodInfo!.isNotEmpty && withdraw.methodSelected?.type == 'my_methods')
-                          Container(
-                            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).hintColor.withValues(alpha: 0.07) ,
-                              borderRadius: const BorderRadius.all(Radius.circular(Dimensions.radiusDefault)),
-                            ),
-                            child: Column(
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const CustomAssetImageWidget(
-                                            Images.bankInfoIcon,
-                                            width: 15, height: 15
-                                        ),
-
-                                        const SizedBox(width: Dimensions.paddingSizeSmall),
-                                        Text(withdraw.methodSelected?.inputName ?? '', style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.paddingSizeDefault)),
-                                      ],
-                                    ),
-
-
-                                  ],
-                                ),
-                                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                                Container(
-                                    padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                                    decoration:  BoxDecoration(
-                                        borderRadius: const BorderRadius.all(Radius.circular(Dimensions.radiusSmall)),
-                                        color: Theme.of(context).cardColor
-                                    ),
-                                    child: Table(
-                                      columnWidths: const {
-                                        0 : FixedColumnWidth(100), // Fixed width for the label column
-                                      },
-                                      children: [
-
-                                        for (var methodInfo in withdraw.methodSelected?.methodInfo?.entries ?? {}.entries) ...[
-                                          _buildTableRow(
-                                            getTranslated(methodInfo.key, context) ?? '',
-                                            methodInfo.value ?? '',
-                                          ),
-
-                                          const TableRow(children: [
-                                            SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                                            SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                                          ]),
-                                        ]
-
-                                      ],
-                                    )
-                                ),
-
-                              ],
-                            ),
-                          ),
-
-
-
-                        if(withdraw.methodList.isNotEmpty &&
-                            withdraw.methodSelected?.methodFields != null &&
-                            withdraw.inputFieldControllerList.isNotEmpty &&
-                            withdraw.methodSelected!.methodFields!.isNotEmpty && withdraw.methodSelected?.type == 'other')
-                          ListView.builder(
-                              physics: const NeverScrollableScrollPhysics(),
-                              shrinkWrap: true,
-                              itemCount: withdraw.methodSelected?.methodFields?.length,
-                              itemBuilder: (context, index){
-                                String? type = withdraw.methodSelected?.methodFields![index].inputType;
-                                return Padding(
-                                  padding:  const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-                                  child: Column(mainAxisSize: MainAxisSize.min,crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      CustomTextFieldWidget(
-                                        textInputType: (type == 'number' || type == "phone") ? TextInputType.number : TextInputType.text,
-                                        border: true,
-                                        controller: withdraw.inputFieldControllerList[index],
-                                        hintText: withdraw.methodSelected?.methodFields![index].placeholder,
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }
-                          )
-
-
-                      ],),
-                    );
-                  }
-              ),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                child: CustomTextFieldWidget(
-                  controller: _balanceController,
-                  textInputType: TextInputType.number,
-                  textInputAction: TextInputAction.done,
-                  border: true,
-                  labelText: getTranslated('enter_withdraw_amount', context) ?? '',
-                  hintText: getTranslated('enter_withdraw_amount', context) ?? '',
-                  inputFormatters: [
-                    TextInputFormatter.withFunction((oldValue, newValue) {
-                      final text = newValue.text;
-
-                      // Remove any character not matching digits or decimal point
-                      final filtered = text.replaceAll(RegExp(r'[^0-9.]'), '');
-
-                      // Ensure only one decimal point and max 5 digits after decimal
-                      final parts = filtered.split('.');
-                      if (parts.length > 2) {
-                        return oldValue; // Invalid, more than one dot
-                      }
-
-                      if (parts.length == 2 && parts[1].length > 5) {
-                        return oldValue; // More than 5 decimals
-                      }
-
-                      return TextEditingValue(
-                        text: filtered,
-                        selection: TextSelection.collapsed(offset: filtered.length),
-                      );
-                    }),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: Dimensions.incrementButton),
-
-              widget.existingTransaction != null
-                  ? Row(children: [Expanded(
-                    child: InkWell(
-                      splashColor: Colors.transparent,
-                      onTap: () {
-                        Navigator.pop(context);
-                      },
-                      child: Card(
-                        color: Theme.of(context).hintColor.withValues(alpha: 0.15),
-                        shadowColor: Colors.transparent,
-                        margin: EdgeInsets.zero,
-                        child: SizedBox(height: 40,
-                          child: Center(
-                            child: Text(getTranslated('cancel', context)!,
-                              style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, fontWeight: FontWeight.w600, color: Theme.of(context).textTheme.bodyLarge?.color),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: Dimensions.paddingSizeDefault),
-
-                  Expanded(
-                    child: !Provider.of<WalletController>(context).isLoading ? Consumer<WalletController>(
-                      builder: (context, withdraw, _) {
-                        return InkWell(splashColor: Colors.transparent,
-                          onTap: () => _onSubmitTap(context, withdraw),
-                          child: Card(color: double.parse(_balanceController.text.isNotEmpty ? _balanceController.text : '0') <= 0 ? Theme.of(context).hintColor : Theme.of(context).primaryColor,
-                            margin: EdgeInsets.zero,
-                            child: SizedBox(height: 40,
-                              child: Center(
-                                child: Text(getTranslated('update', context)!,
-                                  style: TextStyle(fontSize: Dimensions.fontSizeLarge, fontWeight: FontWeight.w500, color: Theme.of(context).cardColor),
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ) : Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor))),
-                  ),
-                ],
-              ) : !Provider.of<WalletController>(context).isLoading ? Consumer<WalletController>(
-                builder: (context, withdraw, _) {
-                  return InkWell(splashColor: Colors.transparent,
-                    onTap: () => _onSubmitTap(context, withdraw),
-                    child: Card(
-                      color: double.parse(_balanceController.text.isNotEmpty ? _balanceController.text : '0') <= 0 ? Theme.of(context).hintColor : Theme.of(context).primaryColor,
-                      child: SizedBox(height: 40,
-                        child: Center(
-                          child: Text(getTranslated('withdraw', context)!,
-                            style: TextStyle(fontSize: Dimensions.fontSizeLarge, fontWeight: FontWeight.w500, color: Theme.of(context).cardColor),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ) : Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor))),
-            ],
-            ),
-          ),
-        ),
+          ..._ways(context, withdraw),
+        ]),
       ),
     );
   }
-  void _onSubmitTap(BuildContext context, WalletController withdraw) {
-    bool haveBlankTitle = false;
-    for (TextEditingController title in withdraw.inputFieldControllerList) {
-      if (title.text.isEmpty) {
-        haveBlankTitle = true;
-        break;
-      }
-    }
-    if (withdraw.methodSelected == null) {
-      Navigator.of(context).pop();
-      showCustomSnackBarWidget(getTranslated('select_withdraw_method', context), context, isToaster: true, sanckBarType: SnackBarType.warning);
-    } else if (withdraw.methodSelected?.type == 'my_methods' && withdraw.methodSelected?.methodFields != null && withdraw.inputFieldControllerList.isEmpty) {
-      Navigator.of(context).pop();
-      showCustomSnackBarWidget(getTranslated('please_fill_all_the_field', context), context, isToaster: true, sanckBarType: SnackBarType.warning);
-    } else if (haveBlankTitle && withdraw.methodSelected?.type != 'my_methods') {
-      Navigator.of(context).pop();
-      showCustomSnackBarWidget(getTranslated('please_fill_all_the_field', context), context, isToaster: true, sanckBarType: SnackBarType.warning);
-    } else if (_balanceController.text.trim() == '') {
-      Navigator.of(context).pop();
-      showCustomSnackBarWidget(getTranslated('please_enter_amount', context), context, isToaster: true, sanckBarType: SnackBarType.warning);
-    } else if ((double.tryParse(_balanceController.text) ?? 0) <= 0) {
-      Navigator.of(context).pop();
-      showCustomSnackBarWidget(getTranslated('withdraw_amount_should_be_grater_then', context), context, isToaster: true, sanckBarType: SnackBarType.warning);
-    } else {
-      withdrawBalance();
-    }
+
+  Widget _missing(BuildContext context, String word) => Text(getTranslated(word, context)!,
+      style: AuraType.note.copyWith(fontWeight: FontWeight.w700, color: AuraPalette.of(context).error));
+
+  /// The figure itself is the field.
+  Widget _amount(BuildContext context) {
+    return AuraNightPanelWidget(
+      margin: EdgeInsets.zero,
+      child: Builder(builder: (BuildContext context) {
+        final AuraPalette palette = AuraPalette.of(context);
+
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+          Text(getTranslated('withdraw_amount', context)!, style: AuraType.label.copyWith(color: palette.text)),
+          TextFormField(
+            controller: _balanceController,
+            keyboardType: MarketMoney.keyboardType(outsideMarket: TextInputType.number),
+            textInputAction: TextInputAction.done,
+            textDirection: TextDirection.ltr,
+            textAlign: Directionality.of(context) == TextDirection.rtl ? TextAlign.right : TextAlign.left,
+            cursorColor: palette.accent,
+            style: AuraType.figure(_sizeOfTheAmount, color: palette.text),
+            decoration: InputDecoration(
+              filled: false,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              border: UnderlineInputBorder(borderSide: BorderSide(color: palette.strongBorder)),
+              enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: palette.strongBorder)),
+              focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: palette.accent, width: 1.6)),
+              hintText: getTranslated('enter_withdraw_amount', context),
+              hintStyle: AuraType.note.copyWith(color: palette.mutedText),
+              suffixText: _currencies(context).length == 1 ? _currencies(context).single : null,
+              suffixStyle: AuraType.words(16, FontWeight.w700, palette.accent),
+            ),
+            inputFormatters: MarketMoney.inputFormatters(outsideMarket: [
+              TextInputFormatter.withFunction(_asAnAmount),
+            ]),
+          ),
+          const SizedBox(height: 10),
+          if (_wasAsked && _isAmountMissing)
+            _missing(context, _balanceController.text.trim().isEmpty ? 'enter_balance' : 'minimum_amount')
+          else
+            _whatThereIs(context),
+        ]);
+      }),
+    );
   }
 
-  void withdrawBalance() async {
-    String balance = '0';
-    double bal = 0;
-    balance = _balanceController.text.trim();
-    if (balance.isNotEmpty) {
-      bal = double.parse(balance);
-    }
-    if (balance.isEmpty) {
-      Navigator.of(context).pop();
-      showCustomSnackBarWidget(getTranslated('enter_balance', context), context, isToaster: true, sanckBarType: SnackBarType.warning);
+  /// The longer the amount, the smaller it stands, so that all of it is seen while it is typed.
+  double get _sizeOfTheAmount => switch (_balanceController.text.length) {
+        <= 9 => 44,
+        <= 12 => 34,
+        _ => 27,
+      };
+
+  /// What the balance is in; a request that was sent names its own.
+  List<String> _currencies(BuildContext context) => widget.existingTransaction == null
+      ? Provider.of<ProfileController?>(context)?.userInfoModel?.wallet?.currencies ?? const <String>[]
+      : <String>[if (widget.existingTransaction?.currencyCode case final String code) code];
+
+  /// How much can be asked for.
+  Widget _whatThereIs(BuildContext context) {
+    if (widget.existingTransaction != null) return const SizedBox.shrink();
+    final (String amount, String? currencies) =
+        balanceApart(PriceConverter.amountOfBalance(context, widget.totalEarning, _currencies(context), truncate: true));
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+      Text.rich(
+        TextSpan(
+          text: '${getTranslated('balance_withdraw', context)}  ',
+          children: <InlineSpan>[auraFigureSpan(amount, size: 17, color: palette.text)],
+        ),
+        style: AuraType.note.copyWith(color: palette.secondText),
+      ),
+      if (currencies != null) CurrenciesTogetherWidget(currencies),
+    ]);
+  }
+
+  TextEditingValue _asAnAmount(TextEditingValue oldValue, TextEditingValue newValue) {
+    final String filtered = newValue.text.replaceAll(RegExp(r'[^0-9.]'), '');
+    final List<String> parts = filtered.split('.');
+    if (parts.length > 2) return oldValue;
+    if (parts.length == 2 && parts[1].length > 5) return oldValue;
+
+    return TextEditingValue(
+      text: filtered,
+      selection: TextSelection.collapsed(offset: filtered.length),
+    );
+  }
+
+  /// The seller's own ways to be paid first, then every way there is.
+  List<Widget> _ways(BuildContext context, WalletController withdraw) {
+    final List<MethodModel> own = withdraw.myMethodsIds.nonNulls.toList();
+    final List<MethodModel> others = withdraw.methodsIds.nonNulls.toList();
+    if (own.isEmpty && others.isEmpty) return <Widget>[_noMethodYet(context)];
+
+    return <Widget>[
+      if (own.isNotEmpty) ...<Widget>[
+        for (final MethodModel way in own) _way(context, withdraw, way),
+        const SizedBox(height: 8),
+        Text(getTranslated('other', context)!,
+            style: AuraType.note.copyWith(color: AuraPalette.of(context).mutedText)),
+        const SizedBox(height: 8),
+      ],
+      for (final MethodModel way in others) _way(context, withdraw, way),
+    ];
+  }
+
+  Widget _way(BuildContext context, WalletController withdraw, MethodModel way) => WithdrawWayWidget(
+        way: way,
+        isChosen: identical(way, withdraw.methodSelected),
+        onChosen: () => withdraw.setMethodTypeIndex(way),
+        child: _aboutTheWay(context, withdraw, way),
+      );
+
+  Widget _noMethodYet(BuildContext context) {
+    return AuraNoticeWidget(
+      icon: Icons.info_outline_rounded,
+      action: TextButton(
+        onPressed: () {
+          Navigator.pop(context);
+          Future.microtask(() => Navigator.push(
+              Get.context!, MaterialPageRoute<void>(builder: (_) => const ShopScreen(tabIndex: 1))));
+        },
+        child: Text(getTranslated('payment_options', context) ?? ''),
+      ),
+      child: Text(getTranslated('you_have_setup_any_payment_information', context) ?? ''),
+    );
+  }
+
+  /// What is known about a way of the seller's own, or the fields another one asks for.
+  Widget? _aboutTheWay(BuildContext context, WalletController withdraw, MethodModel way) {
+    if (way.type == 'my_methods' && (way.methodInfo?.isNotEmpty ?? false)) {
+      return Column(children: <Widget>[
+        for (final MapEntry<String, dynamic> info in way.methodInfo!.entries)
+          AuraFactWidget(
+            name: nameOfField(info.key, context),
+            value: '${info.value ?? ''}',
+          ),
+      ]);
     }
 
-    // else if (bal > double.parse(PriceConverter.convertPriceWithoutSymbol(context, Provider.of<ProfileController>(context, listen: false).userInfoModel!.wallet!.totalEarning))) {
-    //   Navigator.of(context).pop();
-    //   showCustomSnackBarWidget(getTranslated('insufficient_balance', context), context, isToaster: true, sanckBarType: SnackBarType.warning);
-    // }
+    final List<InfoMethodFields> fields = way.methodFields ?? const <InfoMethodFields>[];
+    if (way.type != 'other' || fields.isEmpty || withdraw.inputFieldControllerList.length != fields.length) return null;
 
-    else if (bal <= 0) {
-      Navigator.of(context).pop();
-      showCustomSnackBarWidget(getTranslated('minimum_amount', context), context, isToaster: true, sanckBarType: SnackBarType.warning);
-    } else {
-      final walletController = Provider.of<WalletController>(context, listen: false);
-      if (widget.existingTransaction != null) {
-        await walletController.updateWithdrawRequest(bal.toString(), widget.existingTransaction!.id!, context);
-      } else {
-        await walletController.updateBalance(bal.toString(), context);
-      }
+    return Column(children: <Widget>[
+      for (final (int index, InfoMethodFields field) in fields.indexed)
+        AuraFieldWidget(
+          name: nameOfField(field.inputName ?? '', context),
+          isRequired: true,
+          margin: EdgeInsets.only(bottom: index == fields.length - 1 ? 0 : 14),
+          child: TextFormField(
+            controller: withdraw.inputFieldControllerList[index],
+            keyboardType: const <String>['number', 'phone'].contains(field.inputType) ? TextInputType.number : TextInputType.text,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: field.placeholder,
+              errorText: _wasAsked && withdraw.inputFieldControllerList[index].text.trim().isEmpty
+                  ? getTranslated('please_fill_all_the_field', context)
+                  : null,
+            ),
+          ),
+        ),
+    ]);
+  }
+
+  void _onSubmitTap(WalletController withdraw) {
+    final bool isAFieldEmpty = withdraw.methodSelected?.type != 'my_methods' &&
+        withdraw.inputFieldControllerList.any((TextEditingController field) => field.text.trim().isEmpty);
+
+    if (_isAmountMissing || withdraw.methodSelected == null || isAFieldEmpty) {
+      AuraHaptics.warning();
+      setState(() => _wasAsked = true);
+      return;
     }
+    withdrawBalance();
+  }
+
+  Future<void> withdrawBalance() async {
+    final String balance = double.parse(_balanceController.text.trim()).toString();
+    final TransactionModel? existing = widget.existingTransaction;
+
+    existing == null
+        ? await walletController.updateBalance(balance, context)
+        : await walletController.updateWithdrawRequest(balance, existing.id!, context);
   }
 }
 
+/// One way to be paid, as a row that is chosen; the chosen one opens and shows what it needs or knows.
+class WithdrawWayWidget extends StatelessWidget {
+  const WithdrawWayWidget({
+    super.key,
+    required this.way,
+    required this.isChosen,
+    required this.onChosen,
+    this.child,
+  });
 
-TableRow _buildTableRow(String label, String value) {
-  return TableRow(
-    children: [
-      Text(
-          formatField(label),
-          style: robotoMedium.copyWith(color: Theme.of(Get.context!).hintColor, fontSize: Dimensions.fontSizeDefault)
-      ),
+  final MethodModel way;
+  final bool isChosen;
+  final VoidCallback onChosen;
+  final Widget? child;
 
-      Text(
-          ': $value',
-          style: robotoMedium.copyWith(color: Theme.of(Get.context!).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeDefault)
-      ),
-    ],
-  );
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return AuraPaneWidget(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.zero,
+      corner: 20,
+      edge: isChosen ? palette.accent : null,
+      child: Column(children: <Widget>[
+        Semantics(
+          inMutuallyExclusiveGroup: true,
+          checked: isChosen,
+          child: InkWell(
+            onTap: () {
+              AuraHaptics.selection();
+              onChosen();
+            },
+            borderRadius: BorderRadius.circular(20),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              child: Row(spacing: 13, children: <Widget>[
+                _Dot(isOn: isChosen),
+                Expanded(
+                  child: Text(way.inputName ?? '',
+                      style: AuraType.label.copyWith(fontSize: 15, color: palette.text)),
+                ),
+                if (way.isDefault ?? false)
+                  Text(getTranslated('default', context)!,
+                      style: AuraType.note.copyWith(color: palette.mutedText)),
+              ]),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: AuraMotion.of(context).duration,
+          curve: AuraMotion.curve,
+          alignment: Alignment.topCenter,
+          child: isChosen && child != null
+              ? Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: child)
+              : const SizedBox(width: double.infinity),
+        ),
+      ]),
+    );
+  }
 }
 
-String formatField(String input) {
-  return input.split('_').where((word) => word.isNotEmpty) // Remove empty strings
-      .map((word) => word[0].toUpperCase() + word.substring(1)).join(' ');
+/// The mark of the one that is chosen among several.
+class _Dot extends StatelessWidget {
+  const _Dot({required this.isOn});
+
+  final bool isOn;
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return AnimatedContainer(
+      duration: AuraMotion.of(context).duration,
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: isOn ? palette.accent : palette.strongBorder, width: isOn ? 7 : 1.5),
+      ),
+    );
+  }
 }

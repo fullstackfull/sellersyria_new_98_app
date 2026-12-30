@@ -1,118 +1,107 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_apart.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_face_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_press_widget.dart';
 import 'package:syriacosmeticsmanger/features/chat/domain/models/chat_model.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
-import 'package:syriacosmeticsmanger/features/chat/controllers/chat_controller.dart';
+import 'package:syriacosmeticsmanger/features/chat/domain/models/chat_person.dart';
+import 'package:syriacosmeticsmanger/features/chat/widgets/unread_mark_widget.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
-import 'package:syriacosmeticsmanger/features/chat/screens/chat_screen.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// One conversation: a face, and the last thing that was said in a bubble that points to it.
 class ChatCardWidget extends StatelessWidget {
-  final Chat? chat;
-  final Function callBack;
-  const ChatCardWidget({super.key, this.chat, required this.callBack});
+  const ChatCardWidget({
+    super.key,
+    required this.chat,
+    required this.person,
+    required this.onOpen,
+  });
+
+  final Chat chat;
+  final ChatPerson person;
+  final VoidCallback onOpen;
+
+  static const Radius _round = Radius.circular(20);
 
   @override
   Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+    final int unread = chat.unseenMessageCount ?? 0;
 
-    int? id = Provider.of<ChatController>(context, listen: false).userTypeIndex == 0 ?
-    chat!.customer?.id?? -1 : chat!.deliveryManId;
-
-    String? image = Provider.of<ChatController>(context, listen: false).userTypeIndex == 0 ?
-    chat!.customer != null? chat?.customer?.imageFullUrl?.path: '' : chat!.deliveryMan?.imageFullUrl?.path;
-
-    String name = Provider.of<ChatController>(context, listen: false).userTypeIndex == 0 ?
-    chat!.customer != null?
-    '${chat!.customer?.fName} ${chat!.customer?.lName}' :'Deleted' :
-    '${chat!.deliveryMan?.fName??'Deliveryman'} ${chat!.deliveryMan?.lName??'Deleted'}';
-
-
-    return Padding(
-      padding:  const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall),
-      child: InkWell(
-        splashColor: Colors.transparent,
-        onTap: () {
-          if (chat == null) return;
-
-          Provider.of<ChatController>(context, listen: false).seenMessage( context, id, id);
-          callBack();
-
-          if(name.trim() == "Deleted"){
-            showCustomSnackBarWidget('Customer was deleted', context,  sanckBarType: SnackBarType.success);
-          } else {
-            Navigator.push(context, MaterialPageRoute(builder: (_) {
-              return ChatScreen(userId: id, name: name, chat: chat!);
-            }));
-          }
-        },
-        child: Container(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-          width: MediaQuery.sizeOf(context).width,
-          decoration: BoxDecoration(
-            color: (chat?.seenBySeller ?? false)  ? null : Theme.of(context).primaryColor.withValues(alpha: 0.05),
-          ),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.center,mainAxisAlignment: MainAxisAlignment.center,children: [
-
-            ClipRRect(borderRadius: BorderRadius.circular(100),
-              child: CachedNetworkImage(
-                errorWidget: (ctx, url ,err )=>Image.asset(Images.placeholderImage,
-                  height: Dimensions.chatImage, width: Dimensions.chatImage, fit: BoxFit.cover,),
-                placeholder: (ctx, url )=>Image.asset(Images.placeholderImage),
-                imageUrl: '$image',
-                fit: BoxFit.cover, height: Dimensions.chatImage, width: Dimensions.chatImage,
-              ),
+    return AuraPressWidget(
+      onTap: onOpen,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: <Widget>[
+        AuraFaceWidget(name: person.name, address: person.address, size: 48),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 11, 14, 12),
+            decoration: BoxDecoration(
+              color: palette.surface,
+              borderRadius: const BorderRadiusDirectional.only(
+                  topStart: _round,
+                  topEnd: _round,
+                  bottomEnd: _round,
+                  bottomStart: Radius.circular(5)),
+              border: Border.all(
+                  color: unread > 0 ? palette.accent : palette.border),
             ),
-            const SizedBox(width: Dimensions.paddingSizeSmall,),
-
-            Expanded(
-              child: Column(crossAxisAlignment:CrossAxisAlignment.start, children: [
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(name, style: titilliumSemiBold.copyWith(
-                      color: (chat?.seenBySeller ?? false)
-                        ? Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.5)
-                        : Theme.of(context).textTheme.bodyLarge?.color,
-                    )),
-
-                    Text(
-                      DateConverter.customTime(DateTime.parse(chat!.createdAt!), context: context),
-                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(children: <Widget>[
+                    Expanded(
+                      child: Text(person.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              AuraType.label.copyWith(color: palette.text)),
                     ),
-                  ],
-                ),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.center,children: [
-                  Flexible(
-                    child: Text( (chat!.message == null && chat!.attachment != null) ? getTranslated('sent_attachment', context)! : chat!.message??'',
-                      maxLines: 2,overflow: TextOverflow.ellipsis,
-                      style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault,
-                        color: (chat?.seenBySeller ?? false) ? Theme.of(context).hintColor : Theme.of(context).textTheme.bodyLarge?.color,
-                      ),
-                    ),
-                  ),
-
-                  if((chat?.unseenMessageCount ?? 0 )> 0)
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-                  if((chat?.unseenMessageCount ?? 0 )> 0)
-                    CircleAvatar(radius: 12, backgroundColor: Theme.of(context).primaryColor,
-                      child: Text('${chat?.unseenMessageCount ?? 0}', style: titilliumRegular.copyWith(
-                        color: Theme.of(context).cardColor,
-                        fontSize: Dimensions.fontSizeSmall,
-                      )),
-                    )
+                    const SizedBox(width: 10),
+                    Text(DayNames.hour(context, chat.createdAt),
+                        style: AuraType.small.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: palette.mutedText)),
+                  ]),
+                  const SizedBox(height: 4),
+                  Row(children: <Widget>[
+                    Expanded(child: _lastSaid(context, palette, unread > 0)),
+                    if (unread > 0) ...<Widget>[
+                      const SizedBox(width: 10),
+                      UnreadMarkWidget(count: unread),
+                    ],
+                  ]),
                 ]),
-
-
-              ]),
-            )
-          ]),
+          ),
         ),
-      ),
+      ]),
+    );
+  }
+
+  Widget _lastSaid(BuildContext context, AuraPalette palette, bool isNew) {
+    final bool isMine =
+        chat.sentByCustomer == false && chat.sentByDeliveryMan == false;
+    final bool isAttachment =
+        (chat.message?.isEmpty ?? true) && chat.attachment != null;
+
+    return Text.rich(
+      TextSpan(children: <InlineSpan>[
+        if (isMine)
+          TextSpan(
+              text: '${getTranslated('you_wrote', context)}: ',
+              style: TextStyle(color: palette.mutedText)),
+        TextSpan(
+            text: isAttachment
+                ? getTranslated('sent_attachment', context)
+                : auraApart(chat.message ?? '')),
+      ]),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: AuraType.note.copyWith(
+          height: 1.5,
+          fontWeight: isNew ? FontWeight.w700 : FontWeight.w500,
+          color: isNew ? palette.text : palette.secondText),
     );
   }
 }

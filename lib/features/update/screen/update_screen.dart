@@ -1,72 +1,68 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_gate_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
 import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
+import 'package:syriacosmeticsmanger/features/splash/domain/models/config_model.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/utill/app_constants.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
-import 'package:syriacosmeticsmanger/core/app_context.dart';
-
+/// A version that is too old stands before the door with a parcel on the counter: the new one, which has to be fetched first.
 class UpdateScreen extends StatelessWidget {
   const UpdateScreen({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+  /// Where the new version may be fetched, in the order it is tried: the page the shop published and, on Android, the app's own page in
+  /// Google Play, which needs no one to publish it. Apple gives a page a number, and nobody has written down the one of this app.
+  static List<String> storesOf(SellerAppVersionControl? versions,
+      {required bool isIos, required bool isAndroid}) {
+    final String published =
+        ((isIos ? versions?.forIos : versions?.forAndroid)?.link ?? '').trim();
 
-            Image.asset(
-              color: Theme.of(context).primaryColor,
-              Images.update,
-              width: MediaQuery.of(context).size.height * 0.4,
-              height: MediaQuery.of(context).size.height * 0.4,
-            ),
-            SizedBox(height: MediaQuery.of(context).size.height * 0.01),
-
-            Text(
-              getTranslated('update', context)!,
-              style: robotoBold.copyWith(fontSize: MediaQuery.of(context).size.height * 0.023, color: Theme.of(context).primaryColor),
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: MediaQuery.of(context).size.height * 0.01),
-
-            Text(
-              getTranslated('your_app_is_deprecated', context)!,
-              style: robotoRegular.copyWith(fontSize: MediaQuery.of(context).size.height * 0.0175, color: Theme.of(context).disabledColor),
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: MediaQuery.of(context).size.height * 0.04),
-
-            CustomButtonWidget(btnTxt: getTranslated('update_now', context)!, onTap: () async {
-              const String defaultAndroidUrl = 'https://play.google.com/store/apps/details?id=com.syriacosmeticsmanger.app';
-              String? appUrl;
-              if(Platform.isAndroid) {
-                appUrl = Provider.of<SplashController>(context, listen: false).configModel?.sellerAppVersionControl?.forAndroid?.link;
-                if (appUrl == null || appUrl.trim().isEmpty) {
-                  appUrl = defaultAndroidUrl;
-                }
-              }else if(Platform.isIOS) {
-                appUrl = Provider.of<SplashController>(context, listen: false).configModel?.sellerAppVersionControl?.forIos?.link;
-              }
-
-              if(appUrl != null && appUrl.trim().isNotEmpty) {
-                await launchUrlString(appUrl.trim(), mode: LaunchMode.externalApplication);
-              }else {
-                showCustomSnackBarWidget('${getTranslated('can_not_launch', Get.context!)!}  $appUrl', Get.context!);
-              }
-
-            }),
-          ]),
-        ),
-      ),
-    );
+    return <String>[
+      if (published.isNotEmpty) published,
+      if (isAndroid)
+        'https://play.google.com/store/apps/details?id=${AppConstants.androidApplicationId}',
+    ];
   }
+
+  Future<void> _fetch(BuildContext context) async {
+    final List<String> stores = storesOf(
+        Provider.of<SplashController>(context, listen: false)
+            .configModel
+            ?.sellerAppVersionControl,
+        isIos: Platform.isIOS,
+        isAndroid: Platform.isAndroid);
+    for (final String store in stores) {
+      if (await _opens(store)) return;
+    }
+    if (!context.mounted) return;
+    showCustomSnackBarWidget(
+        getTranslated('can_not_launch', context), context);
+  }
+
+  /// An address that is none, or that nothing on the phone opens, is an error of the launcher and not an answer of it.
+  Future<bool> _opens(String store) async {
+    try {
+      return await launchUrlString(store, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AuraGateWidget(
+        title: getTranslated('update_to_go_on', context)!,
+        note: getTranslated('your_app_is_deprecated', context),
+        standing: const AuraSceneWidget(AuraScene.parcelOpen,
+            size: AuraGateWidget.height),
+        child: FilledButton.icon(
+          onPressed: () => _fetch(context),
+          icon: const Icon(Icons.open_in_new_rounded, size: 20),
+          label: Text(getTranslated('update_now', context)!),
+        ),
+      );
 }

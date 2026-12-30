@@ -1,17 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/confirmation_dialog_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_dialog_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_count_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_empty_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_fair_line_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_figure_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_notice_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_pane_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_section_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stage_name_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stage_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
+import 'package:syriacosmeticsmanger/data/model/currency_figures.dart';
 import 'package:syriacosmeticsmanger/features/seller_center/controllers/seller_center_controller.dart';
+import 'package:syriacosmeticsmanger/features/seller_center/domain/models/payout_account_model.dart';
 import 'package:syriacosmeticsmanger/features/seller_center/domain/models/payout_models.dart';
+import 'package:syriacosmeticsmanger/features/seller_center/widgets/money_flacon_widget.dart';
+import 'package:syriacosmeticsmanger/features/seller_center/widgets/payout_cheque_widget.dart';
 import 'package:syriacosmeticsmanger/features/seller_center/widgets/request_payout_sheet_widget.dart';
-import 'package:syriacosmeticsmanger/features/seller_center/widgets/status_pill_widget.dart';
 import 'package:syriacosmeticsmanger/helper/price_converter.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
 /// Ledger payouts: what is available, pending and reserved, what can actually
 /// be withdrawn right now, and the history of requests with their state.
@@ -29,260 +42,251 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
     super.initState();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: CustomAppBarWidget(title: getTranslated('payouts', context)),
-      body: RefreshIndicator(
-        onRefresh: () => Provider.of<SellerCenterController>(context, listen: false).getPayouts(),
-        color: Theme.of(context).cardColor,
-        backgroundColor: Theme.of(context).primaryColor,
-        child: Consumer<SellerCenterController>(
-          builder: (context, sellerCenter, _) {
-            final PayoutOverviewModel? payouts = sellerCenter.payouts;
-            if (payouts == null) {
-              return ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
-                SizedBox(
-                  height: MediaQuery.of(context).size.height * .6,
-                  child: Center(child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor),
-                  )),
-                ),
-              ]);
-            }
+  /// A refusal is not a ceiling of zero and not an unlimited one: there is no ceiling, so there is nothing to
+  /// ask against. `hasWithdrawableFigure` is named as well as the figure itself, so a server that ever
+  /// answered both a figure and a refusal refuses the request rather than letting the figure win (K-04.2).
+  bool _canRequest(PayoutOverviewModel payouts) {
+    final bool canRequest = payouts.hasWithdrawableFigure &&
+        payouts.withdrawable! > 0 &&
+        payouts.payoutEligible &&
+        !payouts.inCoolingPeriod;
 
-            final bool canRequest = payouts.withdrawable > 0
-                && payouts.payoutEligible
-                && !payouts.inCoolingPeriod;
-
-            return ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-              children: [
-                _WithdrawableCardWidget(payouts: payouts, canRequest: canRequest),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                // Every bucket the ledger reports, including the ones it returns
-                // as negatives (money held for a request, money already paid
-                // out). All four are shown because they sum to the total — drop
-                // one and the column silently stops adding up.
-                _CardWidget(children: [
-                  _BalanceRowWidget(title: 'available', amount: payouts.available),
-                  _BalanceRowWidget(title: 'pending', amount: payouts.pending),
-                  _BalanceRowWidget(title: 'on_hold', amount: payouts.reserved),
-                  _BalanceRowWidget(title: 'already_paid_out', amount: payouts.paid),
-                  Divider(height: Dimensions.paddingSizeLarge,
-                      color: Theme.of(context).hintColor.withValues(alpha: .15)),
-                  _BalanceRowWidget(title: 'total_balance', amount: payouts.balance, isBold: true),
-                ]),
-
-                // A refusal the seller can act on beats a disabled button with no reason.
-                if (!payouts.payoutEligible) ...[
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                  _NoticeWidget(
-                    message: getTranslated('kyc_verification_required', context)!,
-                    color: Theme.of(context).colorScheme.tertiary,
-                  ),
-                ],
-                if (payouts.inCoolingPeriod) ...[
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                  _NoticeWidget(
-                    message: getTranslated('bank_details_recently_changed', context)!,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                ],
-
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
-                  child: Text(getTranslated('payout_history', context)!,
-                      style: robotoMedium.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                ),
-
-                if (payouts.requests.isEmpty)
-                  _CardWidget(children: [
-                    Text(getTranslated('no_payout_request_yet', context)!,
-                        style: robotoRegular.copyWith(color: Theme.of(context).hintColor)),
-                  ])
-                else
-                  ...payouts.requests.map((request) => Padding(
-                    padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-                    child: _PayoutRequestCardWidget(request: request),
-                  )),
-              ],
-            );
-          },
-        ),
-      ),
-    );
+    return payouts.choosesAnAccount ? payouts.askableAccounts.isNotEmpty : canRequest;
   }
-}
-
-class _WithdrawableCardWidget extends StatelessWidget {
-  final PayoutOverviewModel payouts;
-  final bool canRequest;
-  const _WithdrawableCardWidget({required this.payouts, required this.canRequest});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-      decoration: BoxDecoration(
-        color: Theme.of(context).primaryColor,
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Image.asset(Images.cardWhite, height: Dimensions.logoHeight, width: Dimensions.logoHeight),
-        const SizedBox(height: Dimensions.paddingSizeDefault),
+    return Consumer<SellerCenterController>(builder: (BuildContext context, SellerCenterController sellerCenter, _) {
+      final PayoutOverviewModel? payouts = sellerCenter.payouts;
 
-        Text(getTranslated('withdrawable_balance', context)!,
-            style: robotoRegular.copyWith(
-                fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).cardColor)),
-        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-        // The withdrawable figure is a ceiling, so it truncates rather than
-        // rounds — rounding up would advertise more than the ledger allows.
-        Text(PriceConverter.convertPriceForWithdraw(context, payouts.withdrawable),
-            style: robotoMedium.copyWith(
-                fontSize: Dimensions.fontSizeMaxLarge, color: Theme.of(context).cardColor)),
-        const SizedBox(height: Dimensions.paddingSizeDefault),
-
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).cardColor,
-              disabledBackgroundColor: Theme.of(context).cardColor.withValues(alpha: .5),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusSmall)),
-            ),
-            onPressed: !canRequest ? null : () => showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              backgroundColor: Colors.transparent,
-              builder: (_) => RequestPayoutSheetWidget(payouts: payouts),
-            ),
-            child: Text(getTranslated('request_payout', context)!,
-                style: robotoMedium.copyWith(color: Theme.of(context).primaryColor)),
+      return Scaffold(
+        appBar: CustomAppBarWidget(title: getTranslated('payouts', context)),
+        bottomNavigationBar: payouts == null
+            ? null
+            : AuraBottomBarWidget(children: <Widget>[
+                FilledButton(
+                  onPressed: !_canRequest(payouts)
+                      ? null
+                      : () => showAuraSheet<void>(context, (_) => RequestPayoutSheetWidget(payouts: payouts)),
+                  child: Text(getTranslated('request_payout', context)!),
+                ),
+              ]),
+        body: RefreshIndicator(
+          onRefresh: () => Provider.of<SellerCenterController>(context, listen: false).getPayouts(),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(top: 8, bottom: 32),
+            children: payouts == null
+                ? <Widget>[
+                    AuraUnreadWidget(
+                      why: sellerCenter.whyNotRead('payouts'),
+                      again: sellerCenter.getPayouts,
+                      waiting: const Column(children: <Widget>[
+                        AuraBonesWidget(of: AuraBones.stage, height: 230),
+                        SizedBox(height: 28),
+                        AuraBonesWidget(height: 150, count: 2),
+                      ]),
+                    ),
+                  ]
+                : _parts(context, payouts),
           ),
         ),
-      ]),
-    );
+      );
+    });
   }
-}
 
-class _PayoutRequestCardWidget extends StatelessWidget {
-  final PayoutRequestModel request;
-  const _PayoutRequestCardWidget({required this.request});
-
-  @override
-  Widget build(BuildContext context) {
-    return _CardWidget(children: [
-      Row(children: [
-        Expanded(
-          child: Text(PriceConverter.convertPrice(context, request.amount),
-              style: robotoMedium.copyWith(
-                  fontSize: Dimensions.fontSizeLarge,
-                  color: Theme.of(context).textTheme.bodyLarge?.color)),
+  List<Widget> _parts(BuildContext context, PayoutOverviewModel payouts) {
+    return <Widget>[
+      _WithdrawableStage(payouts: payouts),
+      // A refusal the seller can act on beats a disabled button with no reason.
+      if (!payouts.choosesAnAccount)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(children: _reasons(context, !payouts.payoutEligible, payouts.inCoolingPeriod)),
         ),
-        StatusPillWidget(status: request.status),
-      ]),
-      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-      Text(request.reference ?? '',
-          style: robotoRegular.copyWith(
-              fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor)),
-
-      if (request.isOpen && request.id != null) ...[
-        const SizedBox(height: Dimensions.paddingSizeSmall),
-        Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: TextButton(
-            onPressed: () => showAnimatedDialogWidget(
-              context,
-              ConfirmationDialogWidget(
-                icon: Images.accountDeleteWarning,
-                title: getTranslated('cancel_payout_request', context),
-                description: getTranslated('cancel_payout_request_confirmation', context),
-                onYesPressed: () {
-                  Navigator.pop(context);
-                  Provider.of<SellerCenterController>(context, listen: false).cancelPayout(request.id!);
-                },
-              ),
-              isFlip: true,
-            ),
-            child: Text(getTranslated('cancel_request', context)!,
-                style: robotoMedium.copyWith(
-                    fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).colorScheme.error)),
+      if (payouts.choosesAnAccount)
+        for (final PayoutAccountModel account in payouts.accounts)
+          _AccountWidget(
+            account: account,
+            reasons: _reasons(context, !payouts.isEligible(account), payouts.isHeldUp(account)),
+          ),
+      AuraSectionTitleWidget(
+        title: getTranslated('where_your_money_stands', context)!,
+        padding: const EdgeInsets.fromLTRB(20, 32, 20, 16),
+      ),
+      ..._ledgers(context, payouts),
+      AuraSectionTitleWidget(
+        title: getTranslated('payout_history', context)!,
+        note: payouts.requests.length > 1 ? getTranslated('newest_first', context) : null,
+        padding: const EdgeInsets.fromLTRB(20, 34, 20, 14),
+      ),
+      if (payouts.requests.isEmpty)
+        AuraEmptyWidget(
+          scene: AuraScene.card,
+          title: getTranslated('no_payout_request_yet', context)!,
+          note: getTranslated('no_payout_request_yet_note', context),
+        ),
+      for (final PayoutRequestModel request in payouts.requests)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: PayoutChequeWidget(
+            request: request,
+            amount: _amountOf(context, request, payouts),
+            onCancel: request.isOpen && request.id != null
+                ? () => Provider.of<SellerCenterController>(context, listen: false).cancelPayout(request.id!)
+                : null,
           ),
         ),
-      ],
-    ]);
+    ];
   }
-}
 
-class _BalanceRowWidget extends StatelessWidget {
-  final String title;
-  final double amount;
-  final bool isBold;
-  const _BalanceRowWidget({required this.title, required this.amount, this.isBold = false});
+  /// Where the shop is owed several currencies, each request is written in the one it was made in.
+  String _amountOf(BuildContext context, PayoutRequestModel request, PayoutOverviewModel payouts) {
+    final String currency = request.currency ?? '';
 
-  @override
-  Widget build(BuildContext context) {
-    final TextStyle style = (isBold ? robotoMedium : robotoRegular)
-        .copyWith(color: Theme.of(context).textTheme.bodyLarge?.color);
+    return payouts.choosesAnAccount && currency.isNotEmpty
+        ? PriceConverter.amountOfBalance(context, request.amount, <String>[currency])
+        : PriceConverter.convertPrice(context, request.amount);
+  }
+
+  /// Every bucket the ledger reports. What is held for a request and what was paid out arrive as sums taken off, with a
+  /// minus; their names say that already, so they are written without it.
+  ///
+  /// Two currencies have no combined buckets, so each currency's own are shown. A figure in a currency that
+  /// is named is written as it came rather than converted: these are different kinds of money. The refusal
+  /// is never printed as 0.00, because a zero is a figure a seller acts on (K-04.2).
+  List<Widget> _ledgers(BuildContext context, PayoutOverviewModel payouts) {
+    if (!payouts.totalsRefused) {
+      return <Widget>[
+        _ledger(null, <String, double?>{
+          'available': payouts.available,
+          'pending': payouts.pending,
+          'on_hold': payouts.reserved?.abs(),
+          'already_paid_out': payouts.paid?.abs(),
+          'total_balance': payouts.balance,
+        }, (double amount) => PriceConverter.convertPrice(context, amount)),
+      ];
+    }
+
+    return <Widget>[
+      for (final CurrencyFiguresModel group in payouts.balancesByCurrency)
+        _ledger(group.currencyCode, <String, double?>{
+          'available': group['available'],
+          'pending': group['pending'],
+          'on_hold': group['reserved']?.abs(),
+          'already_paid_out': group['paid']?.abs(),
+          'total_balance': group['balance'],
+        }, (double amount) => PriceConverter.amountOfCurrency(context, amount, group.currencyCode)),
+    ];
+  }
+
+  Widget _ledger(String? currency, Map<String, double?> buckets, String Function(double amount) written) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall),
-      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text(getTranslated(title, context)!, style: style),
-        Text(PriceConverter.convertPrice(context, amount), style: style),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+        if (currency != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(currency, style: AuraType.title.copyWith(color: AuraPalette.of(context).accent)),
+          ),
+        MoneyFlaconWidget(buckets: buckets, written: written),
       ]),
     );
   }
-}
 
-class _NoticeWidget extends StatelessWidget {
-  final String message;
-  final Color color;
-  const _NoticeWidget({required this.message, required this.color});
+  /// What stands between the seller and a payout.
+  List<Widget> _reasons(BuildContext context, bool isUnverified, bool isHeldUp) {
+    final AuraPalette palette = AuraPalette.of(context);
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .08),
-        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-        border: Border.all(color: color.withValues(alpha: .3)),
-      ),
-      child: Row(children: [
-        Icon(Icons.info_outline_rounded, size: Dimensions.iconSizeSmall, color: color),
-        const SizedBox(width: Dimensions.paddingSizeSmall),
-        Expanded(
-          child: Text(message,
-              style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: color)),
+    return <Widget>[
+      if (isUnverified)
+        AuraNoticeWidget(
+          icon: Icons.verified_user_outlined,
+          color: palette.warning,
+          margin: const EdgeInsets.only(top: 12),
+          child: Text(getTranslated('kyc_verification_required', context)!),
         ),
-      ]),
+      if (isHeldUp)
+        AuraNoticeWidget(
+          icon: Icons.schedule_rounded,
+          color: palette.warning,
+          margin: const EdgeInsets.only(top: 12),
+          child: Text(getTranslated('bank_details_recently_changed', context)!),
+        ),
+    ];
+  }
+}
+
+/// What may be asked for now. Two currencies and there is no one ceiling, so the reason the server gave stands
+/// where the figure would have been: a zero looks authoritative in a way a sentence does not (K-04.2).
+class _WithdrawableStage extends StatelessWidget {
+  const _WithdrawableStage({required this.payouts});
+
+  final PayoutOverviewModel payouts;
+
+  @override
+  Widget build(BuildContext context) {
+    return AuraStageWidget(
+      child: Builder(builder: (BuildContext context) {
+        final AuraPalette palette = AuraPalette.of(context);
+
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+          AuraStageNameWidget(getTranslated('withdrawable_balance', context)!, buttons: 0),
+          const SizedBox(height: 12),
+          if (payouts.totalsRefused)
+            Text(getTranslated(payouts.totalsRefusedBecause!, context) ?? payouts.totalsRefusedBecause!,
+                style: AuraType.title.copyWith(height: 1.5, color: palette.text))
+          else
+            // The figure is a ceiling, so it is cut and not rounded: rounding up would advertise more than
+            // the ledger allows.
+            AuraCountWidget(PriceConverter.convertPriceForWithdraw(context, payouts.withdrawable ?? 0),
+                markColor: palette.accent),
+          if ((payouts.withdrawable ?? 0) < 0 && !payouts.totalsRefused) const _BelowZero(),
+        ]);
+      }),
     );
   }
 }
 
-class _CardWidget extends StatelessWidget {
-  final List<Widget> children;
-  const _CardWidget({required this.children});
+/// Why there can be less than nothing to withdraw, and what becomes of it.
+class _BelowZero extends StatelessWidget {
+  const _BelowZero();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Text(getTranslated('withdrawable_below_zero', context)!,
+            style: AuraType.note.copyWith(height: 1.55, color: AuraPalette.of(context).secondText)),
+      );
+}
+
+/// One balance of a shop that has several: what may be asked from it, and what stands in the way.
+class _AccountWidget extends StatelessWidget {
+  const _AccountWidget({required this.account, required this.reasons});
+
+  final PayoutAccountModel account;
+  final List<Widget> reasons;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        boxShadow: [
-          BoxShadow(color: Theme.of(context).primaryColor.withValues(alpha: .05),
-              spreadRadius: -3, blurRadius: 12, offset: Offset.fromDirection(0, 6)),
-        ],
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+    final AuraPalette palette = AuraPalette.of(context);
+    final String name = account.nameIn(context);
+
+    return AuraPaneWidget(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        Text(name.isEmpty ? account.currency : name, style: AuraType.title.copyWith(color: palette.text)),
+        const SizedBox(height: 8),
+        AuraFairLineWidget(
+          words: Text(getTranslated('withdrawable_balance', context)!,
+              style: AuraType.note.copyWith(color: palette.mutedText)),
+          figure: AuraFigureText(account.ceilingIn(context),
+              size: 27, color: palette.text, markColor: palette.accent),
+        ),
+        if (account.withdrawable < 0) const _BelowZero(),
+        ...reasons,
+      ]),
     );
   }
 }

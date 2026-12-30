@@ -18,6 +18,12 @@ class BankInfoController extends ChangeNotifier {
   bool _showWarning = true;
   bool get showWarning => _showWarning;
 
+  void setBankInfo(ProfileInfoModel? info) {
+    if (info == null) return;
+    _bankInfo = info;
+    notifyListeners();
+  }
+
   /// The bank details, or an empty set of them.
   ///
   /// Screens read these fields straight off, so handing them a null after a
@@ -35,17 +41,17 @@ class BankInfoController extends ChangeNotifier {
     notifyListeners();
   }
 
-
-  void setBankInfo(ProfileInfoModel? info) {
-    if (info == null) return;
-    _bankInfo = info;
-    notifyListeners();
-  }
-
   Future<ResponseModel?> updateBankInfo(BuildContext context,ProfileInfoModel updateUserModel, ProfileBody seller, String token) async {
     _isLoading = true;
     notifyListeners();
     ResponseModel responseModel = await bankInfoServiceInterface.updateBank(updateUserModel, seller, token);
+    if (responseModel.isSuccess) {
+      _bankInfo = bankInfoOrEmpty
+        ..bankName = updateUserModel.bankName
+        ..branch = updateUserModel.branch
+        ..holderName = updateUserModel.holderName
+        ..accountNo = updateUserModel.accountNo;
+    }
     _isLoading = false;
     notifyListeners();
     return responseModel;

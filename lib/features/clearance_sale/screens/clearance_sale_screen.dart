@@ -1,24 +1,27 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_switch/flutter_switch.dart';
 import 'package:provider/provider.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_empty_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/paginated_list_view_widget.dart';
 import 'package:syriacosmeticsmanger/features/clearance_sale/controllers/clearance_sale_controller.dart';
+import 'package:syriacosmeticsmanger/features/clearance_sale/domain/models/clearnace_sale_product_model.dart';
 import 'package:syriacosmeticsmanger/features/clearance_sale/screens/clearance_search_product_screen.dart';
-import 'package:syriacosmeticsmanger/features/clearance_sale/widgets/clearance_offer_setup_widget.dart';
+import 'package:syriacosmeticsmanger/features/clearance_sale/screens/clearance_terms_screen.dart';
 import 'package:syriacosmeticsmanger/features/clearance_sale/widgets/clearance_product_widget.dart';
-import 'package:syriacosmeticsmanger/features/clearance_sale/widgets/clearance_sale_section_widget.dart';
 import 'package:syriacosmeticsmanger/features/clearance_sale/widgets/delete_confiramation_dialog_widget.dart';
+import 'package:syriacosmeticsmanger/features/clearance_sale/widgets/sale_window_widget.dart';
 import 'package:syriacosmeticsmanger/features/clearance_sale/widgets/show_confirmation_bottom_sheet_widget.dart';
-import 'package:syriacosmeticsmanger/features/order/screens/order_screen.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-
+/// The sale of the shop: its window with the awning and the terms, and beneath it every product that
+/// hangs in it with its tag.
 class ClearanceSaleScreen extends StatefulWidget {
   const ClearanceSaleScreen({super.key});
 
@@ -27,209 +30,168 @@ class ClearanceSaleScreen extends StatefulWidget {
 }
 
 class _ClearanceSaleScreenState extends State<ClearanceSaleScreen> {
-
-  ScrollController scrollController = ScrollController();
-
+  final ScrollController _scroll = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) Provider.of<ClearanceSaleController>(context, listen: false).getClearanceConfigData();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _load() {
+    if (mounted) {
+      Provider.of<ClearanceSaleController>(context, listen: false)
+          .getClearanceConfigData();
+    }
+  }
+
+  void _openTerms() => Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+          builder: (_) => const ClearanceTermsScreen()));
+
+  Future<void> _turn(bool isActive) async {
+    final ClearanceSaleController sale =
+        Provider.of<ClearanceSaleController>(context, listen: false);
+    if (!isActive) {
+      await sale.updateConfigStatus(0);
+    } else if (sale.clearanceConfigModel?.id == null) {
+      showCustomSnackBarWidget(
+          getTranslated('please_setup_the_configuration_first', context),
+          context,
+          sanckBarType: SnackBarType.warning);
+    } else {
+      showAuraSheet<void>(context,
+          (_) => const ShowConfirmationBottomSheetWidget(isActive: true));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
-      appBar: CustomAppBarWidget(
-        title: getTranslated('clearance_sale', context),
-        isRemoveShadow: true,
-      ),
-
-      floatingActionButton: Container(
-        margin: const EdgeInsets.only(bottom: 0),
-        child: FloatingActionButton(
-          backgroundColor: Theme.of(context).primaryColor,
-          child: Icon(Icons.add,color: Theme.of(context).cardColor),
-          onPressed: () {
-            Navigator.push(context, MaterialPageRoute(builder: (_)=> const ClearanceSearchProductScreen()));
-          },
-        ),
-      ),
-
+      appBar:
+          CustomAppBarWidget(title: getTranslated('clearance_sale', context)),
       body: Consumer<ClearanceSaleController>(
-        builder: (context, clearanceController, child) {
-          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            ClearanceSaleSectionWidget(
-              title: getTranslated('active_clearance_sale_offer', context)!,
-              childrens: [
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeSmall),
-                  margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                    border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.50))
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(getTranslated('show_your_offer_in_the_store_details', context)!,
-                          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)
-                        )
-                      ),
+        builder: (BuildContext context, ClearanceSaleController sale, _) {
+          final bool isRead = sale.clearanceConfigModel != null;
 
-
-                      FlutterSwitch(width: 40.0, height: 20.0, toggleSize: 18.0,
-                        value: clearanceController.clearanceConfigModel?.isActive == 1,
-                        borderRadius: 20.0,
-                        activeColor: Theme.of(context).primaryColor,
-                        padding: 1.0,
-                        onToggle: (bool isActive) async {
-                          final clearanceController =
-                          Provider.of<ClearanceSaleController>(context, listen: false);
-
-                          if (isActive) {
-                            if (clearanceController.clearanceConfigModel?.id == null) {
-                              showCustomSnackBarWidget(getTranslated('please_setup_the_configuration_first', context), context, sanckBarType: SnackBarType.warning);
-                              return;
-                            }
-                            showModalBottomSheet(context: context, builder: (ctx) => const ShowConfirmationBottomSheetWidget(isActive: true));
-                          }
-                          else {
-                            await clearanceController.updateConfigStatus(0);
-                          }
-                        },
-                      )
-                    ],
-                  ),
-                ),
-              ],
+          return Column(children: <Widget>[
+            Expanded(
+              child: isRead
+                  ? ListView(
+                      controller: _scroll,
+                      padding: const EdgeInsets.only(top: 4, bottom: 16),
+                      children: <Widget>[
+                        SaleWindowWidget(
+                            sale: sale, onTurn: _turn, onTerms: _openTerms),
+                        _InTheSale(sale: sale, scroll: _scroll),
+                      ],
+                    )
+                  : AuraUnreadWidget(
+                      why: sale.whyNotRead(),
+                      again: _load,
+                      waiting: const _Waiting()),
             ),
-
-            Expanded(child: SingleChildScrollView(
-              child: IgnorePointer(
-                ignoring: false,
-                child: Opacity(
-                  opacity: 1,
-                  child: Column(children: [
-                    const ClearanceOfferSetupWidget(),
-
-
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(mainAxisSize: MainAxisSize.min, children: [
-                              Text(getTranslated('product_list', context)!,
-                                style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault), maxLines: 2,
-                              ),
-
-                              if (clearanceController.clearanceSaleProductModel != null &&
-                              clearanceController.clearanceSaleProductModel!.products!.isNotEmpty
-                              && clearanceController.clearanceSaleProductModel?.totalSize != 0)...[
-                                const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                                Container(
-                                  padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Theme.of(context).colorScheme.error,
-                                  ),
-                                  child: Text(clearanceController.clearanceSaleProductModel?.totalSize.toString() ?? '', style: robotoRegular.copyWith(color: Theme.of(context).cardColor)),
-                                )
-                              ]
-                            ],
-                          ),
-
-
-
-
-                
-                          (clearanceController.clearanceSaleProductModel != null && clearanceController.clearanceSaleProductModel!.products!.isNotEmpty) ?
-                          InkWell(
-                            onTap: () {
-                              showDialog(context: context, builder: (_)=> const DeleteConfirmationDialogWidget(null, null));
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge, vertical: Dimensions.paddingSizeExtraSmall),
-                              decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                                  color: Theme.of(context).colorScheme.error.withValues(alpha:0.05),
-                                  border: Border.all(color: Theme.of(context).colorScheme.error.withValues(alpha:0.15), width: 1)
-                              ),
-                              child: Text( getTranslated('clear_all', context)!,
-                                style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).colorScheme.error),
-                              ),
-                            ),
-                          ) : const SizedBox(),
-                        ],
-                      ),
-                    ),
-                
-                    clearanceController.clearanceSaleProductModel != null ?
-                    clearanceController.clearanceSaleProductModel!.products!.isNotEmpty ?
-                    PaginatedListViewWidget(
-                      reverse: false,
-                      scrollController: scrollController,
-                      totalSize: clearanceController.clearanceSaleProductModel?.totalSize ?? 0,
-                      offset: clearanceController.clearanceSaleProductModel?.offset,
-                      onPaginate: (int? offset) async {
-                        clearanceController.getClearanceSaleProductList(offset!);
-                        if (kDebugMode) {
-                          print('========offset======>$offset');
-                        }
-                      },
-                      itemView: ListView.builder(
-                        itemCount: clearanceController.clearanceSaleProductModel?.products?.length ?? 0,
-                        padding: const EdgeInsets.all(0),
-                        physics: const NeverScrollableScrollPhysics(),
-                        shrinkWrap: true,
-                        itemBuilder: (BuildContext context, int index) {
-                          return ClearanceProductWidget(products: clearanceController.clearanceSaleProductModel!.products![index], index: index);
-                        },
-                      ),
-                    ) : Container(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraLarge),
-                      height: 200, width: double.infinity,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Image.asset(height: 45, width: 45,Images.noProductImage),
-                
-                          const SizedBox(height: Dimensions.paddingSizeSmall),
-                
-                          Text(getTranslated('add_product_show_in_the_clearance', context)!,
-                            textAlign: TextAlign.center,
-                            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
-                          ),
-
-                          const SizedBox(height: 75)
-
-                        ],
-                      ),
-                    ) : const Padding(
-                        padding: EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
-                        child: SizedBox(height: 500 , child: OrderShimmer())
-                    ),
-
-                    (clearanceController.clearanceSaleProductModel != null
-                      && clearanceController.clearanceSaleProductModel!.products!.isNotEmpty) ?
-                    const SizedBox(height: 50) : const SizedBox(),
-
-
-                  ]),
-                ),
+            AuraBottomBarWidget(children: <Widget>[
+              FilledButton.icon(
+                icon: const Icon(Icons.add_rounded),
+                label: Text(getTranslated('add_products', context)!),
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                        builder: (_) => const ClearanceSearchProductScreen())),
               ),
-            )),
-
-
+            ]),
           ]);
-        }
+        },
       ),
     );
+  }
+}
+
+class _Waiting extends StatelessWidget {
+  const _Waiting();
+
+  @override
+  Widget build(BuildContext context) => const SingleChildScrollView(
+        physics: NeverScrollableScrollPhysics(),
+        child: Column(children: <Widget>[
+          AuraBonesWidget(of: AuraBones.stage, height: 330),
+          AuraBonesWidget(of: AuraBones.row, count: 3),
+        ]),
+      );
+}
+
+/// Every product of the sale.
+class _InTheSale extends StatelessWidget {
+  const _InTheSale({required this.sale, required this.scroll});
+
+  final ClearanceSaleController sale;
+  final ScrollController scroll;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Products>? products =
+        sale.clearanceSaleProductModel?.products;
+    if (products == null) {
+      return AuraUnreadWidget(
+          why: sale.whyNotRead(),
+          again: () => sale.getClearanceSaleProductList(1),
+          waiting: const AuraBonesWidget(of: AuraBones.row, count: 3));
+    }
+    if (products.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 20),
+        child: AuraEmptyWidget(
+            scene: AuraScene.ticket,
+            title:
+                getTranslated('add_product_show_in_the_clearance', context)!),
+      );
+    }
+
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 10, 0),
+            child: Row(children: <Widget>[
+              Expanded(
+                child: Text(
+                    '${getTranslated('product_list', context)}: ${sale.clearanceSaleProductModel?.totalSize ?? 0}',
+                    style: AuraType.title
+                        .copyWith(color: AuraPalette.of(context).text)),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                    foregroundColor: AuraPalette.of(context).error),
+                onPressed: () => showAuraSheet<void>(context,
+                    (_) => const DeleteConfirmationDialogWidget(null, null)),
+                child: Text(getTranslated('clear_all', context)!),
+              ),
+            ]),
+          ),
+          PaginatedListViewWidget(
+            reverse: false,
+            scrollController: scroll,
+            totalSize: sale.clearanceSaleProductModel?.totalSize ?? 0,
+            offset: sale.clearanceSaleProductModel?.offset,
+            onPaginate: (int? offset) =>
+                sale.getClearanceSaleProductList(offset!),
+            itemView: Column(children: <Widget>[
+              for (int index = 0; index < products.length; index++) ...<Widget>[
+                if (index > 0)
+                  const Divider(height: 1, indent: 20, endIndent: 20),
+                ClearanceProductWidget(
+                    products: products[index], index: index),
+              ],
+            ]),
+          ),
+        ]);
   }
 }

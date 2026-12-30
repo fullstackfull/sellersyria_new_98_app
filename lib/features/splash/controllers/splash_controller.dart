@@ -11,7 +11,11 @@ import 'package:syriacosmeticsmanger/core/app_context.dart';
 
 class SplashController extends ChangeNotifier {
   final SplashServiceInterface serviceInterface;
-  SplashController({required this.serviceInterface});
+
+  /// Told the settings the app opens with, before its first page is drawn. Those read later are not what it opened with.
+  final void Function(ConfigModel config)? onOpening;
+
+  SplashController({required this.serviceInterface, this.onOpening});
 
   ConfigModel? _configModel;
   BaseUrls? _baseUrls;
@@ -55,14 +59,18 @@ class SplashController extends ChangeNotifier {
 
   BuildContext? _buildContext;
 
-  ///Refector this
+  /// Reads the settings of the platform. Those the app already holds stay until the new ones are here, and stay when they do not come:
+  /// every page that writes an amount leans on them.
   Future<bool> initConfig() async {
-    _configModel = null;
     _hasConnection = true;
     ApiResponse apiResponse = await serviceInterface.getConfig();
     bool isSuccess;
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
+      final bool isTheOpening = _configModel == null;
       _configModel = ConfigModel.fromJson(apiResponse.response!.data);
+      if (isTheOpening) {
+        onOpening?.call(_configModel!);
+      }
       debugPrint(
         'FORGOT PASSWORD METHOD = ${_configModel?.forgotPasswordVerification}',
       );

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="?android:colorBackground" />
+<!-- The first launch screen: the logo of the shop over its flat ground, drawn by the
+     platform before the runtime exists.
 
-    <!-- You can insert your own images assets here -->
-    <!-- <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/launch_image" />
-    </item> -->
+     Deliberately flat, since splash tooling does not render gradients consistently,
+     and never white, which used to flash before the app's own opening took over. The
+     logo is one picture per density, because a splash drawable renders neither an SVG
+     nor a scaled bitmap: tool/generate_launch_assets.sh draws them. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/launch_background" />
+    <item android:drawable="@drawable/launch_logo" android:gravity="center" />
 </layer-list>

@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_choices_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_fair_line_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/lazy_paginated_list_view.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/no_data_screen.dart';
+import 'package:syriacosmeticsmanger/core/animations/app_animations.dart';
 import 'package:syriacosmeticsmanger/features/returns/controllers/return_controller.dart';
-import 'package:syriacosmeticsmanger/features/returns/domain/models/return_models.dart';
-import 'package:syriacosmeticsmanger/features/returns/screens/return_details_screen.dart';
+import 'package:syriacosmeticsmanger/features/returns/enums/return_stand_enum.dart';
 import 'package:syriacosmeticsmanger/features/returns/widgets/return_widgets.dart';
+import 'package:syriacosmeticsmanger/helper/counted.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-/// The goods coming back to this shop.
-///
-/// A refund used to move money and leave the units unaccounted for. This is
-/// where they are followed: authorised, on their way, arrived — restocked or
-/// not — or refused.
+/// Everything that is on its way back to the shelf, the newest first.
 class ReturnsScreen extends StatefulWidget {
   const ReturnsScreen({super.key});
 
@@ -23,101 +25,126 @@ class ReturnsScreen extends StatefulWidget {
 }
 
 class _ReturnsScreenState extends State<ReturnsScreen> {
+  static const int _pageSize = 25;
+
+  final ScrollController _scroll = ScrollController();
+
   @override
   void initState() {
     super.initState();
-    Provider.of<ReturnController>(context, listen: false).getReturns(clearStatus: true);
+    context.read<ReturnController>().getReturns(clearStatus: true);
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: CustomAppBarWidget(title: getTranslated('returns', context)),
-      body: Consumer<ReturnController>(
-        builder: (context, returns, _) {
-          final List<ReturnShipmentModel> shipments = returns.returns;
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
-          return Column(children: [
-            if (returns.statuses.isNotEmpty)
-              SizedBox(
-                height: 44,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                  children: [
-                    _chip(context, returns, null, getTranslated('all', context) ?? ''),
-                    ...returns.statuses.map((status) => _chip(
-                          context, returns, status,
-                          getTranslated('return_status_$status', context) ?? status,
-                        )),
-                  ],
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: CustomAppBarWidget(title: getTranslated('returns', context)),
+        body: Consumer<ReturnController>(
+          builder: (BuildContext context, ReturnController returns, _) {
+            if (returns.list == null) {
+              return AuraUnreadWidget(
+                why: returns.whyNotRead(),
+                again: returns.getReturns,
+                waiting: const AuraBonesWidget(
+                    height: 176,
+                    count: 4,
+                    padding: EdgeInsets.fromLTRB(16, 12, 16, 0)),
+              );
+            }
+
+            return Column(children: <Widget>[
+              _Stands(returns: returns),
+              const SizedBox(height: 4),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: returns.getReturns,
+                  child: returns.returns.isEmpty
+                      ? const _NothingComes()
+                      : _list(returns),
                 ),
               ),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: () => returns.getReturns(),
-                color: Theme.of(context).cardColor,
-                backgroundColor: Theme.of(context).primaryColor,
-                child: shipments.isEmpty
-                    ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
-                        SizedBox(
-                          height: MediaQuery.of(context).size.height * .6,
-                          child: Center(
-                            child: returns.isLoading
-                                ? CircularProgressIndicator(
-                                    valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor))
-                                : Column(mainAxisSize: MainAxisSize.min, children: [
-                                    const NoDataScreen(),
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-                                      // Nothing coming back is a good day, not an
-                                      // empty state to decorate.
-                                      child: Text(getTranslated('no_returns_yet', context) ?? '',
-                                          textAlign: TextAlign.center,
-                                          style: robotoRegular.copyWith(
-                                              fontSize: Dimensions.fontSizeSmall,
-                                              color: Theme.of(context).hintColor)),
-                                    ),
-                                  ]),
-                          ),
-                        ),
-                      ])
-                    : ListView.separated(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                        itemCount: shipments.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: Dimensions.paddingSizeSmall),
-                        itemBuilder: (context, index) => ReturnCardWidget(
-                          shipment: shipments[index],
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => ReturnDetailsScreen(returnId: shipments[index].id),
-                          )),
-                        ),
-                      ),
-              ),
-            ),
-          ]);
-        },
-      ),
-    );
-  }
-
-  Widget _chip(BuildContext context, ReturnController returns, String? status, String label) {
-    final bool isSelected = returns.status == status;
-
-    return Padding(
-      padding: const EdgeInsets.only(right: Dimensions.paddingSizeExtraSmall),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: isSelected,
-        labelStyle: robotoMedium.copyWith(
-          fontSize: Dimensions.fontSizeExtraSmall,
-          color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).hintColor,
+            ]);
+          },
         ),
-        onSelected: (_) => status == null
+      );
+
+  Widget _list(ReturnController returns) => LazyPaginatedListView(
+        scrollController: _scroll,
+        totalSize: returns.list!.totalSize,
+        offset: returns.page,
+        pageSize: _pageSize,
+        itemCount: returns.returns.length,
+        padding: const EdgeInsets.only(bottom: 28),
+        onPaginate: (int page) => returns.getReturns(page: page),
+        header: _Head(count: returns.list!.totalSize),
+        itemBuilder: (BuildContext context, int index) => ReturnCardWidget(
+          key: ValueKey<int>(returns.returns[index].id),
+          shipment: returns.returns[index],
+        ).animateListEntrance(index),
+      );
+}
+
+class _Stands extends StatelessWidget {
+  const _Stands({required this.returns});
+
+  final ReturnController returns;
+
+  /// Stands for no state at all.
+  static const String _all = '';
+
+  @override
+  Widget build(BuildContext context) => AuraChoicesWidget<String>(
+        choices: <String, String>{
+          _all: getTranslated('all', context)!,
+          for (final String status in returns.statuses)
+            status: ReturnStand.inWords(context, status),
+        },
+        chosen: returns.status ?? _all,
+        onChosen: (String status) => status == _all
             ? returns.getReturns(clearStatus: true)
             : returns.getReturns(status: status),
+      );
+}
+
+class _Head extends StatelessWidget {
+  const _Head({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      child: AuraFairLineWidget(
+        words: Text(Counted.returns.inWords(context, count),
+            style: AuraType.title.copyWith(color: palette.text)),
+        figure: Text(getTranslated('latest_first', context)!,
+            style: AuraType.small.copyWith(color: palette.mutedText)),
       ),
     );
   }
+}
+
+/// It can still be pulled down: something may have been sent back meanwhile.
+class _NothingComes extends StatelessWidget {
+  const _NothingComes();
+
+  @override
+  Widget build(BuildContext context) => const CustomScrollView(
+        physics: AlwaysScrollableScrollPhysics(),
+        slivers: <Widget>[
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child:
+                NoDataScreen(title: 'no_returns_yet', scene: AuraScene.shelf),
+          ),
+        ],
+      );
 }

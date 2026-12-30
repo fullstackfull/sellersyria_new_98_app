@@ -1,38 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_choices_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_swipe_hint_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/lazy_paginated_list_view.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/no_data_screen.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/paginated_list_view_widget.dart';
-import 'package:syriacosmeticsmanger/features/order/screens/order_screen.dart';
+import 'package:syriacosmeticsmanger/core/animations/app_animations.dart';
+import 'package:syriacosmeticsmanger/features/addProduct/domain/models/category_model.dart';
 import 'package:syriacosmeticsmanger/features/product/controllers/category_controller.dart';
-import 'package:syriacosmeticsmanger/features/product/domain/models/product_model.dart';
 import 'package:syriacosmeticsmanger/features/restock/controllers/restock_controller.dart';
 import 'package:syriacosmeticsmanger/features/restock/domain/models/restock_product_model.dart';
-import 'package:syriacosmeticsmanger/features/restock/widgets/catrgory_button_widget.dart';
 import 'package:syriacosmeticsmanger/features/restock/widgets/restock_list_item_widget.dart';
 import 'package:syriacosmeticsmanger/features/restock/widgets/search_bar_widget.dart';
+import 'package:syriacosmeticsmanger/helper/counted.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// What buyers wait for to come back: a line of people before each empty niche.
 class RestockListScreen extends StatefulWidget {
   const RestockListScreen({super.key});
+
   @override
   State<RestockListScreen> createState() => _RestockListScreenState();
 }
 
 class _RestockListScreenState extends State<RestockListScreen> {
-  final ScrollController scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
-    Provider.of<RestockController>(context,listen: false).getRestockBrandList();
-    Provider.of<RestockController>(context, listen: false).setIndex(0, null, notify: false);
-    Provider.of<RestockController>(context, listen: false).setSearching(false, isUpdate: false);
-    Provider.of<RestockController>(context, listen: false).getRestockProductList(1);
-
     super.initState();
+    context.read<RestockController>()
+      ..getRestockBrandList()
+      ..setIndex(0, null, notify: false)
+      ..setSearching(false, isUpdate: false)
+      ..selectDate(null, null)
+      ..getRestockProductList(1);
   }
 
   @override
@@ -43,137 +49,102 @@ class _RestockListScreenState extends State<RestockListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: Navigator.of(context).canPop(),
-      onPopInvokedWithResult: (didPop, result) async {
-        if( Provider.of<RestockController>(context, listen: false).restockProductModel != null && Provider.of<RestockController>(context, listen: false).restockProductModel?.data == [] ){
-          Provider.of<RestockController>(context, listen: false).emptyReStockData();
-        }
-      },
+    final RestockController restock = context.watch<RestockController>();
+    final RestockProductModel? requests = restock.restockProductModel;
 
-      child: Scaffold(
-        appBar: CustomAppBarWidget(
-          title: getTranslated('request_restock_request', context),
-          onBackPressed: () {
-            if( Provider.of<RestockController>(context, listen: false).restockProductModel != null && Provider.of<RestockController>(context, listen: false).restockProductModel?.data == [] ){
-              Provider.of<RestockController>(context, listen: false).emptyReStockData();
-            }
-            Navigator.pop(context);
-          },
-          isAction: true,
-          isTooltip: true,
-          widget: Consumer<RestockController>(
-            builder: (context, restockController, child) {
-              return (restockController.restockProductModel != null && restockController.restockProductModel!.data!.isNotEmpty) ? Padding(
-                padding: const EdgeInsetsDirectional.only(end: Dimensions.paddingSizeRevenueBottom),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeVeryTiny, horizontal: Dimensions.paddingSizeSmall),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceTint.withValues(alpha:0.05),
-                    borderRadius: BorderRadius.circular(Dimensions.radiusExtraLarge),
-                    border: Border.all(color: Theme.of(context).colorScheme.surfaceTint.withValues(alpha:.10), width: 0.5)
-                  ),
-                  child: Text(restockController.restockProductModel?.totalSize.toString() ?? '',
-                    style: titilliumBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).colorScheme.surfaceTint)
-                  ),
+    return Scaffold(
+      appBar: CustomAppBarWidget(
+          title: getTranslated('request_restock_request', context)),
+      body: Column(children: <Widget>[
+        SearchBarWidget(controller: _searchController),
+        _Categories(restock: restock),
+        Expanded(
+          child: requests == null
+              ? AuraUnreadWidget(
+                  why: restock.whyNotRead(),
+                  again: () => restock.getRestockProductList(1),
+                  waiting: const AuraBonesWidget(
+                      height: 210, count: 4, padding: EdgeInsets.all(16)),
+                )
+              : RefreshIndicator(
+                  onRefresh: () => restock.getRestockProductList(1),
+                  child: requests.data?.isEmpty ?? true
+                      ? NoDataScreen(
+                          title: restock.isNarrowed
+                              ? 'product_not_found'
+                              : 'no_restock_requests',
+                          scene: restock.isNarrowed
+                              ? AuraScene.searchNone
+                              : AuraScene.bell)
+                      : _lines(restock, requests),
                 ),
-              ) : const SizedBox();
-            }
-          ),
         ),
-
-        body: Consumer<RestockController>(
-          builder: (context, restockController, child) {
-            return RefreshIndicator(
-              onRefresh: () async {
-                Provider.of<RestockController>(context,listen: false).getRestockBrandList();
-                Provider.of<RestockController>(context, listen: false).setIndex(0, null, notify: false);
-                Provider.of<RestockController>(context, listen: false).setSearching(false, isUpdate: false);
-                Provider.of<RestockController>(context, listen: false).getRestockProductList(1);
-              },
-              backgroundColor: Theme.of(context).secondaryHeaderColor,
-              child: Column(children: [
-                Consumer<CategoryController> (
-                  builder: (context, addProductController, child) {
-                    return addProductController.categoryList != null?  Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeSmall),
-                      child: SizedBox(
-                        height: 40,
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          itemCount: addProductController.categoryList!.isEmpty ? 1 : addProductController.categoryList!.length +1,
-                          scrollDirection: Axis.horizontal,
-                          itemBuilder: (BuildContext context, int index) {
-                            return Padding(
-                              padding: const EdgeInsetsDirectional.only(end: Dimensions.paddingSizeExtraSmall),
-                              child: CategoryButtonWidget(
-                                text: index == 0 ? getTranslated('all', context): addProductController.categoryList![index-1].name,
-                                index: index,
-                                categoryId: index == 0 ? null : addProductController.categoryList![index-1].id,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ) : const SizedBox();
-                  }
-                ),
-
-                (((restockController.isSearching && restockController.restockProductModel != null)  ||
-                  ((restockController.startDate != null && restockController.endDate != null) ||  restockController.selectedBrandIds.isNotEmpty))
-                  && (restockController.restockProductModel?.data?.isEmpty ?? false)) ?
-                SizedBox(height: 65, child: SearchBarWidget(
-                  showFilter: true,
-                  controller: _searchController,
-                )) : const SizedBox(),
-
-                restockController.restockProductModel != null ? (restockController.restockProductModel?.data?.isNotEmpty ?? false) ?
-                Expanded(child: Column(children: [
-                  SizedBox(height: 65,
-                    child: SearchBarWidget(
-                    showFilter: true,
-                    controller: _searchController,
-                    )
-                  ),
-
-                  Expanded(
-                    child: SingleChildScrollView(
-                      child: PaginatedListViewWidget(
-                        scrollController: scrollController,
-                        onPaginate: (int? offset) async => await restockController.getRestockProductList(offset!),
-                        totalSize: restockController.restockProductModel?.totalSize,
-                        offset: restockController.restockProductModel!.offset!,
-                        itemView: ListView.builder(padding: const EdgeInsets.all(0),
-                          itemCount: restockController.restockProductModel?.data?.length ?? 0,
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemBuilder: (context, index) {
-                            Product? product = restockController.restockProductModel?.data![index].product;
-                            double ratting = (product?.rating?.isNotEmpty ?? false) ?  double.parse('${product?.rating?[0].average}') : 0;
-                            Data? data = restockController.restockProductModel?.data![index];
-                            return Padding(
-                              padding: const EdgeInsetsGeometry.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                              child: RestockListItemWidget(
-                                product: product,
-                                ratting: ratting,
-                                data: data,
-                                index: index
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-                ])) : const Expanded(child: NoDataScreen(title: 'product_not_found')) : const Expanded(child: OrderShimmer()),
-              ]),
-            );
-          },
-        ),
-      ),
+      ]),
     );
   }
+
+  Widget _lines(RestockController restock, RestockProductModel requests) =>
+      LazyPaginatedListView(
+        totalSize: requests.totalSize,
+        offset: requests.offset,
+        onPaginate: restock.getRestockProductList,
+        padding:
+            EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
+        header: _Head(count: requests.totalSize ?? requests.data!.length),
+        itemCount: requests.data!.length,
+        itemBuilder: (_, int index) => RestockListItemWidget(
+          key: ValueKey<int?>(requests.data![index].id),
+          request: requests.data![index],
+        ).animateListEntrance(index),
+      );
+}
+
+class _Categories extends StatelessWidget {
+  const _Categories({required this.restock});
+
+  final RestockController restock;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<CategoryModel>? all =
+        context.watch<CategoryController>().categoryList;
+    if (all == null) return const SizedBox.shrink();
+
+    return AuraChoicesWidget<int>(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      choices: <int, String>{
+        0: getTranslated('all', context)!,
+        for (final (int index, CategoryModel category) in all.indexed)
+          index + 1: category.name ?? '',
+      },
+      chosen: restock.categoryIndex,
+      onChosen: (int index) => restock
+        ..setIndex(index, index == 0 ? null : all[index - 1].id)
+        ..getRestockProductList(1),
+    );
+  }
+}
+
+class _Head extends StatelessWidget {
+  const _Head({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          AuraSwipeHintWidget(
+            list: RestockListItemWidget.list,
+            words: getTranslated('swipe_a_restock_request', context)!,
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+            child: Text(Counted.products.inWords(context, count),
+                style: AuraType.title
+                    .copyWith(color: AuraPalette.of(context).text)),
+          ),
+        ],
+      );
 }

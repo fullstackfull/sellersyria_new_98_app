@@ -1,96 +1,72 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_card_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_section_widget.dart';
 import 'package:syriacosmeticsmanger/features/action_center/controllers/action_center_controller.dart';
 import 'package:syriacosmeticsmanger/features/action_center/domain/models/seller_insight_model.dart';
 import 'package:syriacosmeticsmanger/features/action_center/screens/action_center_screen.dart';
 import 'package:syriacosmeticsmanger/features/action_center/widgets/action_center_widgets.dart';
 import 'package:syriacosmeticsmanger/features/action_center/widgets/insight_action_handler.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-/// What needs attention, at the top of the home feed.
+/// What needs attention, on the home.
 ///
-/// It disappears entirely when nothing is waiting rather than showing a cheerful
-/// empty state. A card that is always there stops being read; one that only
-/// appears when something is wrong is worth looking at.
+/// It is not there at all while nothing waits. A card that is always there stops being read; one that
+/// only comes when something is wrong is worth looking at.
 class ActionCenterCardWidget extends StatelessWidget {
-  /// How many insights to name before the card stops listing and starts counting.
-  static const int _previewCount = 3;
-
   const ActionCenterCardWidget({super.key});
 
+  /// How many it names before it stops listing and starts counting.
+  static const int _named = 3;
+
   @override
-  Widget build(BuildContext context) {
-    return Consumer<ActionCenterController>(
-      builder: (context, actions, _) {
-        final List<SellerInsightModel> insights = actions.insights;
-        if (insights.isEmpty) return const SizedBox();
+  Widget build(BuildContext context) => Consumer<ActionCenterController>(
+        builder: (BuildContext context, ActionCenterController actions, _) {
+          final List<SellerInsightModel> waiting = actions.insights;
+          if (waiting.isEmpty) return const SizedBox.shrink();
+          final int notNamed = waiting.length - _named;
 
-        final List<SellerInsightModel> preview = insights.take(_previewCount).toList();
-        final int remaining = insights.length - preview.length;
-
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-          child: Container(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-              border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha: .08)),
-              boxShadow: [
-                BoxShadow(color: Theme.of(context).primaryColor.withValues(alpha: .05),
-                    spreadRadius: -3, blurRadius: 12, offset: Offset.fromDirection(0, 6)),
-              ],
+          return Column(children: <Widget>[
+            AuraSectionTitleWidget(
+              title: getTranslated('action_center', context)!,
+              trailing: actions.urgentCount > 0
+                  ? Badge(label: Text('${actions.urgentCount}'))
+                  : null,
+              onViewAll: () => _openAll(context),
             ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Text(getTranslated('action_center', context) ?? '',
-                    style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge)),
-                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                if (actions.urgentCount > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.error.withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(Dimensions.radiusPill),
-                    ),
-                    child: Text('${actions.urgentCount}',
-                        style: robotoMedium.copyWith(
-                            fontSize: Dimensions.fontSizeExtraSmall,
-                            color: Theme.of(context).colorScheme.error)),
+            AuraCardWidget(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(children: <Widget>[
+                for (final SellerInsightModel insight in waiting.take(_named))
+                  InsightRowWidget(
+                    insight: insight,
+                    onTap: () => InsightActionHandler.open(context, insight),
                   ),
-                const Spacer(),
-                InkWell(
-                  onTap: () => Navigator.of(context)
-                      .push(MaterialPageRoute(builder: (_) => const ActionCenterScreen())),
-                  child: Row(children: [
-                    Text(getTranslated('view_all', context) ?? '',
-                        style: robotoRegular.copyWith(
-                            fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).primaryColor)),
-                    Icon(Icons.arrow_forward_ios_rounded, size: Dimensions.fontSizeSmall,
-                        color: Theme.of(context).primaryColor),
-                  ]),
-                ),
+                if (notNamed > 0) _more(context, notNamed),
               ]),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
+            ),
+          ]);
+        },
+      );
 
-              ...preview.map((insight) => Padding(
-                    padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeExtraSmall),
-                    child: InsightCardWidget(
-                      insight: insight,
-                      onTap: () => InsightActionHandler.open(context, insight),
-                    ),
-                  )),
+  Widget _more(BuildContext context, int count) => InkWell(
+        onTap: () => _openAll(context),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(66, 14, 12, 14),
+          child: Row(children: <Widget>[
+            Expanded(
+              child: Text('+$count ${getTranslated('more_waiting', context)}',
+                  style: AuraType.label
+                      .copyWith(color: AuraPalette.of(context).warning)),
+            ),
+            Icon(Icons.chevron_right_rounded,
+                size: 20, color: AuraPalette.of(context).mutedText),
+          ]),
+        ),
+      );
 
-              if (remaining > 0)
-                Text('+$remaining ${getTranslated('more_waiting', context) ?? ''}',
-                    style: robotoRegular.copyWith(
-                        fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor)),
-            ]),
-          ),
-        );
-      },
-    );
-  }
+  void _openAll(BuildContext context) => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ActionCenterScreen()));
 }

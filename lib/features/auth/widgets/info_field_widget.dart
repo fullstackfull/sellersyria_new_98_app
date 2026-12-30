@@ -1,820 +1,500 @@
-import 'dart:io';
 import 'package:country_code_picker/country_code_picker.dart';
-import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_asset_image_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_check_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_busy_mark_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_name_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_photo_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_pick_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_two_in_a_row_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/custom_pass_textfeild_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/custom_text_feild_widget.dart';
-import 'package:syriacosmeticsmanger/features/auth/widgets/pass_view.dart';
-import 'package:syriacosmeticsmanger/features/shop/controllers/shop_controller.dart';
-import 'package:syriacosmeticsmanger/features/shop/screens/vacation_mode_setup_screen.dart';
-import 'package:syriacosmeticsmanger/features/splash/domain/models/business_pages_model.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
 import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.dart';
-import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/features/auth/domain/file_of_a_new_shop.dart';
 import 'package:syriacosmeticsmanger/features/auth/widgets/code_picker_widget.dart';
+import 'package:syriacosmeticsmanger/features/auth/widgets/pass_view.dart';
+import 'package:syriacosmeticsmanger/features/media_guidance/media_guidance_widget.dart';
 import 'package:syriacosmeticsmanger/features/more/screens/html_view_screen.dart';
+import 'package:syriacosmeticsmanger/features/shop/controllers/shop_controller.dart';
+import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
+import 'package:syriacosmeticsmanger/features/splash/domain/models/business_pages_model.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
+import 'package:syriacosmeticsmanger/utill/shop_image_rules.dart';
 
-
-
+/// One sheet of the file of a new shop: who opens it and with what they sign in, or the shop itself as its customers will see it.
 class InfoFieldVIewWidget extends StatefulWidget {
+  const InfoFieldVIewWidget({
+    super.key,
+    this.isShopInfo = false,
+    this.faults = const <AskedOfAShop, String>{},
+    this.places = const <AskedOfAShop, GlobalKey>{},
+  });
+
   final bool isShopInfo;
-  const InfoFieldVIewWidget({super.key, this.isShopInfo = false});
+  final Map<AskedOfAShop, String> faults;
+
+  /// Where each thing asked for stands, for the page to go there.
+  final Map<AskedOfAShop, GlobalKey> places;
 
   @override
   State<InfoFieldVIewWidget> createState() => _InfoFieldVIewWidgetState();
 }
 
 class _InfoFieldVIewWidgetState extends State<InfoFieldVIewWidget> {
-  String? _countryDialCode = "+880";
-  String currency = '',  country = '', selectedTimeZone = '';
+  static const double _logo = 96;
+  static const double _between = 34;
 
   @override
   void initState() {
     super.initState();
-
-    final authController = Provider.of<AuthController>(context, listen: false);
-
-      _countryDialCode = CountryCode.fromCountryCode(Provider.of<SplashController>(context, listen: false).configModel!.countryCode!).dialCode;
-      if (authController.countryDialCode != _countryDialCode) {
-        _countryDialCode = authController.countryDialCode;
-      }
-
-    authController.validPassCheck(authController.passwordController.text, isUpdate: false);
-    if(authController.passwordController.text.isEmpty && authController.showPassView){
-      authController.showHidePass(isUpdate: false);
+    final AuthController typed =
+        Provider.of<AuthController>(context, listen: false);
+    typed.validPassCheck(typed.passwordController.text, isUpdate: false);
+    if (typed.passwordController.text.isEmpty && typed.showPassView) {
+      typed.showHidePass(isUpdate: false);
     }
   }
+
   @override
   Widget build(BuildContext context) {
-    return Consumer<AuthController>(
-      builder: (authContext, authProvider, _) {
-        return SingleChildScrollView(
-          child: Column( crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if(!widget.isShopInfo) Column( crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Padding(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                  child: Container(
-                    /*
-                    ecoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingEye)),
-                      border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.04)),
-                      boxShadow: [
-                        BoxShadow(color: Provider.of<ThemeController>(context, listen: false).darkTheme? Theme.of(context).primaryColor.withValues(alpha:0):
-                        Theme.of(context).primaryColor.withValues(alpha:.10),
-                          offset: const Offset(0, 2.0), blurRadius: 4.0,
-                        )
-                      ]
-                    ),
-                     */
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-                        /*
-                        Align(
-                          alignment: Alignment.center,
-                          child: Text(getTranslated('create_an_account', context)!, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color))
-                        ),
-                         */
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                        Divider(color: Theme.of(context).primaryColor.withValues(alpha:0.04), height: 0, indent: 0, thickness: 1),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-                        Container(
-                          margin: const EdgeInsets.only(left: Dimensions.paddingSizeSmall, right: Dimensions.paddingSizeSmall, bottom: Dimensions.paddingSizeSmall),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(getTranslated('email', context)!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault)),
-                              const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                              CustomTextFieldWidget(
-                                border: true,
-                                hintText: getTranslated('email_hint', context),
-                                focusNode: authProvider.emailNode,
-                                nextNode: authProvider.phoneNode,
-                                textInputType: TextInputType.emailAddress,
-                                controller: authProvider.emailController,
-                                textInputAction: TextInputAction.next,
-                              )
-                            ],
-                          )
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(start: Dimensions.paddingSizeSmall, end: Dimensions.paddingSizeSmall),
-                          child: Text(getTranslated('phone', context)!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault))),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-                        Container(
-                          decoration: BoxDecoration(
-                            border: Border.all(width: 1, color: Theme.of(context).hintColor.withValues(alpha:.35)),
-                            color: Theme.of(context).highlightColor,
-                            borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                          ),
-                          margin: const EdgeInsetsDirectional.only(start: Dimensions.paddingSizeSmall, end: Dimensions.paddingSizeSmall),
-                          child: Row(children: [
-                            CodePickerWidget(
-                              onChanged: (CountryCode countryCode) {
-                                _countryDialCode = countryCode.dialCode;
-                                authProvider.setCountryDialCode(_countryDialCode);
-                              },
-                              initialSelection: _countryDialCode,
-                              favorite: [authProvider.countryDialCode!],
-                              showDropDownButton: true,
-                              padding: EdgeInsets.zero,
-                              showFlagMain: true,
-                              textStyle: TextStyle(color: Theme.of(context).textTheme.displayLarge!.color),
-                              dialogTextStyle: robotoRegular.copyWith(
-                                fontSize: Dimensions.fontSizeDefault,
-                                color: Theme.of(context).textTheme.bodyLarge!.color,
-                              ),
-                            ),
-
-                            Expanded(child: CustomTextFieldWidget(
-                              hintText: getTranslated('mobile_hint', context),
-                              controller: authProvider.phoneController,
-                              focusNode: authProvider.phoneNode,
-                              nextNode: authProvider.passwordNode,
-                              isPhoneNumber: true,
-                              border: false,
-                              focusBorder: false,
-                              textInputAction: TextInputAction.next,
-                              textInputType: TextInputType.phone,
-                            )),
-                          ]),
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeMedium),
-
-                        Container(margin: EdgeInsets.only(left: Dimensions.paddingSizeSmall,
-                          right: Dimensions.paddingSizeSmall, bottom: authProvider.showPassView ? Dimensions.paddingSizeExtraSmall : Dimensions.paddingSizeDefault),
-                          child: Column( crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(getTranslated('new_password', context)!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault)),
-                              const SizedBox(height: Dimensions.paddingSizeMedium),
-                              CustomPasswordTextFieldWidget(
-                                border: true,
-                                hintTxt: getTranslated('enter_your_password', context),
-                                textInputAction: TextInputAction.next,
-                                focusNode: authProvider.passwordNode,
-                                nextNode: authProvider.confirmPasswordNode,
-                                controller: authProvider.passwordController,
-                                onChanged: (value) {
-                                  if(value != null && value.isNotEmpty){
-                                    if(!authProvider.showPassView){
-                                      authProvider.showHidePass();
-                                    }
-                                    authProvider.validPassCheck(value);
-                                  }else{
-                                    if(authProvider.showPassView){
-                                      authProvider.showHidePass();
-                                    }
-                                  }
-                                }
-                            )
-                            ],
-                          ),
-                        ),
-
-                        authProvider.showPassView ? const Padding(
-                          padding:  EdgeInsetsDirectional.only(start: Dimensions.paddingSizeSmall, end: Dimensions.paddingSizeSmall),
-                          child: PassView()) : const SizedBox(),
-                        authProvider.showPassView ? const SizedBox(height: Dimensions.paddingSizeSmall) : const SizedBox(),
-
-                        Container(margin: const EdgeInsets.only(left: Dimensions.paddingSizeSmall,
-                          right: Dimensions.paddingSizeSmall, bottom: Dimensions.paddingSizeDefault),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(getTranslated('confirm_password', context)!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault)),
-                            const SizedBox(height: Dimensions.paddingSizeMedium),
-                            CustomPasswordTextFieldWidget(
-                              border: true,
-                              hintTxt: getTranslated('confirm_password', context),
-                              textInputAction: TextInputAction.done,
-                              focusNode: authProvider.confirmPasswordNode,
-                              controller: authProvider.confirmPasswordController,
-                            ),
-                          ],
-                          )
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-                        const SizedBox(height: 100),
-                      ],
-                    ),
-                  ),
-                ),
-
-
-
-              ]),
-
-
-              if(widget.isShopInfo)
-              Column(children: [
-                Padding(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                  child: Container(
-                 /*
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingEye)),
-                      border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.04)),
-                      boxShadow: [
-                        BoxShadow(color: Provider.of<ThemeController>(context, listen: false).darkTheme? Theme.of(context).primaryColor.withValues(alpha:0):
-                        Theme.of(context).primaryColor.withValues(alpha:.10),
-                          offset: const Offset(0, 2.0), blurRadius: 4.0,
-                        )
-                      ]
-                    ),
-                  */
-                    child: Column( crossAxisAlignment: CrossAxisAlignment.start,children: [
-                      const SizedBox(height: Dimensions.paddingSizeSmall),
-                     /*
-                      Align(
-                        alignment: Alignment.center,
-                        child: Text(getTranslated('create_an_account', context)!, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color ))
-                      ),
-                      */
-                      const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                     // Divider(color: Theme.of(context).primaryColor.withValues(alpha:0.04), height: 0, indent: 0, thickness: 1),
-                      const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(start: Dimensions.paddingSizeSmall, end: Dimensions.paddingSizeSmall),
-                        child: Text(getTranslated('seller_information', context)!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeLarge))),
-                      const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                      Container(
-                          margin: const EdgeInsets.only(left: Dimensions.paddingSizeSmall, right: Dimensions.paddingSizeSmall,
-                          bottom: Dimensions.paddingSizeSmall),
-                          child: Column(
-                            children: [
-                              TitleWidget(title: getTranslated('first_name', context)!),
-
-                              CustomTextFieldWidget(
-                                border: true,
-                                hintText: getTranslated('first_name_hint', context),
-                                focusNode: authProvider.firstNameNode,
-                                nextNode: authProvider.lastNameNode,
-                                textInputType: TextInputType.name,
-                                controller: authProvider.firstNameController,
-                                textInputAction: TextInputAction.next,
-                              )
-                            ],
-                          ),
-                      ),
-                      const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                      Container(
-                        margin: const EdgeInsets.only(left: Dimensions.paddingSizeSmall, right: Dimensions.paddingSizeSmall,
-                        bottom: Dimensions.paddingSizeSmall),
-                        child: Column(
-                          children: [
-                            TitleWidget(title: getTranslated('last_name', context)!),
-
-                            CustomTextFieldWidget(
-                              border: true,
-                              hintText: getTranslated('last_name_hint', context),
-                              focusNode: authProvider.lastNameNode,
-                              nextNode: authProvider.emailNode,
-                              textInputType: TextInputType.name,
-                              controller: authProvider.lastNameController,
-                              textInputAction: TextInputAction.next,
-                            )
-                          ],
-                        )),
-
-                        Padding(
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor,
-                              borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingEye)),
-                              border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.04)),
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-
-                                Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                                  child: Align(alignment: Alignment.center, child:
-                                    DottedBorder(
-                                      options: RoundedRectDottedBorderOptions(
-                                        color: Theme.of(context).hintColor,
-                                        dashPattern: const [5,5],
-                                        radius: const Radius.circular(Dimensions.paddingSizeSmall),
-                                      ),
-                                      child: Stack(children: [
-                                       ClipRRect(
-                                          borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                         child: authProvider.sellerProfileImage != null ?  Image.file(File(authProvider.sellerProfileImage!.path),
-                                          width: 150, height: 150, fit: BoxFit.cover,
-                                         ) :SizedBox(height: 150, width: 150,
-                                          child: Center(
-                                            child: Column(
-                                              mainAxisAlignment: MainAxisAlignment.center, children: [
-                                                Image.asset(Images.uploadImageIcon,scale: 3),
-                                                const SizedBox(height: Dimensions.paddingSizeSmall),
-                                                Text(getTranslated('upload_file', context)!, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor))
-                                              ]
-                                            ),
-                                          ),
-                                        )),
-                                        Positioned( bottom: 0, right: 0, top: 0, left: 0,
-                                         child: InkWell(
-                                          onTap: () => authProvider.pickImage(true,false, false),
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              color: Theme.of(context).hintColor.withValues(alpha:.08),
-                                              borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ]),
-                                  )),
-                                ),
-                                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                                Text(getTranslated('store_logo', context)!, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge,  color: Theme.of(context).textTheme.bodyLarge?.color)),
-                                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                                Text(getTranslated('image_ratio', context)!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor)),
-                                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                                Text(getTranslated('image_size_2_mb', context)!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault,  color: Theme.of(context).hintColor)),
-                                const SizedBox(height: Dimensions.paddingSizeDefault),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        Divider(color: Theme.of(context).primaryColor.withValues(alpha:0.04), height: 0, indent: 0, thickness: 1),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-                        Container(margin: const EdgeInsets.only(left: Dimensions.paddingSizeSmall, right: Dimensions.paddingSizeSmall,
-                          bottom: Dimensions.paddingSizeSmall,top: Dimensions.paddingSizeSmall),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              TitleWidget(title: getTranslated('shop_name', context)!),
-                              CustomTextFieldWidget(
-                                border: true,
-                                hintText: getTranslated('store_name_hint', context),
-                                focusNode: authProvider.shopNameNode,
-                                nextNode: authProvider.shopAddressNode,
-                                textInputType: TextInputType.name,
-                                controller: authProvider.shopNameController,
-                                textInputAction: TextInputAction.next,
-                              )
-                            ],
-                          )
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                        Container(margin: const EdgeInsets.only(left: Dimensions.paddingSizeSmall, right: Dimensions.paddingSizeSmall,
-                          bottom: Dimensions.paddingSizeSmall),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              TitleWidget(title: getTranslated('shop_address', context)!),
-                              CustomTextFieldWidget(
-                                border: true,
-                                hintText: getTranslated('address_hint', context),
-                                focusNode: authProvider.shopAddressNode,
-                                textInputType: TextInputType.name,
-                                controller: authProvider.shopAddressController,
-                                textInputAction: TextInputAction.done,
-                              )
-                            ],
-                          )
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                        Padding(
-                        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).cardColor,
-                            borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingEye)),
-                            border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.04)),
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-
-                              Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                                child: Align(alignment: Alignment.center, child:
-                                  DottedBorder(
-                                    options: RoundedRectDottedBorderOptions(
-                                      color: Theme.of(context).hintColor,
-                                      dashPattern: const [5,5],
-                                      radius: const Radius.circular(Dimensions.paddingSizeSmall),
-                                    ),
-                                    child: Stack(children: [
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                        child: authProvider.shopLogo != null ?  Image.file(File(authProvider.shopLogo!.path),
-                                          width: 150, height: 150, fit: BoxFit.cover,
-                                        ) : SizedBox(height: 150, width: 150,
-                                          child: Center(
-                                            child: Column(
-                                                mainAxisAlignment: MainAxisAlignment.center, children: [
-                                              Image.asset(Images.uploadImageIcon,scale: 3),
-                                              const SizedBox(height: Dimensions.paddingSizeSmall),
-                                              Text(getTranslated('upload_file', context)!, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor))
-                                            ]
-                                          )),
-                                        )
-                                      ),
-                                      Positioned(
-                                        bottom: 0, right: 0, top: 0, left: 0,
-                                        child: InkWell(
-                                          onTap: () => authProvider.pickImage(false,true, false),
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              color: Theme.of(context).hintColor.withValues(alpha:.08),
-                                              borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ]),
-                                  )
-                                ),
-                              ),
-                              const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                              Text(getTranslated('store_image', context)!, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color)),
-                              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                              Text(getTranslated('image_ratio', context)!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor)),
-                              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                              Text(getTranslated('image_size_2_mb', context)!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault,  color: Theme.of(context).hintColor)),
-                              const SizedBox(height: Dimensions.paddingSizeDefault),
-                            ],
-                          ),
-                        ),
-                      ),
-
-
-                      Padding(
-                        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).cardColor,
-                            borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingEye)),
-                            border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.04)),
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                                child: Align(alignment: Alignment.center, child: Align(alignment: Alignment.center,
-                                  child: DottedBorder(
-                                    options: RoundedRectDottedBorderOptions(
-                                      dashPattern: const [10,5],
-                                      color: Theme.of(context).hintColor,
-                                      radius: const Radius.circular(Dimensions.paddingSizeSmall),
-                                  ),
-
-                                  child: Stack(children: [
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                      child: authProvider.shopBanner != null ?  Image.file(File(authProvider.shopBanner!.path),
-                                        width: MediaQuery.of(context).size.width - 40, height: 120, fit: BoxFit.cover,
-                                      ) :SizedBox(height: 120,
-                                        child: Center(
-                                            child: Column(
-                                                mainAxisAlignment: MainAxisAlignment.center, children: [
-                                              Image.asset(Images.uploadImageIcon,scale: 3),
-                                              const SizedBox(height: Dimensions.paddingSizeSmall),
-                                              Text(getTranslated('upload_file', context)!, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor))
-                                            ]
-                                            )),
-                                      ),
-                                    ),
-                                    Positioned(
-                                      bottom: 0, right: 0, top: 0, left: 0,
-                                      child: InkWell(
-                                          onTap: () => authProvider.pickImage(false,false, false),
-                                          child: Container(
-                                              decoration: BoxDecoration(
-                                                  color: Theme.of(context).hintColor.withValues(alpha:0.08),
-                                                  borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall)))),
-                                    ),
-                                  ]),
-                                ))
-                                ),
-                              ),
-                              const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                              Text(getTranslated('store_banner', context)!, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color)),
-                              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                              Text(getTranslated('image_ratio3', context)!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor)),
-                              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                              Text(getTranslated('image_size_2_mb', context)!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault,  color: Theme.of(context).hintColor)),
-                              const SizedBox(height: Dimensions.paddingSizeDefault),
-                            ],
-                          ),
-                        ),
-                      ),
-
-
-                      Provider.of<SplashController>(context,listen: false).configModel!.activeTheme != "default" ?
-                      Padding(
-                        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).cardColor,
-                            borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingEye)),
-                            border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.04)),
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                                child: Align(alignment: Alignment.center, child: DottedBorder(
-                                  options: RoundedRectDottedBorderOptions(
-                                    color: Theme.of(context).hintColor,
-                                    dashPattern: const [5,5],
-                                    radius: const Radius.circular(Dimensions.paddingSizeSmall),
-                                  ),
-                                  child: Stack(children: [
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                                      child: authProvider.secondaryBanner != null ?  Image.file(File(authProvider.secondaryBanner!.path),
-                                        width: MediaQuery.of(context).size.width - 40, height: 120, fit: BoxFit.cover,
-                                      ) : SizedBox(height: 120,
-                                        child: Center(
-                                            child: Column(
-                                                mainAxisAlignment: MainAxisAlignment.center, children: [
-                                              Image.asset(Images.uploadImageIcon,scale: 3),
-                                              const SizedBox(height: Dimensions.paddingSizeSmall),
-                                              Text(getTranslated('upload_file', context)!, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor))
-                                            ]
-                                            )),
-                                      )
-                                    ),
-                                    Positioned(
-                                      bottom: 0, right: 0, top: 0, left: 0,
-                                      child: InkWell(
-                                          onTap: () => authProvider.pickImage(false,false, false, secondary: true),
-                                          child: Container(
-                                              decoration: BoxDecoration(
-                                                  color: Theme.of(context).hintColor.withValues(alpha:0.08),
-                                                  borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall)))),
-                                    ),
-                                  ]),
-                                ))
-                              ),
-                              const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                              Text(getTranslated('secondary_banner', context)!, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge?.color)),
-                              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                              Text(getTranslated('image_ratio3', context)!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor)),
-                              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                              Text(getTranslated('image_size_2_mb', context)!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault,  color: Theme.of(context).hintColor)),
-                              const SizedBox(height: Dimensions.paddingSizeDefault),
-                            ],
-                          ),
-                        ),
-                      ) : const SizedBox(),
-
-
-                      Consumer<ShopController>(
-                        builder: (context, shopController, child) {
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(horizontal:Dimensions.paddingSizeDefault),
-                              child: Column(
-                                children: [
-                                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                                  TitleWidget(title: getTranslated('taxpayer_identification_number', context)!, isRequired: false),
-                                  CustomTextFieldWidget(
-                                    border: true,
-                                    isDescription: true,
-                                    textInputType: TextInputType.text,
-                                    // focusNode: _minimumOrderAmountFocus,
-                                    // nextNode: _freeDeliveryOverAmountFocus,
-                                    hintText: '${getTranslated('enter_tin_number', context)}' ,
-                                    controller: authProvider.tinNumberController,
-                                    showIconDecorationColor: false,
-                                  ),
-                                  const SizedBox(height: Dimensions.paddingSizeDefault),
-
-
-                                  TitledBorder(
-                                    title: getTranslated('expire_date', context) ?? '',
-                                    isRequired: false,
-                                    content: Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              shopController.tinExpireDate != null ?
-                                              DateConverter.stringToLocalDateOnly(shopController.tinExpireDate.toString()) :
-                                              getTranslated('select_date', context) ?? '',
-                                              style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color),
-                                            ),
-                                          ),
-
-                                          InkWell(
-                                            onTap: () async {
-                                              await shopController.pickTinExpireDate(context);
-                                            },
-                                            child: CustomAssetImageWidget(Images.calender, width: 20, height: 20, color: Theme.of(context).primaryColor),
-                                          ),
-                                        ],
-                                      )
-                                    ),
-                                  ),
-                                  const SizedBox(height: Dimensions.paddingSizeDefault),
-
-
-                                  Text(getTranslated('tin_certificate', context) ?? '',
-                                      style: robotoMedium.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeLarge)
-                                  ),
-                                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                                  Text(getTranslated('tin_file_size', context) ?? '',
-                                      style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color, fontSize: Dimensions.fontSizeDefault)
-                                  ),
-                                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-                                  DottedBorder(
-                                      options: RoundedRectDottedBorderOptions(
-                                        padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                                        dashPattern: const [4,5],
-                                        color:  shopController.tinCertificateFile != null ? Theme.of(context).primaryColor : Theme.of(context).hintColor,
-                                        radius: const Radius.circular(Dimensions.paddingEye),
-                                      ),
-
-                                      child: Container(
-                                          height: 110,
-                                          decoration: BoxDecoration(
-                                            color: Theme.of(context).cardColor,
-                                            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                          ),
-                                          child: Stack(
-                                            children: [
-
-                                              if( shopController.tinCertificateFile != null)
-                                                Positioned(
-                                                  top: 10,
-                                                  right: 10,
-                                                  child: InkWell(
-                                                    onTap: () {
-                                                      if(shopController.tinCertificateFile == null) {
-
-                                                      } else {
-                                                        shopController.removeTinCertificateFile();
-                                                      }
-                                                    } ,
-                                                    child: shopController.isLoading ? const Center(child: SizedBox(height: 25, width: 25, child: CircularProgressIndicator())) : Image.asset(width:25, Images.digitalPreviewDeleteIcon)
-                                                  )
-                                                ),
-
-                                              Positioned.fill(
-                                                child: Center(
-                                                  child:Column(
-                                                    mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center,
-                                                    children: [
-
-                                                      if(shopController.tinCertificateFile == null)
-                                                        ...[
-                                                          InkWell(
-                                                            onTap: () => shopController.pickTinCertificateFile(),
-                                                            child: Column(
-                                                              children: [
-                                                                SizedBox(width: 30, child: Image.asset(Images.uploadIcon)),
-                                                                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                                                                Text(
-                                                                    shopController.shopModel?.tinCertificateFullUrl != null ?
-                                                                    shopController.shopModel?.tinCertificateFullUrl?.key  ?? ''
-                                                                        : getTranslated('upload_file', context)!,
-                                                                    style: robotoRegular.copyWith(fontWeight: FontWeight.w600, fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color)
-                                                                )
-                                                              ],
-                                                            ),
-                                                          )
-                                                        ],
-
-
-                                                      if(shopController.tinCertificateFile != null)
-                                                        ...[
-                                                          Column(
-                                                            children: [
-                                                              SizedBox(width: 30, child: Image.asset(Images.digitalPreviewFileIcon) ),
-                                                              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                                                              Text(shopController.tinCertificateFile?.name ?? '',
-                                                                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color), overflow: TextOverflow.ellipsis)
-                                                            ],
-                                                          )
-                                                        ],
-                                                    ],
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          )
-                                      )
-                                  ),
-                                ],
-                              ),
-                            );
-                          }
-                      ),
-
-
-
-                      Container(
-                        margin: const EdgeInsetsDirectional.only(end: Dimensions.paddingSizeSmall),
-                        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [Row(children: [
-                            Consumer<AuthController>(
-                              builder: (context, authProvider, child) => Checkbox(
-                                checkColor: Theme.of(context).colorScheme.secondaryContainer,
-                                activeColor: Theme.of(context).primaryColor,
-                                value: authProvider.isTermsAndCondition,
-                                onChanged: authProvider.updateTermsAndCondition)),
-
-                            Consumer<SplashController>(
-                              builder: (context, splashController, _) {
-                                return InkWell(onTap: (){
-                                  Navigator.push(context, MaterialPageRoute(builder: (_) => HtmlViewScreen(
-                                    page : getPageBySlug('terms-and-conditions', splashController.defaultBusinessPages),
-                                  )));
-                                },
-                                    child: Row(children: [
-                                      Text(getTranslated('i_agree_to_your', context)!, style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color),),
-                                      const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                                      Text(getTranslated('terms_and_condition', context)!,style: robotoMedium),
-                                    ]));
-                              }
-                            ),
-                          ],),
-                          ],
-                        ),
-                      ),
-
-                      ],
-                    ),
-                  ),
-                ),
-
-
-
-
-
-
-
-
-
-              ])
-            ],
-          ),
-        );
-      }
+    final AuthController typed = Provider.of<AuthController>(context);
+
+    return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+      child: widget.isShopInfo ? _shop(typed) : _account(typed),
     );
   }
 
-  BusinessPageModel? getPageBySlug(String slug, List<BusinessPageModel>? pagesList) {
-    BusinessPageModel? pageModel;
-    if(pagesList != null && pagesList.isNotEmpty){
-      for (var page in pagesList) {
-        if(page.slug == slug) {
-          pageModel = page;
-        }
-      }
-    }
-    return pageModel;
+  Widget _account(AuthController typed) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 18,
+          children: <Widget>[
+            _asked(
+              AskedOfAShop.email,
+              'email',
+              CustomTextFieldWidget(
+                border: true,
+                prefixIcon: Icons.mail_outline_rounded,
+                focusNode: typed.emailNode,
+                nextNode: typed.phoneNode,
+                textInputType: TextInputType.emailAddress,
+                controller: typed.emailController,
+              ),
+            ),
+            _asked(AskedOfAShop.phone, 'phone', _phone(typed)),
+            Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  _asked(
+                    AskedOfAShop.password,
+                    'password',
+                    CustomPasswordTextFieldWidget(
+                      border: true,
+                      textInputAction: TextInputAction.next,
+                      focusNode: typed.passwordNode,
+                      nextNode: typed.confirmPasswordNode,
+                      controller: typed.passwordController,
+                      onChanged: (String? password) =>
+                          _checkTheRules(typed, password ?? ''),
+                    ),
+                  ),
+                  if (typed.showPassView) const PassView(),
+                ]),
+            _asked(
+              AskedOfAShop.confirmPassword,
+              'confirm_password',
+              CustomPasswordTextFieldWidget(
+                border: true,
+                textInputAction: TextInputAction.done,
+                focusNode: typed.confirmPasswordNode,
+                controller: typed.confirmPasswordController,
+              ),
+            ),
+          ]);
+
+  void _checkTheRules(AuthController typed, String password) {
+    if (password.isNotEmpty != typed.showPassView) typed.showHidePass();
+    typed.validPassCheck(password);
   }
+
+  Widget _phone(AuthController typed) => Row(children: <Widget>[
+        CodePickerWidget(
+          onChanged: (CountryCode country) =>
+              setState(() => typed.setCountryDialCode(country.dialCode)),
+          initialSelection: typed.countryDialCode,
+          favorite: <String>[typed.countryDialCode!],
+          showDropDownButton: true,
+          padding: EdgeInsets.zero,
+        ),
+        Expanded(
+          child: CustomTextFieldWidget(
+            border: true,
+            controller: typed.phoneController,
+            focusNode: typed.phoneNode,
+            nextNode: typed.passwordNode,
+            isPhoneNumber: true,
+            textInputType: TextInputType.phone,
+          ),
+        ),
+      ]);
+
+  Widget _asked(AskedOfAShop asked, String name, Widget child) => KeyedSubtree(
+        key: widget.places[asked],
+        child: AuraFieldWidget(
+          name: getTranslated(name, context)!,
+          fault: widget.faults[asked],
+          isRequired: !asked.canFollow,
+          margin: EdgeInsets.zero,
+          child: child,
+        ),
+      );
+
+  Widget _aboutThePicture(AskedOfAShop asked, String? name, String of,
+          String? ratio, String? size) =>
+      _AboutAPicture(
+          key: widget.places[asked],
+          name: name!,
+          of: of,
+          otherwise:
+              '${getTranslated(ratio, context)}\n${getTranslated(size, context)}',
+          fault: widget.faults[asked]);
+
+  Widget _aboutTheFace() => _aboutThePicture(
+        AskedOfAShop.picture,
+        getTranslated('store_logo', context),
+        'person',
+        ShopImageRules.inRegistration(ShopImageSlot.profileImage).ratioLabelKey,
+        ShopImageRules.inRegistration(ShopImageSlot.profileImage).sizeLabelKey,
+      );
+
+  Widget _aboutTheLogo() => _aboutThePicture(
+        AskedOfAShop.logo,
+        getTranslated('store_image', context),
+        'vendor_avatar',
+        ShopImageRules.inRegistration(ShopImageSlot.logo).ratioLabelKey,
+        ShopImageRules.inRegistration(ShopImageSlot.logo).sizeLabelKey,
+      );
+
+  Widget _aboutTheBanner() => _aboutThePicture(
+        AskedOfAShop.banner,
+        getTranslated('store_banner', context),
+        'vendor_cover',
+        ShopImageRules.inRegistration(ShopImageSlot.banner).ratioLabelKey,
+        ShopImageRules.inRegistration(ShopImageSlot.banner).sizeLabelKey,
+      );
+
+  Widget _whoOpensIt(AuthController typed) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 18,
+          children: <Widget>[
+            Row(spacing: 16, children: <Widget>[
+              AuraPhotoFieldWidget(
+                height: _logo,
+                width: _logo,
+                path: typed.sellerProfileImage?.path,
+                onPick: () => typed.pickImage(true, false, false),
+              ),
+              Expanded(child: _aboutTheFace()),
+            ]),
+            AuraTwoInARowWidget(children: <Widget>[
+              _asked(
+                AskedOfAShop.firstName,
+                'first_name',
+                CustomTextFieldWidget(
+                  border: true,
+                  focusNode: typed.firstNameNode,
+                  nextNode: typed.lastNameNode,
+                  textInputType: TextInputType.name,
+                  controller: typed.firstNameController,
+                ),
+              ),
+              _asked(
+                AskedOfAShop.lastName,
+                'last_name',
+                CustomTextFieldWidget(
+                  border: true,
+                  focusNode: typed.lastNameNode,
+                  textInputType: TextInputType.name,
+                  controller: typed.lastNameController,
+                ),
+              ),
+            ]),
+          ]);
+
+  /// The shop as it will stand before its customers, filled while it is typed: the cover, the logo over its foot and the name.
+  Widget _front(AuthController typed) {
+    final AuraPalette palette = AuraPalette.of(context);
+    final String name = typed.shopNameController.text.trim();
+
+    return Stack(children: <Widget>[
+      Padding(
+        padding: const EdgeInsets.only(bottom: _logo / 2),
+        child: _named(
+          getTranslated('store_banner', context)!,
+          AuraPhotoFieldWidget(
+            height: 148,
+            path: typed.shopBanner?.path,
+            onPick: () => typed.pickImage(false, false, false),
+          ),
+        ),
+      ),
+      PositionedDirectional(
+        start: 14,
+        bottom: 0,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AuraShape.input + 4),
+            border: Border.all(color: palette.surface, width: 4),
+          ),
+          child: _named(
+            getTranslated('store_image', context)!,
+            AuraPhotoFieldWidget(
+              height: _logo,
+              width: _logo,
+              path: typed.shopLogo?.path,
+              onPick: () => typed.pickImage(false, true, false),
+            ),
+          ),
+        ),
+      ),
+      PositionedDirectional(
+        start: _logo + 34,
+        end: 0,
+        bottom: 6,
+        child: AuraNameText(
+          name.isEmpty ? getTranslated('shop_name', context)! : name,
+          maxLines: 1,
+          style: AuraType.words(18, FontWeight.w800,
+              name.isEmpty ? palette.mutedText : palette.text),
+        ),
+      ),
+    ]);
+  }
+
+  Widget _named(String name, Widget picture) => MergeSemantics(
+      child: Semantics(label: name, container: true, child: picture));
+
+  Widget _shop(AuthController typed) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            _front(typed),
+            const SizedBox(height: 16),
+            AuraTwoInARowWidget(
+                children: <Widget>[_aboutTheLogo(), _aboutTheBanner()]),
+            const SizedBox(height: 20),
+            _asked(
+              AskedOfAShop.shopName,
+              'shop_name',
+              CustomTextFieldWidget(
+                border: true,
+                focusNode: typed.shopNameNode,
+                nextNode: typed.shopAddressNode,
+                textInputType: TextInputType.name,
+                controller: typed.shopNameController,
+              ),
+            ),
+            const SizedBox(height: 18),
+            _asked(
+              AskedOfAShop.shopAddress,
+              'shop_address',
+              CustomTextFieldWidget(
+                border: true,
+                focusNode: typed.shopAddressNode,
+                textInputType: TextInputType.streetAddress,
+                controller: typed.shopAddressController,
+                textInputAction: TextInputAction.done,
+              ),
+            ),
+            ShopImageRules.inRegistration(ShopImageSlot.secondaryBanner).isAsked
+                ? _secondBanner(typed)
+                : const SizedBox.shrink(),
+            const SizedBox(height: _between),
+            _heading('who_opens_the_shop'),
+            _whoOpensIt(typed),
+            const SizedBox(height: _between),
+            _heading('tax_papers'),
+            _taxPapers(typed),
+            const SizedBox(height: 22),
+            _terms(typed),
+          ]);
+
+  Widget _secondBanner(AuthController typed) => Padding(
+        padding: const EdgeInsets.only(top: 20),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: <Widget>[
+              _named(
+                getTranslated('secondary_banner', context)!,
+                AuraPhotoFieldWidget(
+                  height: 128,
+                  path: typed.secondaryBanner?.path,
+                  onPick: () =>
+                      typed.pickImage(false, false, false, secondary: true),
+                ),
+              ),
+              _aboutThePicture(
+                AskedOfAShop.secondaryBanner,
+                getTranslated('secondary_banner', context),
+                'vendor_cover',
+                _ratioOfTheSecondBanner,
+                _sizeOfTheSecondBanner,
+              ),
+            ]),
+      );
+
+  Widget _heading(String name) => Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Semantics(
+          header: true,
+          child: Text(getTranslated(name, context)!,
+              style: AuraType.title
+                  .copyWith(color: AuraPalette.of(context).text)),
+        ),
+      );
+
+  Widget _taxPapers(AuthController typed) {
+    final ShopController papers = Provider.of<ShopController>(context);
+
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
+        children: <Widget>[
+          Text(getTranslated('tax_papers_can_follow', context)!,
+              style: AuraType.note.copyWith(
+                  height: 1.5, color: AuraPalette.of(context).secondText)),
+          _asked(
+            AskedOfAShop.taxNumber,
+            'enter_tin_number',
+            CustomTextFieldWidget(
+              border: true,
+              textInputType: TextInputType.text,
+              controller: typed.tinNumberController,
+            ),
+          ),
+          _asked(
+            AskedOfAShop.taxExpiry,
+            'expire_date',
+            AuraPickWidget(
+              hint: getTranslated('select_date', context)!,
+              value: papers.tinExpireDate == null
+                  ? null
+                  : DayNames.day(context, papers.tinExpireDate),
+              onTap: () => papers.pickTinExpireDate(context),
+            ),
+          ),
+          _certificate(papers),
+        ]);
+  }
+
+  Widget _certificate(ShopController papers) {
+    final bool hasOne = papers.tinCertificateFile != null;
+
+    return _asked(
+      AskedOfAShop.certificate,
+      'tin_certificate',
+      Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: <Widget>[
+            AuraPickWidget(
+              icon: hasOne
+                  ? Icons.description_outlined
+                  : Icons.upload_file_rounded,
+              hint: getTranslated('upload_file', context)!,
+              value: papers.tinCertificateFile?.name ??
+                  papers.shopModel?.tinCertificateFullUrl?.key,
+              onTap: hasOne ? null : papers.pickTinCertificateFile,
+              trailing: !hasOne
+                  ? null
+                  : papers.isLoading
+                      ? const AuraBusyMarkWidget()
+                      : IconButton(
+                          tooltip: getTranslated('delete', context),
+                          onPressed: papers.removeTinCertificateFile,
+                          icon: const Icon(Icons.delete_outline_rounded)),
+            ),
+            MediaGuidanceWidget(
+                of: 'vendor_document',
+                otherwise: getTranslated('tin_file_size', context)),
+          ]),
+    );
+  }
+
+  Widget _terms(AuthController typed) => Row(children: <Widget>[
+        AuraCheckWidget(
+            isTicked: typed.isTermsAndCondition ?? false,
+            onTick: typed.updateTermsAndCondition),
+        Expanded(
+          child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 5,
+              children: <Widget>[
+                Text(getTranslated('i_agree_to_your', context)!,
+                    style: AuraType.note.copyWith(
+                        fontSize: 15, color: AuraPalette.of(context).text)),
+                TextButton(
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                          builder: (_) => HtmlViewScreen(page: _termsPage()))),
+                  child: Text(getTranslated('terms_and_condition', context)!),
+                ),
+              ]),
+        ),
+      ]);
+
+  BusinessPageModel? _termsPage() =>
+      Provider.of<SplashController>(context, listen: false)
+          .defaultBusinessPages
+          ?.where(
+              (BusinessPageModel page) => page.slug == 'terms-and-conditions')
+          .lastOrNull;
 }
 
+final String? _ratioOfTheSecondBanner =
+    ShopImageRules.inRegistration(ShopImageSlot.secondaryBanner).ratioLabelKey;
+final String _sizeOfTheSecondBanner =
+    ShopImageRules.inRegistration(ShopImageSlot.secondaryBanner).sizeLabelKey;
 
-class TitleWidget extends StatelessWidget {
-  final String title;
-  final bool? isRequired;
-  const TitleWidget({super.key, required this.title, this.isRequired = true});
+/// What a picture is, in which measure, and what is wrong with it.
+class _AboutAPicture extends StatelessWidget {
+  const _AboutAPicture(
+      {super.key,
+      required this.name,
+      required this.of,
+      required this.otherwise,
+      required this.fault});
+
+  final String name;
+  final String of;
+  final String otherwise;
+  final String? fault;
 
   @override
   Widget build(BuildContext context) {
-    return  Column(
-      children: [
-        Row(children: [
-          Text(title, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault)),
-          if(isRequired ?? false)
-          Text(' *', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeLarge, color: Colors.red)),
-        ]),
-        const SizedBox(height: Dimensions.paddingSizeSmall),
-      ],
-    );
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 3,
+        children: <Widget>[
+          Text.rich(
+            TextSpan(text: name, children: <InlineSpan>[
+              TextSpan(text: ' *', style: TextStyle(color: palette.warning)),
+            ]),
+            style: AuraType.label.copyWith(color: palette.text),
+          ),
+          MediaGuidanceWidget(of: of, otherwise: otherwise),
+          if (fault != null)
+            Text(fault!,
+                style: AuraType.label
+                    .copyWith(fontSize: 13, color: palette.error)),
+        ]);
   }
 }

@@ -1,64 +1,83 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_asset_image_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_niche_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_press_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_widget.dart';
 import 'package:syriacosmeticsmanger/features/chat/controllers/chat_controller.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// Three niches from which something is put into a message: the pictures of the phone, its camera, its
+/// files.
 class CustomImagePickBottomSheet extends StatelessWidget {
   final ChatController chatController;
-   const CustomImagePickBottomSheet(this.chatController, {super.key});
+  const CustomImagePickBottomSheet(this.chatController, {super.key});
 
   @override
   Widget build(BuildContext context) {
-    double widthSize = MediaQuery.sizeOf(context).width;
-    ThemeController themeProvider = Provider.of<ThemeController>(context, listen: false);
-    return Container(
-      width: widthSize,
-      height: 200,
-      decoration: BoxDecoration(
-        borderRadius: const BorderRadius.only(topLeft: Radius.circular(Dimensions.paddingSizeExtraLarge), topRight: Radius.circular(Dimensions.paddingSizeExtraLarge)),
-        color: themeProvider.darkTheme ? Theme.of(context).textTheme.bodyLarge?.color : Theme.of(context).cardColor,
-      ),
-      child: Center(
-        child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+    void take(VoidCallback from) {
+      from();
+      Navigator.pop(context);
+    }
 
-          InkWell(
-            onTap: () {
-              chatController.pickMultipleMedia(false);
-              Navigator.pop(context);
-            },
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+    return AuraSheetWidget(
+      title: getTranslated('what_to_attach', context)!,
+      child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: <Widget>[
+            _Niche(
+              icon: Icons.photo_library_outlined,
+              words: getTranslated('from_gallery', context)!,
+              onTap: () =>
+                  take(() => chatController.pickMultipleMedia(false)),
+            ),
+            _Niche(
+              icon: Icons.photo_camera_outlined,
+              words: getTranslated('open_camera', context)!,
+              onTap: () => take(() =>
+                  chatController.pickMultipleMedia(false, openCamera: true)),
+            ),
+            _Niche(
+              icon: Icons.attach_file_rounded,
+              words: getTranslated('attach_a_file', context)!,
+              onTap: () => take(() => chatController.pickOtherFile(false)),
+            ),
+          ]),
+    );
+  }
+}
 
-                const CustomAssetImageWidget(Images.fromGallery, width: 70, height: 70,),
-              const SizedBox(height: Dimensions.paddingSizeSmall,),
+class _Niche extends StatelessWidget {
+  const _Niche({required this.icon, required this.words, required this.onTap});
 
-                Text(getTranslated('from_gallery', context)!, style: robotoRegular,),
+  final IconData icon;
+  final String words;
+  final VoidCallback onTap;
 
-              ]),
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return Expanded(
+      child: AuraPressWidget(
+        onTap: onTap,
+        child: Column(spacing: 10, children: <Widget>[
+          LayoutBuilder(
+            builder: (_, BoxConstraints room) => AuraNicheWidget(
+              width: room.maxWidth,
+              height: 124,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 40),
+                child: Icon(icon, size: 32, color: palette.text),
+              ),
+            ),
           ),
-          const SizedBox(width: Dimensions.productImageSize,),
-
-          InkWell(
-            onTap: () {
-              chatController.pickMultipleMedia(false, openCamera: true);
-              Navigator.pop(context);
-            },
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-
-                const CustomAssetImageWidget(Images.openCamera, width: 70, height: 70,),
-                const SizedBox(height: Dimensions.paddingSizeSmall,),
-
-                Text(getTranslated('open_camera', context)!, style: robotoRegular,),
-
-              ]),
-          ),
+          Text(words,
+              textAlign: TextAlign.center,
+              style: AuraType.label
+                  .copyWith(height: 1.35, color: palette.text)),
         ]),
       ),
     );
   }
 }
-

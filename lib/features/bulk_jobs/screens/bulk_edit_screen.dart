@@ -2,28 +2,41 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_search_field_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/no_data_screen.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_busy_mark_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_empty_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_grow_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
 import 'package:syriacosmeticsmanger/features/bulk_jobs/controllers/bulk_job_controller.dart';
+import 'package:syriacosmeticsmanger/features/bulk_jobs/domain/bulk_change.dart';
 import 'package:syriacosmeticsmanger/features/bulk_jobs/domain/models/bulk_job_models.dart';
 import 'package:syriacosmeticsmanger/features/bulk_jobs/screens/bulk_job_receipt_screen.dart';
-import 'package:syriacosmeticsmanger/features/bulk_jobs/widgets/bulk_job_widgets.dart';
+import 'package:syriacosmeticsmanger/features/bulk_jobs/widgets/goods_to_pick_widget.dart';
+import 'package:syriacosmeticsmanger/features/bulk_jobs/widgets/keys_of_a_change_widget.dart';
+import 'package:syriacosmeticsmanger/features/bulk_jobs/widgets/tray_of_goods_widget.dart';
+import 'package:syriacosmeticsmanger/features/bulk_jobs/widgets/what_becomes_of_them_widget.dart';
 import 'package:syriacosmeticsmanger/features/product/domain/models/product_model.dart';
 import 'package:syriacosmeticsmanger/features/profile/controllers/profile_controller.dart';
+import 'package:syriacosmeticsmanger/features/storefront/market_money.dart';
 import 'package:syriacosmeticsmanger/helper/debounce_helper.dart';
+import 'package:syriacosmeticsmanger/helper/price_converter.dart';
 import 'package:syriacosmeticsmanger/localization/controllers/localization_controller.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
 
 /// Choose the products, then choose what to do to them.
 ///
 /// Selection comes first because it is the part a seller thinks about: which
-/// products, found by searching, across as many pages as it takes. The change
-/// itself is a short form at the end, and it names the number of products it is
-/// about to touch — a bulk edit that does not say how much it is about to change
+/// products, found by searching, across as many pages as it takes. What is taken
+/// from the list stands on a tray at the foot, so one sees at any moment what the
+/// change is for — a bulk edit that does not say how much it is about to change
 /// is the one people get wrong.
 class BulkEditScreen extends StatefulWidget {
   const BulkEditScreen({super.key});
@@ -53,6 +66,7 @@ class _BulkEditScreenState extends State<BulkEditScreen> {
   }
 
   void _load({String? search, bool reload = true}) {
+    if (!mounted) return;
     final BulkJobController bulk = Provider.of<BulkJobController>(context, listen: false);
     bulk.getProducts(
       sellerId: '${Provider.of<ProfileController>(context, listen: false).userId}',
@@ -69,18 +83,13 @@ class _BulkEditScreenState extends State<BulkEditScreen> {
   }
 
   Future<void> _openOperationSheet(String type) async {
-    final BulkJobModel? job = await showModalBottomSheet<BulkJobModel>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _BulkOperationSheet(type: type),
-    );
+    final BulkJobModel? job = await showAuraSheet<BulkJobModel>(context, (_) => _BulkOperationSheet(type: type));
 
     if (job == null || !mounted) return;
 
     // Straight to the receipt. The result of a bulk change is not a snackbar —
     // it is a list of what did and did not happen.
-    Navigator.of(context).pushReplacement(MaterialPageRoute(
+    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
       builder: (_) => BulkJobReceiptScreen(jobId: job.id, initialJob: job),
     ));
   }
@@ -88,116 +97,87 @@ class _BulkEditScreenState extends State<BulkEditScreen> {
   @override
   Widget build(BuildContext context) {
     return Consumer<BulkJobController>(
-      builder: (context, bulk, _) {
-        final List<Product> products = bulk.products;
-
-        return Scaffold(
-          appBar: CustomAppBarWidget(
-            title: bulk.selectedCount > 0
-                ? '${bulk.selectedCount} ${getTranslated('bulk_selected', context) ?? ''}'
-                : getTranslated('bulk_choose_products', context),
-            isAction: bulk.selectedCount > 0,
-            isTooltip: true,
-            widget: bulk.selectedCount > 0
-                ? IconButton(
-                    onPressed: bulk.clearSelection,
-                    tooltip: getTranslated('clear', context),
-                    icon: const Icon(Icons.close),
-                  )
-                : null,
+      builder: (BuildContext context, BulkJobController bulk, _) => Scaffold(
+        appBar: CustomAppBarWidget(title: getTranslated('bulk_choose_products', context)),
+        body: Column(children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: CustomSearchFieldWidget(
+              controller: _searchController,
+              hint: getTranslated('search_by_product_name', context),
+              prefix: Images.iconsSearch,
+              iconPressed: () {},
+              onSubmit: (_) {},
+              onChanged: (value) => _debounce.run(() => _load(search: value)),
+            ),
           ),
-          body: Column(children: [
-            Container(
-              color: Theme.of(context).cardColor,
-              padding: const EdgeInsets.symmetric(
-                  horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
-              child: CustomSearchFieldWidget(
-                controller: _searchController,
-                hint: getTranslated('search_by_product_name', context),
-                prefix: Images.iconsSearch,
-                iconPressed: () {},
-                onSubmit: (_) {},
-                onChanged: (value) => _debounce.run(() => _load(search: value)),
-              ),
-            ),
-
-            if (products.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                child: Row(children: [
-                  TextButton(
-                    onPressed: bulk.selectLoaded,
-                    // "Select all" on a paged list can only honestly mean the rows
-                    // that are loaded, so it says so.
-                    child: Text('${getTranslated('bulk_select_loaded', context) ?? ''} (${products.length})'),
-                  ),
-                  const Spacer(),
-                  Text('${products.length}/${bulk.totalSize}',
-                      style: robotoRegular.copyWith(
-                          fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor)),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
-                ]),
-              ),
-
-            Expanded(
-              child: products.isEmpty && !bulk.isLoadingProducts
-                  ? const Center(child: NoDataScreen())
-                  : ListView.builder(
-                      controller: _scrollController,
-                      itemCount: products.length + (bulk.isLoadingProducts ? 1 : 0),
-                      itemBuilder: (context, index) {
-                        if (index >= products.length) {
-                          return Padding(
-                            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                            child: Center(child: CircularProgressIndicator(
-                                valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor))),
-                          );
-                        }
-
-                        final Product product = products[index];
-                        return BulkProductTileWidget(
-                          product: product,
-                          isSelected: bulk.isSelected(product.id),
-                          onTap: () => bulk.toggle(product),
-                        );
-                      },
-                    ),
-            ),
-          ]),
-          bottomNavigationBar: bulk.selectedCount == 0
-              ? null
-              : SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                    child: Row(children: [
-                      Expanded(
-                        child: CustomButtonWidget(
-                          btnTxt: getTranslated('bulk_change_price', context),
-                          onTap: () => _openOperationSheet('price_update'),
-                        ),
-                      ),
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
-                      Expanded(
-                        child: CustomButtonWidget(
-                          btnTxt: getTranslated('bulk_change_stock', context),
-                          backgroundColor: Theme.of(context).cardColor,
-                          fontColor: Theme.of(context).primaryColor,
-                          borderColor: Theme.of(context).primaryColor,
-                          onTap: () => _openOperationSheet('stock_update'),
-                        ),
-                      ),
-                    ]),
-                  ),
-                ),
-        );
-      },
+          if (bulk.products.isNotEmpty) _howManyAreShown(bulk),
+          Expanded(child: bulk.products.isEmpty ? _withoutProducts(bulk) : _list(bulk)),
+          AuraGrowWidget(child: bulk.selectedCount == 0 ? null : _foot(bulk)),
+        ]),
+      ),
     );
   }
+
+  Widget _howManyAreShown(BulkJobController bulk) => Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 6, 8, 2),
+        child: Row(children: <Widget>[
+          Expanded(
+            child: Text(
+              (getTranslated('bulk_shown_of', context) ?? '')
+                  .replaceAll('{shown}', '${bulk.products.length}')
+                  .replaceAll('{all}', '${bulk.totalSize}'),
+              style: AuraType.note.copyWith(color: AuraPalette.of(context).mutedText),
+            ),
+          ),
+          TextButton(onPressed: bulk.selectLoaded, child: Text(getTranslated('bulk_select_loaded', context) ?? '')),
+        ]),
+      );
+
+  Widget _withoutProducts(BulkJobController bulk) {
+    if (bulk.isLoadingProducts) return const AuraBonesWidget(height: 76, count: 7, padding: EdgeInsets.all(16));
+    if (bulk.whyNotRead('products') case final String why) return AuraUnreadWidget(why: why, again: _load);
+
+    return AuraEmptyWidget(
+      scene: bulk.search.isEmpty ? AuraScene.shelf : AuraScene.searchNone,
+      title: getTranslated('no_product_found', context) ?? '',
+      note: getTranslated(bulk.search.isEmpty ? 'bulk_no_products_yet' : 'bulk_search_found_nothing', context),
+    );
+  }
+
+  Widget _list(BulkJobController bulk) => ListView.builder(
+        controller: _scrollController,
+        padding: const EdgeInsets.only(top: 4, bottom: 24),
+        itemCount: bulk.products.length + (bulk.isLoadingProducts ? 1 : 0),
+        itemBuilder: (_, int index) {
+          if (index >= bulk.products.length) {
+            return const Padding(padding: EdgeInsets.all(20), child: Center(child: AuraBusyMarkWidget(size: 24)));
+          }
+          final Product product = bulk.products[index];
+
+          return GoodsToPickWidget(product: product, isPicked: bulk.isSelected(product.id), onTap: () => bulk.toggle(product));
+        },
+      );
+
+  Widget _foot(BulkJobController bulk) => AuraBottomBarWidget(
+        isShareEven: true,
+        above: TrayOfGoodsWidget(goods: bulk.selectedProducts, onPutBack: bulk.toggle, onClear: bulk.clearSelection),
+        children: <Widget>[
+          OutlinedButton(
+            onPressed: () => _openOperationSheet('stock_update'),
+            child: Text(getTranslated('bulk_change_stock', context) ?? ''),
+          ),
+          FilledButton(
+            onPressed: () => _openOperationSheet('price_update'),
+            child: Text(getTranslated('bulk_change_price', context) ?? ''),
+          ),
+        ],
+      );
 }
 
-/// The change itself: a mode and a number.
+/// The change itself: a way and a value, and before it is sent what becomes of the first few products by it.
 ///
-/// Modes are offered rather than assumed because a seller running a seasonal
+/// Ways are offered rather than assumed because a seller running a seasonal
 /// adjustment thinks in percent and a seller correcting a supplier change thinks
 /// in money. Offering only one of the two turns the other into a spreadsheet
 /// exercise, which is what a bulk tool exists to remove.
@@ -211,12 +191,19 @@ class _BulkOperationSheet extends StatefulWidget {
 
 class _BulkOperationSheetState extends State<_BulkOperationSheet> {
   static const List<String> _priceModes = ['set', 'increase_percent', 'decrease_percent', 'increase_amount', 'decrease_amount'];
+  static const List<String> _percentModes = ['increase_percent', 'decrease_percent'];
   static const List<String> _stockModes = ['set', 'increase', 'decrease'];
 
   final TextEditingController _valueController = TextEditingController();
   late String _mode = widget.type == 'price_update' ? _priceModes.first : _stockModes.first;
 
+  /// What is wrong with the value, or why the platform would not take the change.
+  String? _fault;
+
   bool get _isPrice => widget.type == 'price_update';
+  bool get _isMoney => _isPrice && !_percentModes.contains(_mode);
+
+  num? get _value => num.tryParse(_valueController.text.trim());
 
   @override
   void dispose() {
@@ -225,67 +212,91 @@ class _BulkOperationSheetState extends State<_BulkOperationSheet> {
   }
 
   Future<void> _submit(BulkJobController bulk) async {
-    final num? value = num.tryParse(_valueController.text.trim());
-    if (value == null || value < 0) return;
+    final num? value = _value;
+    if (value == null || value < 0) {
+      setState(() => _fault = getTranslated('bulk_type_a_value', context));
+      return;
+    }
 
     final BulkJobModel? job = _isPrice
-        ? await bulk.submitPriceUpdate(mode: _mode, value: value)
-        : await bulk.submitStockUpdate(mode: _mode, value: value.toInt());
+        ? await bulk.submitPriceUpdate(mode: _mode, value: value, onRefused: _refused)
+        : await bulk.submitStockUpdate(mode: _mode, value: value.toInt(), onRefused: _refused);
 
-    if (!mounted) return;
+    if (!mounted || job == null) return;
     Navigator.of(context).pop(job);
   }
+
+  void _refused(String why) {
+    if (mounted) setState(() => _fault = why);
+  }
+
+  void _turnTo(String mode) => setState(() {
+        _mode = mode;
+        _fault = null;
+      });
 
   @override
   Widget build(BuildContext context) {
     final BulkJobController bulk = Provider.of<BulkJobController>(context);
-    final List<String> modes = _isPrice ? _priceModes : _stockModes;
+    final num? value = _value;
+    final BulkChange? change = value == null ? null : BulkChange(isPrice: _isPrice, mode: _mode, value: value);
+    final int unchanged = change?.leaves(bulk.selectedProducts) ?? 0;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(Dimensions.radiusLarge)),
-        ),
-        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(getTranslated(_isPrice ? 'bulk_change_price' : 'bulk_change_stock', context) ?? '',
-              style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge)),
-          const SizedBox(height: 2),
-          // Named before the change is made, not after: this is the number people
-          // get wrong.
-          Text('${bulk.selectedCount} ${getTranslated('bulk_products_will_change', context) ?? ''}',
-              style: robotoRegular.copyWith(
-                  fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor)),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
-
-          Wrap(spacing: Dimensions.paddingSizeExtraSmall, children: modes.map((mode) => ChoiceChip(
-                label: Text(getTranslated('bulk_mode_$mode', context) ?? mode),
-                selected: _mode == mode,
-                onSelected: (_) => setState(() => _mode = mode),
-              )).toList()),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
-
-          TextField(
-            controller: _valueController,
-            keyboardType: TextInputType.numberWithOptions(decimal: _isPrice),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(_isPrice ? RegExp(r'^\d*\.?\d{0,2}') : RegExp(r'^\d*')),
-            ],
-            decoration: InputDecoration(
-              labelText: getTranslated('value', context),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(Dimensions.radiusDefault)),
+    return AuraSheetWidget(
+      title: getTranslated(_isPrice ? 'bulk_change_price' : 'bulk_change_stock', context) ?? '',
+      above: unchanged == 0
+          ? null
+          : Text(
+              '${getTranslated('bulk_will_stay', context)}: $unchanged',
+              style: AuraType.small.copyWith(color: AuraPalette.of(context).warning),
             ),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeLarge),
+      actions: <Widget>[
+        AuraBusyButtonWidget(
+          text: getTranslated('apply', context) ?? '',
+          isBusy: bulk.isSubmitting,
+          onPressed: () => _submit(bulk),
+        ),
+      ],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        Text('${getTranslated('bulk_products_will_change', context) ?? ''}: ${bulk.selectedCount}',
+            style: AuraType.note.copyWith(color: AuraPalette.of(context).mutedText)),
+        const SizedBox(height: 14),
+        KeysOfAChangeWidget(
+          modes: _isPrice ? _priceModes : _stockModes,
+          chosen: _mode,
+          onChosen: _turnTo,
+          currencyMark: _isPrice ? PriceConverter.currencyMark(context) : '',
+        ),
+        const SizedBox(height: 18),
+        _valueField(),
+        if (change != null) WhatBecomesOfThemWidget(goods: bulk.selectedProducts, change: change),
+      ]),
+    );
+  }
 
-          CustomButtonWidget(
-            btnTxt: getTranslated('apply', context),
-            isLoading: bulk.isSubmitting,
-            onTap: bulk.isSubmitting ? null : () => _submit(bulk),
-          ),
-        ]),
+  Widget _valueField() {
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return AuraFieldWidget(
+      name: getTranslated(_isMoney ? 'bulk_value_amount' : _isPrice ? 'bulk_value_percent' : 'bulk_value_pieces', context) ?? '',
+      fault: _fault,
+      child: TextField(
+        controller: _valueController,
+        keyboardType: TextInputType.numberWithOptions(decimal: _isPrice),
+        inputFormatters: _isMoney
+            ? MarketMoney.inputFormatters(
+                outsideMarket: [MoneyInputFormatter(decimals: PriceConverter.decimalsToType(context))])
+            : [FilteringTextInputFormatter.allow(_isPrice ? RegExp(r'^\d*\.?\d{0,2}') : RegExp(r'^\d*'))],
+        style: AuraType.figure(30, weight: 350, color: palette.text),
+        onChanged: (_) => setState(() => _fault = null),
+        decoration: InputDecoration(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          hintText: '0',
+          hintStyle: AuraType.figure(30, weight: 350, color: palette.strongBorder),
+          floatingLabelBehavior: FloatingLabelBehavior.always,
+          suffixText: _isMoney ? PriceConverter.currencyMark(context) : _isPrice ? '%' : null,
+          suffixStyle: AuraType.figure(17, weight: 500, color: palette.mutedText),
+        ),
       ),
     );
   }

@@ -1,25 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_wayside_widget.dart';
 import 'package:syriacosmeticsmanger/features/transaction/controllers/transaction_controller.dart';
+import 'package:syriacosmeticsmanger/features/transaction/domain/models/transaction_model.dart';
 import 'package:syriacosmeticsmanger/features/transaction/widgets/transaction_widget.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/core/animations/app_animations.dart';
 
+/// The newest withdrawal requests along one road, as many as are asked for.
 class WalletTransactionListViewWidget extends StatelessWidget {
   final TransactionController? transactionProvider;
   final int? limit;
-  const WalletTransactionListViewWidget({super.key, this.transactionProvider, this.limit});
+  const WalletTransactionListViewWidget(
+      {super.key, this.transactionProvider, this.limit});
 
   @override
   Widget build(BuildContext context) {
-    final items = transactionProvider!.transactionList!;
-    final count = limit != null ? items.length.clamp(0, limit!) : items.length;
+    final List<TransactionModel> all = transactionProvider!.transactionList!;
+    final List<TransactionModel> shown = all.take(limit ?? all.length).toList();
 
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: count,
-      itemBuilder: (context, index) => TransactionWidget(transactionModel: transactionProvider!.transactionList![index]).animateListEntrance(index),
-      separatorBuilder: (BuildContext context, int index) => const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(children: <Widget>[
+        for (final (int index, TransactionModel request) in shown.indexed)
+          TransactionWidget(
+              transactionModel: request,
+              on: index == shown.length - 1
+                  ? AuraRoadOn.ends
+                  : AuraRoadOn.travelled),
+      ]),
     );
   }
 }

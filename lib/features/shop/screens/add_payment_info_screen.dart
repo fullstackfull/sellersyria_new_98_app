@@ -2,347 +2,325 @@ import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_asset_image_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/dropdown_decorator_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_grow_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_list_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_pick_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_switch_field_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/custom_text_feild_widget.dart';
+import 'package:syriacosmeticsmanger/data/model/response/base/api_response.dart';
 import 'package:syriacosmeticsmanger/features/shop/controllers/shop_controller.dart';
 import 'package:syriacosmeticsmanger/features/shop/domain/models/payment_information_model.dart';
 import 'package:syriacosmeticsmanger/features/shop/domain/models/withdrawal_method_model.dart';
-import 'package:syriacosmeticsmanger/features/shop/screens/vacation_mode_setup_screen.dart';
-import 'package:syriacosmeticsmanger/features/shop/widgets/shop_details_widget.dart';
-import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
+import 'package:syriacosmeticsmanger/features/shop/helper/words_of_a_field.dart';
+import 'package:syriacosmeticsmanger/features/shop/widgets/payment_card_widget.dart';
+import 'package:syriacosmeticsmanger/features/storefront/domain/models/markets_on_offer.dart';
+import 'package:syriacosmeticsmanger/features/storefront/widgets/market_of_a_row_widget.dart';
 import 'package:syriacosmeticsmanger/helper/country_code_helper.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/core/app_context.dart';
 
+/// An account the shop is paid into, new or changed: its card fills in while the form under it is
+/// written, and what is missing is said beside its field.
 class AddPaymentInfoScreen extends StatefulWidget {
+  const AddPaymentInfoScreen(
+      {super.key, this.formUpdate = false, this.paymentInfoData});
+
   final bool formUpdate;
   final PaymentInfoData? paymentInfoData;
-  const AddPaymentInfoScreen({super.key, this.formUpdate = false, this.paymentInfoData});
 
   @override
   State<AddPaymentInfoScreen> createState() => _AddPaymentInfoScreenState();
 }
 
 class _AddPaymentInfoScreenState extends State<AddPaymentInfoScreen> {
-  String countryDialCode = '+880';
-
   final TextEditingController _methodNameController = TextEditingController();
-
   final FocusNode _methodNameFocus = FocusNode();
-  final FocusNode _cNumberFocus = FocusNode();
-  ShopController shopController = Provider.of<ShopController>(Get.context!, listen: false);
+  late final ShopController _shops = context.read<ShopController>();
 
+  String? _market;
+
+  /// Whether the form was handed in with something missing, and says so since then.
+  bool _isToldOff = false;
+
+  MarketsOnOffer? get _markets => _shops.paymentInformationModel?.markets;
+
+  bool get _isWithoutMarket =>
+      !widget.formUpdate && _market == null && (_markets?.asksForOne ?? false);
 
   @override
   void initState() {
-    shopController.resetPaymentInfoData();
-    // shopController.setMethodCountryCode(index, countryCode.code ?? '');
-    if(widget.formUpdate && widget.paymentInfoData != null) {
-      _methodNameController.text = widget.paymentInfoData?.methodName ?? '';
-      shopController.setPaymentStatus(widget.paymentInfoData?.isActive ?? false, isUpdate: false);
-      shopController.setSelectedPaymentMethod(widget.paymentInfoData?.withdrawMethod?.methodName ?? '');
-      setDynamicFieldValues();
-    }
     super.initState();
+    _fillAsKept();
   }
 
-  void setDynamicFieldValues() {
-    for(MethodFields methodField in  shopController.paymentMethodFields) {
-      if(methodField.inputType == 'date') {
-        (widget.paymentInfoData?.methodInfo ?? {}).forEach((key, value) {
-          if(key == methodField.inputName) {
-            methodField.dateTime = DateTime.tryParse(value);
-          }
-        });
-      } else if (methodField.inputType == 'phone') {
-        (widget.paymentInfoData?.methodInfo ?? {}).forEach((key, value) {
-          if(key == methodField.inputName) {
-            String countryCode = CountryCodeHelper.getCountryCode(value)!;
-            methodField.countryCode = countryCode;
-            methodField.textEditingController?.text = CountryCodeHelper.extractPhoneNumber(countryCode, value);
-          }
-        });
-      } else {
-        (widget.paymentInfoData?.methodInfo ?? {}).forEach((key, value) {
-          if(key == methodField.inputName) {
-            methodField.textEditingController?.text = value;
-          }
-        });
-      }
+  @override
+  void dispose() {
+    _methodNameController.dispose();
+    _methodNameFocus.dispose();
+    super.dispose();
+  }
+
+  /// The form as the account is kept, or empty for a new one.
+  void _fillAsKept() {
+    final PaymentInfoData? kept = widget.paymentInfoData;
+
+    _isToldOff = false;
+    _shops.resetPaymentInfoData();
+    _market = widget.formUpdate
+        ? _markets?.choiceOf(kept?.country)
+        : _markets?.firstChoice;
+    _methodNameController.text = kept?.methodName ?? '';
+    _shops.setPaymentStatus(kept?.isActive ?? false, isUpdate: false);
+    if (!widget.formUpdate || kept == null) return;
+
+    _shops.setSelectedPaymentMethod(kept.withdrawMethod?.methodName ?? '',
+        isUpdate: false);
+    for (final MethodFields field in _shops.paymentMethodFields) {
+      final String value = '${kept.methodInfo?[field.inputName] ?? ''}';
+      if (value.isNotEmpty) _fill(field, value);
     }
   }
 
+  void _fill(MethodFields field, String value) {
+    switch (field.inputType) {
+      case 'date':
+        field.dateTime = DateTime.tryParse(value);
+      case 'phone':
+        final String code = CountryCodeHelper.getCountryCode(value) ?? '';
+        field.countryCode = code;
+        field.textEditingController?.text =
+            CountryCodeHelper.extractPhoneNumber(code, value);
+      default:
+        field.textEditingController?.text = value;
+    }
+  }
+
+  void _chooseWay(String? way) {
+    _shops.setSelectedPaymentMethod(way ?? '');
+    setState(() {
+      for (final MethodFields field in _shops.paymentMethodFields) {
+        if (field.inputType == 'phone') {
+          field.countryCode ??= CountryCodeHelper.ofTheShop(context);
+        }
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    List<String> paymentMethodList = [];
+    final ShopController shops = context.watch<ShopController>();
 
     return Scaffold(
-      appBar: CustomAppBarWidget(title: getTranslated('add_new_payment_info', context)),
-      body: Consumer<ShopController>(
-        builder: (context, shopInfo, child) {
-          paymentMethodList = [];
-          paymentMethodList.addAll(shopInfo.withdrawalMethodModel!.data!.map((method) => method.methodName!));
-
-          return Column(
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeSmall),
-                  child: SingleChildScrollView (
-                    child: Column(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).cardColor,
-                            borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingSizeDefault))
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.max,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-
-                              const SizedBox(height: Dimensions.paddingSizeDefault),
-                              CustomTextFieldWidget(
-                                formProduct: true,
-                                border: true,
-                                isDescription: true,
-                                textInputType: TextInputType.name,
-                                focusNode: _methodNameFocus,
-                                nextNode: _cNumberFocus,
-                                hintText: getTranslated('method_name', context),
-                                controller: _methodNameController,
-                                required: true,
-                                showIconDecorationColor: false,
-                              ),
-
-                              DropdownDecoratorWidget(
-                                child: DropdownButton<String>(
-                                  icon: const Icon(Icons.keyboard_arrow_down_outlined),
-                                  borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingEye)),
-                                  hint: Text(
-                                    shopInfo.selectedPaymentMethod!.isNotEmpty ? shopInfo.selectedPaymentMethod ?? '' :
-                                    getTranslated('select_payment_method', context) ?? '',
-                                    style: robotoMedium.copyWith(
-                                      color: Theme.of(context).textTheme.bodyLarge?.color,
-                                      fontSize: Dimensions.fontSizeExtraLarge,
-                                    ),
-                                  ),
-                                  items: paymentMethodList.map((String value) {
-                                    return DropdownMenuItem<String>(
-                                      value: value,
-                                      child: Text(value, style: robotoMedium),
-                                    );
-                                  }).toList(),
-                                  onChanged: (val) {
-                                    shopInfo.setSelectedPaymentMethod(val ?? '');
-                                  },
-                                  isExpanded: true,
-                                  underline: const SizedBox(),
-                                ),
-                              ),
-                              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-
-                              TitledBorder(
-                                title: getTranslated('payment_status', context) ?? '',
-                                content: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                                  child: ShopSettingWidget(
-                                    showBorder: false,
-                                    title: 'statuss',
-                                    mode: shopInfo.selectedPaymentStatus,
-                                    onTap: (value) {
-                                      shopInfo.setPaymentStatus(value);
-                                    }
-                                  ),
-                                ),
-                              ),
-
-
-                              if(shopInfo.paymentMethodFields.isNotEmpty)
-                              const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                              ListView.separated(
-                                physics: const NeverScrollableScrollPhysics(),
-                                shrinkWrap: true,
-                                itemCount: shopInfo.paymentMethodFields.length,
-                                itemBuilder: (context, index){
-                                  if(!widget.formUpdate && shopInfo.paymentMethodFields[index].inputType == 'phone' && shopInfo.paymentMethodFields[index].countryCode == null) {
-                                    shopInfo.setMethodCountryCode(index, CountryCode.fromCountryCode(Provider.of<SplashController>(context, listen: false).configModel!.countryCode!).dialCode ?? '+880');
-                                  }
-                                  return shopInfo.paymentMethodFields[index].inputType != 'date' ?  CustomTextFieldWidget(
-                                    formProduct: true,
-                                    prefixIconImage: null,
-                                    border: true,
-                                    controller: shopInfo.paymentMethodFields[index].textEditingController,
-                                    isPhoneNumber: shopInfo.paymentMethodFields[index].inputType == 'phone',
-                                    countryDialCode: CountryCode.fromCountryCode(Provider.of<SplashController>(context, listen: false).configModel!.countryCode!).dialCode ?? '+880',
-                                    hintText: formatField(shopInfo.paymentMethodFields[index].inputName ?? ''),
-                                    showCodePicker: shopInfo.paymentMethodFields[index].inputType == 'phone',
-                                    onCountryChanged: (CountryCode countryCode) {
-                                      shopInfo.setMethodCountryCode(index, countryCode.code ?? '');
-                                    },
-                                    textInputType : shopInfo.paymentMethodFields[index].inputType == 'email' ? TextInputType.emailAddress : null,
-                                    isPassword: shopInfo.paymentMethodFields[index].inputType == 'password',
-                                    isAmount: (shopInfo.paymentMethodFields[index].inputType == 'phone' || shopInfo.paymentMethodFields[index].inputType == 'number'  ) ,
-                                  ) : TitledBorder(
-                                    title: formatField(shopInfo.paymentMethodFields[index].inputName ?? ''),
-                                    content: Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: Padding(
-                                              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                                              child: Text(
-                                                shopInfo.paymentMethodFields[index].dateTime != null ?
-                                                DateConverter.stringToLocalDateOnly(shopInfo.paymentMethodFields[index].dateTime!.toString()) :
-                                                getTranslated('select_date', context) ?? '',
-                                                style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color),
-                                              )
-                                            ),
-                                          ),
-
-                                          InkWell(
-                                            onTap: () async {
-                                              await shopInfo.pickDate(context, index);
-                                            },
-                                            child: CustomAssetImageWidget(Images.calender, width: 20, height: 20, color: Theme.of(context).primaryColor),
-                                          ),
-                                        ],
-                                      )
-                                    ),
-                                  );
-                                },
-                                separatorBuilder: (context, index) => const SizedBox(height: Dimensions.paddingSizeDefault),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          
-              Container(height: 60,
-                color: Theme.of(context).cardColor,
-                child: Consumer<ShopController>(
-                  builder: (context, shopProvider, _) {
-                    return Padding(padding: const  EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeDefault),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: CustomButtonWidget(
-                              backgroundColor: Theme.of(context).hintColor,
-                              btnTxt: getTranslated('reset', context),
-                              onTap: () {}
-                            ),
-                          ),
-                          const SizedBox(width: Dimensions.paddingSizeSmall),
-          
-                          Expanded(
-                            child: shopProvider.isLoading ?
-                            const Center(child: CircularProgressIndicator()) :
-                            CustomButtonWidget(
-                              btnTxt: widget.formUpdate ? getTranslated('update', context) : getTranslated('save', context),
-                              onTap: () {
-
-
-                                Map<String, dynamic> methodInfo = <String, dynamic>{};
-
-                                bool isMethodFieldEmpty = false;
-
-                                for(MethodFields methodField in shopProvider.paymentMethodFields) {
-                                  if(methodField.inputType == 'date') {
-                                    if(methodField.dateTime  == null) {
-                                      isMethodFieldEmpty = true;
-                                      break;
-                                    }
-                                    methodInfo.addAll({methodField.inputName ?? '' : methodField.dateTime.toString().split(' ').first});
-                                  } else if(methodField.inputType == 'phone') {
-                                    if((methodField.textEditingController?.text ?? '').isEmpty || (methodField.countryCode ?? '').isEmpty) {
-                                      isMethodFieldEmpty = true;
-                                      break;
-                                    }
-                                    methodInfo.addAll({methodField.inputName ?? '' : (methodField.countryCode ?? '') + (methodField.textEditingController?.text ?? '')});
-                                  } else {
-                                    if((methodField.textEditingController?.text ?? '').isEmpty) {
-                                      isMethodFieldEmpty = true;
-                                      break;
-                                    }
-                                    methodInfo.addAll({methodField.inputName ?? '' : methodField.textEditingController?.text ?? ''});
-                                  }
-                                }
-
-
-
-                                if(_methodNameController.text.trim().isEmpty) {
-                                  showCustomSnackBarWidget(getTranslated('method_mame_is_empty', context), context, isError: false, sanckBarType: SnackBarType.warning);
-                                } else if (shopInfo.selectedPaymentMethod == '') {
-                                  showCustomSnackBarWidget(getTranslated('please_select_payment_method', context), context, isError: false, sanckBarType: SnackBarType.warning);
-                                } else if (isMethodFieldEmpty) {
-                                  showCustomSnackBarWidget(getTranslated('check_all_method_field_is_empty', context), context, isError: false, sanckBarType: SnackBarType.warning);
-                                } else {
-                                  WithdrawAddModel  withdrawAddModel = WithdrawAddModel(
-                                    withdrawMethodId: shopProvider.getPaymentMethodId(shopProvider.selectedPaymentMethod ?? ''),
-                                    methodName: _methodNameController.text,
-                                    isActive: (shopProvider.selectedPaymentStatus ?? false) ? 1 : 0,
-                                    methodInfo: methodInfo
-                                  );
-
-                                  if(!widget.formUpdate) {
-                                    shopProvider.addPaymentInfo(context, withdrawAddModel).then((value) {
-                                      if(value.response?.statusCode == 200){
-                                        if(Provider.of<ShopController>(Get.context!, listen: false).shopModel?.setupGuideApp != null && Provider.of<ShopController>(Get.context!, listen: false).shopModel?.setupGuideApp?['withdraw_setup'] != 1) {
-                                          Provider.of<ShopController>(Get.context!, listen: false).updateTutorialFlow('payment_information');
-                                          Provider.of<ShopController>(Get.context!, listen: false).updateSetupGuideApp('payment_information', 1);
-                                        }
-                                        Navigator.of(Get.context!).pop();
-                                      }
-                                    });
-                                  } else {
-                                    withdrawAddModel.id = widget.paymentInfoData!.id;
-                                    shopProvider.addPaymentInfo(context, withdrawAddModel, isUpdate : true).then((value) {
-                                      if(value.response?.statusCode == 200){
-                                        if(Provider.of<ShopController>(Get.context!, listen: false).shopModel?.setupGuideApp != null && Provider.of<ShopController>(Get.context!, listen: false).shopModel?.setupGuideApp?['payment_information'] != 1) {
-                                          Provider.of<ShopController>(Get.context!, listen: false).updateTutorialFlow('payment_information');
-                                          Provider.of<ShopController>(Get.context!, listen: false).updateSetupGuideApp('payment_information', 1);
-                                        }
-                                        Navigator.of(Get.context!).pop();
-                                      }
-                                    });
-                                  }
-
-                                }
-                              }
-                            ),
-                          )
-                        ],
-                      ),
-                    );
-                  }
-                )
-              )
-            ],
-          );
-        }
+      appBar: CustomAppBarWidget(
+          title: getTranslated(
+              widget.formUpdate ? 'edit_payment_info' : 'add_new_payment_info',
+              context)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: <Widget>[
+          _card(context, shops),
+          AuraFieldWidget(
+            name: getTranslated('method_name', context)!,
+            note: getTranslated('method_name_note', context),
+            fault: _missing(
+                _methodNameController.text.trim().isEmpty, 'method_mame_is_empty'),
+            isRequired: true,
+            child: CustomTextFieldWidget(
+              border: true,
+              textInputType: TextInputType.name,
+              focusNode: _methodNameFocus,
+              controller: _methodNameController,
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
+          AuraFieldWidget(
+            name: getTranslated('select_payment_method', context)!,
+            fault: _missing(shops.selectedPaymentMethod?.isEmpty ?? true,
+                'please_select_payment_method'),
+            isRequired: true,
+            child: _ways(context, shops),
+          ),
+          AuraGrowWidget(
+            child: Column(children: <Widget>[
+              for (final (int at, MethodFields field)
+                  in shops.paymentMethodFields.indexed)
+                _field(context, shops, field, at),
+            ]),
+          ),
+          MarketOfARowWidget(
+            offered: _markets,
+            chosen: _market,
+            onChanged: (String? market) => setState(() => _market = market),
+            help: 'the_payouts_of_this_market_are_sent_to_this_account',
+            fault: _missing(_isWithoutMarket, 'choose_the_market'),
+          ),
+          AuraSwitchFieldWidget(
+            title: getTranslated('offered_when_you_withdraw', context)!,
+            value: shops.selectedPaymentStatus ?? false,
+            onChanged: shops.setPaymentStatus,
+          ),
+        ],
       ),
+      bottomNavigationBar: AuraBottomBarWidget(children: <Widget>[
+        OutlinedButton(
+            onPressed: () => setState(_fillAsKept),
+            child: Text(getTranslated('reset', context)!)),
+        CustomButtonWidget(
+          isLoading: shops.isLoading,
+          btnTxt: getTranslated(widget.formUpdate ? 'update' : 'save', context),
+          onTap: () => _save(shops),
+        ),
+      ]),
     );
   }
 
-  String formatField(String input) {
-    return input.split('_').where((word) => word.isNotEmpty) // Remove empty strings
-      .map((word) => word[0].toUpperCase() + word.substring(1)).join(' ');
+  String? _missing(bool isMissing, String word) =>
+      _isToldOff && isMissing ? getTranslated(word, context) : null;
+
+  /// The card as it will stand among the others.
+  Widget _card(BuildContext context, ShopController shops) =>
+      ListenableBuilder(
+        listenable: Listenable.merge(<Listenable?>[
+          _methodNameController,
+          for (final MethodFields field in shops.paymentMethodFields)
+            field.textEditingController,
+        ]),
+        builder: (BuildContext context, _) {
+          final String name = _methodNameController.text.trim();
+
+          return PaymentCardWidget(
+            margin: const EdgeInsets.only(bottom: 24),
+            isFirst: true,
+            isTagged: widget.paymentInfoData?.isDefault ?? false,
+            isResting: !(shops.selectedPaymentStatus ?? false),
+            name:
+                name.isEmpty ? getTranslated('method_name', context)! : name,
+            way: shops.selectedPaymentMethod?.isEmpty ?? true
+                ? getTranslated('select_payment_method', context)
+                : nameOfWay(shops.selectedPaymentMethod!, context),
+            isWaitingForANumber: true,
+            facts: <(String, String)>[
+              for (final MethodFields field in shops.paymentMethodFields)
+                if (_isShown(field))
+                  (
+                    nameOfField(field.inputName ?? '', context),
+                    _written(field) ?? '—'
+                  ),
+            ],
+          );
+        },
+      );
+
+  /// A secret is typed below and never repeated on the card.
+  static bool _isShown(MethodFields field) => field.inputType != 'password';
+
+  /// What stands in a field as the server takes it, or null while it is empty.
+  static String? _written(MethodFields field) {
+    final String text = field.textEditingController?.text ?? '';
+
+    return switch (field.inputType) {
+      'date' => field.dateTime?.toString().split(' ').first,
+      'phone' => text.isEmpty || (field.countryCode?.isEmpty ?? true)
+          ? null
+          : '${field.countryCode}$text',
+      _ => text.isEmpty ? null : text,
+    };
   }
 
+  Widget _ways(BuildContext context, ShopController shops) {
+    final Map<String, String> ways = <String, String>{
+      for (final Data way in shops.withdrawalMethodModel?.data ?? <Data>[])
+        way.methodName!: nameOfWay(way.methodName!, context),
+    };
+    final String chosen = shops.selectedPaymentMethod ?? '';
+
+    return AuraListFieldWidget<String>(
+      choices: ways,
+      chosen: ways.containsKey(chosen) ? chosen : null,
+      hint: chosen.isEmpty
+          ? getTranslated('select_payment_method', context)
+          : chosen,
+      onChosen: _chooseWay,
+    );
+  }
+
+  Widget _field(BuildContext context, ShopController shops, MethodFields field,
+      int at) {
+    final bool isPhone = field.inputType == 'phone';
+
+    return AuraFieldWidget(
+      name: nameOfField(field.inputName ?? '', context),
+      fault: _missing(_written(field) == null, 'fill_this_in'),
+      isRequired: true,
+      child: field.inputType == 'date'
+          ? AuraPickWidget(
+              hint: getTranslated('select_date', context)!,
+              value: DayNames.day(context, field.dateTime),
+              onTap: () => shops.pickDate(context, at),
+            )
+          : CustomTextFieldWidget(
+              border: true,
+              controller: field.textEditingController,
+              isPhoneNumber: isPhone,
+              countryDialCode:
+                  field.countryCode ?? CountryCodeHelper.ofTheShop(context),
+              showCodePicker: isPhone,
+              onCountryChanged: (CountryCode code) =>
+                  shops.setMethodCountryCode(at, code.dialCode ?? ''),
+              textInputType: field.inputType == 'email'
+                  ? TextInputType.emailAddress
+                  : null,
+              isPassword: field.inputType == 'password',
+              isAmount: isPhone || field.inputType == 'number',
+              onChanged: (_) {
+                if (_isToldOff) setState(() {});
+              },
+            ),
+    );
+  }
+
+  Future<void> _save(ShopController shops) async {
+    final Map<String, dynamic> methodInfo = <String, dynamic>{
+      for (final MethodFields field in shops.paymentMethodFields)
+        field.inputName ?? '': _written(field),
+    };
+    final bool isUnfinished = _methodNameController.text.trim().isEmpty ||
+        (shops.selectedPaymentMethod?.isEmpty ?? true) ||
+        methodInfo.containsValue(null) ||
+        _isWithoutMarket;
+    if (isUnfinished) {
+      setState(() => _isToldOff = true);
+      return;
+    }
+
+    final WithdrawAddModel account = WithdrawAddModel(
+      withdrawMethodId:
+          shops.getPaymentMethodId(shops.selectedPaymentMethod ?? ''),
+      methodName: _methodNameController.text,
+      isActive: (shops.selectedPaymentStatus ?? false) ? 1 : 0,
+      methodInfo: methodInfo,
+      market: _market,
+    );
+    if (widget.formUpdate) account.id = widget.paymentInfoData!.id;
+
+    final ApiResponse answer = await shops.addPaymentInfo(context, account,
+        isUpdate: widget.formUpdate);
+    if (answer.response?.statusCode != 200) return;
+
+    _tickOffTheGuide(shops);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  /// The guide of the first days asks for an account, and here is one.
+  void _tickOffTheGuide(ShopController shops) {
+    final Map<String, dynamic>? guide = shops.shopModel?.setupGuideApp;
+    if (guide == null || guide['payment_information'] == 1) return;
+
+    shops
+      ..updateTutorialFlow('payment_information')
+      ..updateSetupGuideApp('payment_information', 1);
+  }
 }

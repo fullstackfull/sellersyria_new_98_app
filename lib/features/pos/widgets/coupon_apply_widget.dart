@@ -1,73 +1,118 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_deed_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_ticket_widget.dart';
+import 'package:syriacosmeticsmanger/features/pos/controllers/cart_controller.dart';
 import 'package:syriacosmeticsmanger/features/pos/controllers/coupon_discount_controller.dart';
 import 'package:syriacosmeticsmanger/features/pos/controllers/customer_controller.dart';
+import 'package:syriacosmeticsmanger/features/pos/widgets/on_the_bill_already_widget.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/pos/controllers/cart_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_field_with_title_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/custom_text_feild_widget.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// The ticket on which the code of a coupon is written. The server says what it takes off; the bill then shows it.
 class CouponDialogWidget extends StatelessWidget {
+  const CouponDialogWidget({
+    super.key,
+    required this.extraDiscountAmount,
+    required this.productDiscountAmount,
+    this.given,
+  });
+
   final double extraDiscountAmount;
   final double productDiscountAmount;
-  const CouponDialogWidget({super.key, required this.extraDiscountAmount, required this.productDiscountAmount});
+
+  /// What the coupon on the bill takes off already.
+  final String? given;
+
+  Future<String?> _apply(BuildContext context) async {
+    final CouponDiscountController coupons =
+        Provider.of<CouponDiscountController>(context, listen: false);
+    final String? why = await coupons.getCouponDiscount(
+        context,
+        coupons.couponController.text.trim(),
+        Provider.of<CustomerController>(context, listen: false).customerId,
+        Provider.of<CartController>(context, listen: false).amount -
+            productDiscountAmount,
+        extraDiscountAmount);
+    // What else it changed on the bill is said before the sheet goes.
+    if (why == null && !coupons.isDiscountTakenBack && context.mounted) {
+      Navigator.pop(context);
+    }
+
+    return why;
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Dialog( surfaceTintColor: Theme.of(context).cardColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall)),
-      child: Consumer<CouponDiscountController>(
-          builder: (context, couponDiscountController, _) {
-            CartController cartController = Provider.of<CartController>(context, listen: false);
-            return Container(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              height: 210, child: Column(crossAxisAlignment:CrossAxisAlignment.start,children: [
+    final CartController till =
+        Provider.of<CartController>(context, listen: false);
+    final TextEditingController code =
+        context.read<CouponDiscountController>().couponController;
 
-                CustomFieldWithTitleWidget(
-                  customTextField: CustomTextFieldWidget(
-                    hintText: getTranslated('coupon_code_hint', context),
-                    controller:couponDiscountController.couponController,
-                    border: true,
-                  ),
-                  title: getTranslated('coupon_code', context),
-                  requiredField: true,
+    return ListenableBuilder(
+      listenable: code,
+      builder: (BuildContext context, _) => AuraDeedSheetWidget(
+        title: getTranslated('coupon', context)!,
+        action: getTranslated('apply', context)!,
+        done: getTranslated('coupon_took_the_discount_back', context)!,
+        refused: getTranslated('coupon_cannot_be_used', context)!,
+        filled: code.text,
+        isReady: code.text.trim().isNotEmpty,
+        onDeed: () => _apply(context),
+        about: given == null
+            ? null
+            : (BuildContext context, _) => OnTheBillAlreadyWidget(
+                  icon: Icons.sell_outlined,
+                  name: till.currentCartModel?.couponCode,
+                  takesOff: given!,
+                  onTakeOff: () => till
+                    ..setCouponCodeAndAmount(0, null)
+                    ..getTaxAmount(),
                 ),
+        child: _Ticket(code: code),
+      ),
+    );
+  }
+}
 
-                Padding(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                  child: Row(children: [
-                    Expanded(child: CustomButtonWidget(
-                      btnTxt: getTranslated('cancel', context),
-                      backgroundColor: Theme.of(context).hintColor,
-                      onTap: ()=> Navigator.pop(context))),
-                    const SizedBox(width: Dimensions.paddingSizeDefault),
+class _Ticket extends StatelessWidget {
+  const _Ticket({required this.code});
 
-                    Expanded(child: CustomButtonWidget(btnTxt: getTranslated('apply', context),
-                      onTap: (){
-                      CustomerController customerController = Provider.of<CustomerController>(context, listen: false);
+  final TextEditingController code;
 
-                      if(couponDiscountController.couponController.text.trim().isNotEmpty){
-                        if (kDebugMode) {
-                          print('${couponDiscountController.couponController.text.trim()}/'
-                            '${customerController.customerId}/'
-                            '${cartController.amount}');
-                        }
-                        couponDiscountController.getCouponDiscount(
-                          context,
-                          couponDiscountController.couponController.text.trim(),
-                          customerController.customerId,
-                          cartController.amount - productDiscountAmount,
-                          extraDiscountAmount
-                        );
-                      }
-                      Navigator.pop(context);
-                    },)),
-                  ],),
-                )
-              ],),);
-          }
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return AuraTicketWidget(
+      stub: 76,
+      worth: Icon(Icons.sell_outlined, size: 32, color: palette.accent),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(getTranslated('coupon_code', context)!,
+              style: AuraType.small.copyWith(color: palette.secondText)),
+          TextField(
+            controller: code,
+            textInputAction: TextInputAction.done,
+            autocorrect: false,
+            style: AuraType.figure(26, color: palette.text),
+            cursorColor: palette.accent,
+            decoration: InputDecoration(
+              filled: false,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              hintText: getTranslated('coupon_code_hint', context),
+              hintStyle: AuraType.note.copyWith(color: palette.mutedText),
+              border: InputBorder.none,
+              enabledBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(color: palette.strongBorder)),
+              focusedBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(width: 1.6, color: palette.accent)),
+            ),
+          ),
+        ],
       ),
     );
   }

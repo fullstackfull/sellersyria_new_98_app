@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syriacosmeticsmanger/features/addProduct/controllers/add_product_image_controller.dart';
@@ -18,6 +19,7 @@ import 'package:syriacosmeticsmanger/features/bank_info/domain/repositories/bank
 import 'package:syriacosmeticsmanger/features/bank_info/domain/services/bank_info_service.dart';
 import 'package:syriacosmeticsmanger/features/bank_info/domain/services/bank_info_service_interface.dart';
 import 'package:syriacosmeticsmanger/features/home/controllers/seller_analytics_controller.dart';
+import 'package:syriacosmeticsmanger/features/home/controllers/shop_figures_controller.dart';
 import 'package:syriacosmeticsmanger/features/home/domain/repositories/seller_analytics_repository.dart';
 import 'package:syriacosmeticsmanger/features/home/domain/repositories/seller_analytics_repository_interface.dart';
 import 'package:syriacosmeticsmanger/features/home/domain/services/seller_analytics_service.dart';
@@ -29,6 +31,7 @@ import 'package:syriacosmeticsmanger/features/statement/domain/repositories/stat
 import 'package:syriacosmeticsmanger/features/statement/domain/repositories/statement_repository_interface.dart';
 import 'package:syriacosmeticsmanger/features/statement/domain/services/statement_service.dart';
 import 'package:syriacosmeticsmanger/features/statement/domain/services/statement_service_interface.dart';
+import 'package:syriacosmeticsmanger/features/storefront/storefront_dependencies.dart';
 import 'package:syriacosmeticsmanger/features/returns/controllers/return_controller.dart';
 import 'package:syriacosmeticsmanger/features/returns/domain/repositories/return_repository.dart';
 import 'package:syriacosmeticsmanger/features/returns/domain/repositories/return_repository_interface.dart';
@@ -41,7 +44,9 @@ import 'package:syriacosmeticsmanger/features/inventory/domain/services/inventor
 import 'package:syriacosmeticsmanger/features/inventory/domain/services/inventory_service_interface.dart';
 import 'package:syriacosmeticsmanger/features/automation/controllers/automation_controller.dart';
 import 'package:syriacosmeticsmanger/features/brand_claims/controllers/brand_claim_controller.dart';
+import 'package:syriacosmeticsmanger/features/security/controllers/seller_permission_controller.dart';
 import 'package:syriacosmeticsmanger/features/security/controllers/security_controller.dart';
+import 'package:syriacosmeticsmanger/features/security/domain/seller_permission_source.dart';
 import 'package:syriacosmeticsmanger/features/security/domain/repositories/security_repository.dart';
 import 'package:syriacosmeticsmanger/features/security/domain/repositories/security_repository_interface.dart';
 import 'package:syriacosmeticsmanger/features/security/domain/services/security_service.dart' as security;
@@ -96,6 +101,11 @@ import 'package:syriacosmeticsmanger/features/clearance_sale/domain/repositories
 import 'package:syriacosmeticsmanger/features/clearance_sale/domain/services/clearance_sale_service.dart';
 import 'package:syriacosmeticsmanger/features/clearance_sale/domain/services/clearance_sale_service_interface.dart';
 import 'package:syriacosmeticsmanger/features/coupon/domain/repositories/coupon_repository_interface.dart';
+import 'package:syriacosmeticsmanger/features/platform_offers/controllers/platform_offers_controller.dart';
+import 'package:syriacosmeticsmanger/features/platform_offers/domain/repositories/platform_offers_repository.dart';
+import 'package:syriacosmeticsmanger/features/platform_offers/domain/repositories/platform_offers_repository_interface.dart';
+import 'package:syriacosmeticsmanger/features/platform_offers/domain/services/platform_offers_service.dart';
+import 'package:syriacosmeticsmanger/features/platform_offers/domain/services/platform_offers_service_interface.dart';
 import 'package:syriacosmeticsmanger/features/coupon/domain/services/coupon_service.dart';
 import 'package:syriacosmeticsmanger/features/coupon/domain/services/coupon_service_interface.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/domain/repositories/delivery_man_repository_interface.dart';
@@ -125,9 +135,11 @@ import 'package:syriacosmeticsmanger/features/order_edit/domain/repositories/ord
 import 'package:syriacosmeticsmanger/features/order_edit/domain/repositories/order_edit_repository_interface.dart';
 import 'package:syriacosmeticsmanger/features/order_edit/domain/services/order_edit_service.dart';
 import 'package:syriacosmeticsmanger/features/order_edit/domain/services/order_edit_service_interface.dart';
+import 'package:syriacosmeticsmanger/features/platform_admin/platform_admin_dependencies.dart';
 import 'package:syriacosmeticsmanger/features/pos/controllers/barcode_scan_controller.dart';
 import 'package:syriacosmeticsmanger/features/pos/controllers/coupon_discount_controller.dart';
 import 'package:syriacosmeticsmanger/features/pos/domain/repository/cart_repository_interface.dart';
+import 'package:syriacosmeticsmanger/features/pos/domain/unsent_sale_server.dart';
 import 'package:syriacosmeticsmanger/features/pos/domain/services/cart_service.dart';
 import 'package:syriacosmeticsmanger/features/pos/controllers/offline_sales_controller.dart';
 import 'package:syriacosmeticsmanger/features/pos/domain/services/cart_service_interface.dart';
@@ -224,6 +236,7 @@ import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
 import 'package:syriacosmeticsmanger/features/bank_info/controllers/bank_info_controller.dart';
 import 'package:syriacosmeticsmanger/features/transaction/controllers/transaction_controller.dart';
 import 'package:syriacosmeticsmanger/utill/app_constants.dart';
+import 'data/datasource/local/seller_session_token.dart';
 import 'data/datasource/remote/dio/dio_client.dart';
 import 'data/datasource/remote/dio/logging_interceptor.dart';
 import 'features/pos/controllers/customer_controller.dart';
@@ -231,24 +244,38 @@ import 'features/product/domain/repositories/product_repository.dart';
 import 'features/product/domain/services/product_service_interface.dart';
 import 'features/review/domain/repositories/product_review_repository.dart';
 import 'package:syriacosmeticsmanger/common/controller/tutorial_controller.dart';
-import 'common/controller/show_bottom_sheet_controller.dart';
 
 final sl = GetIt.instance;
 
 Future<void> init() async {
   // Core
-  sl.registerLazySingleton(() => DioClient(AppConstants.baseUrl, sl(), loggingInterceptor: sl(), sharedPreferences: sl()));
+  sl.registerLazySingleton(() => DioClient(AppConstants.baseUrl, sl(), loggingInterceptor: sl(), sharedPreferences: sl(), sessionToken: sl()));
 
   // External
   final sharedPreferences = await SharedPreferences.getInstance();
   sl.registerLazySingleton(() => sharedPreferences);
+  // The seller's session token, in the platform secure store (K-268). It is READ INTO MEMORY HERE, before anything can resolve the Dio
+  // client, because every reader of the token is synchronous while the secure store is not; a token an older build left in plaintext is
+  // migrated by the same call. Registered before the client so one cache serves the client, the auth repository and the bank screen.
+  final sellerSessionToken = SellerSessionToken(preferences: sharedPreferences);
+  await sellerSessionToken.prime();
+  sl.registerLazySingleton(() => sellerSessionToken);
   sl.registerLazySingleton(() => Dio());
   sl.registerLazySingleton(() => LoggingInterceptor());
+  registerStorefrontDependencies(sl);
+  // What the signed-in role may use, one for the whole app: the "more" screen reads it and Home re-reads it from the server, so
+  // a role changed there reaches the screens on the next load rather than on the next sign-in (K-08). A build whose role
+  // screens are off never asks and never hides, which is why the flag is the controller's own default and is named nowhere here.
+  sl.registerLazySingleton(() => SellerPermissionController(source: SellerPermissionSource(sl())));
+  // One for the whole app as well: the menu and the coupons ask it whether the platform offers the shop anything.
+  sl.registerLazySingleton<PlatformOffersRepositoryInterface>(() => PlatformOffersRepository(dioClient: sl()));
+  sl.registerLazySingleton<PlatformOffersServiceInterface>(() => PlatformOffersService(repository: sl()));
+  sl.registerLazySingleton(() => PlatformOffersController(service: sl()));
 
   // Interface
-  AuthRepositoryInterface authRepoInterface = AuthRepository(dioClient: sl(), sharedPreferences: sl());
+  AuthRepositoryInterface authRepoInterface = AuthRepository(dioClient: sl(), sharedPreferences: sl(), sessionToken: sl());
   sl.registerLazySingleton(() => authRepoInterface);
-  BankInfoRepositoryInterface bankInfoRepoInterface = BankInfoRepository(dioClient: sl(), sharedPreferences: sl());
+  BankInfoRepositoryInterface bankInfoRepoInterface = BankInfoRepository(dioClient: sl(), sharedPreferences: sl(), sessionToken: sl());
   sl.registerLazySingleton(() => bankInfoRepoInterface);
   SellerAnalyticsRepositoryInterface sellerAnalyticsRepoInterface = SellerAnalyticsRepository(dioClient: sl());
   sl.registerLazySingleton(() => sellerAnalyticsRepoInterface);
@@ -298,7 +325,7 @@ Future<void> init() async {
   sl.registerLazySingleton(() => businessRepoInterface);
   ShippingRepositoryInterface shippingRepoInterface = ShippingRepository(dioClient: sl());
   sl.registerLazySingleton(() => shippingRepoInterface);
-  AddProductRepositoryInterface addProductRepositoryInterface = AddProductRepository(dioClient: sl());
+  AddProductRepositoryInterface addProductRepositoryInterface = AddProductRepository(dioClient: sl(), sharedPreferences: sl());
   sl.registerLazySingleton(() => addProductRepositoryInterface);
   SplashRepositoryInterface splashRepoInterface = SplashRepository(dioClient: sl(), sharedPreferences: sl());
   sl.registerLazySingleton(() => splashRepoInterface);
@@ -425,12 +452,13 @@ Future<void> init() async {
   // service actually asks for). The concrete-class registrations that used to
   // sit here built a second, unreachable object graph.
 
-  sl.registerLazySingleton(() => OfflineSalesController(cartServiceInterface: sl(), sharedPreferences: sl()));
+  sl.registerLazySingleton(() => OfflineSalesController(cartServiceInterface: sl(), sharedPreferences: sl(), server: SellerApiUnsentSaleServer(sl())));
 
   // Controller
   sl.registerFactory(() => AuthController(authServiceInterface: sl()));
   sl.registerFactory(() => BankInfoController(bankInfoServiceInterface: sl()));
   sl.registerFactory(() => SellerAnalyticsController(sellerAnalyticsServiceInterface: sl()));
+  sl.registerFactory(() => ShopFiguresController(analytics: sl(), controlTower: sl()));
   sl.registerFactory(() => SellerCenterController(sellerCenterServiceInterface: sl()));
   sl.registerFactory(() => ReportController(reportServiceInterface: sl()));
   sl.registerFactory(() => BulkJobController(bulkJobServiceInterface: sl()));
@@ -455,7 +483,10 @@ Future<void> init() async {
   sl.registerFactory(() => BusinessController(businessServiceInterface: sl()));
   sl.registerFactory(() => ShippingController(shippingServiceInterface: sl()));
   sl.registerFactory(() => AddProductController(shopServiceInterface: sl()));
-  sl.registerFactory(() => SplashController(serviceInterface: sl()));
+  sl.registerFactory(() => SplashController(
+      serviceInterface: sl(),
+      onOpening: (config) => openWithTheMarketsOfTheShop(sl,
+          sellsInSeveralCountries: config.sellsInSeveralCountries)));
   sl.registerFactory(() => TransactionController(transactionServiceInterface: sl()));
   sl.registerFactory(() => NotificationController(notificationServiceInterface: sl()));
   sl.registerFactory(() => WalletController(walletServiceInterface: sl()));
@@ -473,7 +504,6 @@ Future<void> init() async {
   sl.registerFactory(() => CustomerController(cartServiceInterface: sl()));
   sl.registerFactory(() => CouponDiscountController(cartServiceInterface: sl()));
   sl.registerFactory(() => BarcodeScanController(cartServiceInterface: sl()));
-  sl.registerFactory(() => ShowBottomSheetController());
   sl.registerFactory(() => TutorialController());
   sl.registerFactory(() => AddProductImageController(shopServiceInterface: sl()));
   sl.registerFactory(() => VariationController(addProductServiceInterface: sl()));
@@ -483,4 +513,9 @@ Future<void> init() async {
   sl.registerFactory(() => VatController(vatServiceInterface: sl()));
   sl.registerFactory(() => AiController(aiServiceInterface: sl()));
   sl.registerFactory(() => OrderEditController(orderEditServiceInterface: sl()));
+
+  // The shell is handed the push token rather than reading it: no file of
+  // `features/platform_admin` may name the push service, so that it can never
+  // subscribe a phone to a topic of its own. The topics are the server's.
+  registerPlatformAdminDependencies(sl, readPushToken: () => FirebaseMessaging.instance.getToken());
 }

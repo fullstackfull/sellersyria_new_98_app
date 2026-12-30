@@ -1,177 +1,194 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_notice_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stage_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/custom_text_feild_widget.dart';
+import 'package:syriacosmeticsmanger/features/settings/widgets/way_of_delivery_widget.dart';
+import 'package:syriacosmeticsmanger/features/shipping/controllers/shipping_controller.dart';
 import 'package:syriacosmeticsmanger/features/shipping/domain/models/shipping_model.dart';
 import 'package:syriacosmeticsmanger/helper/price_converter.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.dart';
-import 'package:syriacosmeticsmanger/features/shipping/controllers/shipping_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/custom_text_feild_widget.dart';
-import 'package:syriacosmeticsmanger/features/settings/screens/order_wise_shipping_list_screen.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-
+/// Adds a way an order can be sent by, or changes one. The road above follows what is typed below it.
 class OrderWiseShippingAddScreen extends StatefulWidget {
-  final ShippingModel? shipping;
   const OrderWiseShippingAddScreen({super.key, this.shipping});
+
+  final ShippingModel? shipping;
+
+  static Future<void> show(BuildContext context, {ShippingModel? shipping}) =>
+      showAuraSheet<void>(
+          context, (_) => OrderWiseShippingAddScreen(shipping: shipping));
+
   @override
-  OrderWiseShippingAddScreenState createState() => OrderWiseShippingAddScreenState();
+  State<OrderWiseShippingAddScreen> createState() =>
+      _OrderWiseShippingAddScreenState();
 }
 
-class OrderWiseShippingAddScreenState extends State<OrderWiseShippingAddScreen> {
+class _OrderWiseShippingAddScreenState
+    extends State<OrderWiseShippingAddScreen> {
+  late final TextEditingController _titleController =
+      TextEditingController(text: widget.shipping?.title);
+  late final TextEditingController _durationController =
+      TextEditingController(text: widget.shipping?.duration);
+  late final TextEditingController _costController = TextEditingController(
+      text: widget.shipping == null
+          ? null
+          : PriceConverter.convertPriceWithoutSymbol(
+              context, widget.shipping!.cost));
 
-  TextEditingController? _titleController ;
-  TextEditingController? _durationController ;
-  TextEditingController? _costController ;
+  final FocusNode _durationNode = FocusNode();
+  final FocusNode _costNode = FocusNode();
 
-  final FocusNode _resNameNode = FocusNode();
-  final FocusNode _addressNode = FocusNode();
-  final FocusNode _phoneNode = FocusNode();
-  GlobalKey<FormState>? _formKeyLogin;
-  ShippingModel? shipping;
+  /// Whether it was tried to save: what a field lacks is said beside it from then on.
+  bool _wasTried = false;
+  String? _refusal;
 
-  @override
-  void initState() {
-    super.initState();
-    _formKeyLogin = GlobalKey<FormState>();
-    _titleController = TextEditingController();
-    _durationController = TextEditingController();
-    _costController = TextEditingController();
-    shipping = ShippingModel();
-  }
+  bool get _isChange => widget.shipping != null;
+  String get _title => _titleController.text.trim();
+  String get _duration => _durationController.text.trim();
+  double? get _cost => double.tryParse(_costController.text.trim());
 
   @override
   void dispose() {
-    _titleController!.dispose();
-    _durationController!.dispose();
-    _costController!.dispose();
+    _titleController.dispose();
+    _durationController.dispose();
+    _costController.dispose();
+    _durationNode.dispose();
+    _costNode.dispose();
     super.dispose();
   }
-  void callback(bool route, String error ){
-    if(route){
-      if(widget.shipping==null){
-        showCustomSnackBarWidget(getTranslated('shipping_method_added_successfully', context)!, context, isError: false);
-        Navigator.of(context).pop();
-      }else{
-        showCustomSnackBarWidget(getTranslated('shipping_method_update_successfully', context)!, context, isError: false);
-        Navigator.of(context).pop();
-      }
 
-        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const OrderWiseShippingScreen()));
+  Future<void> _save() async {
+    setState(() {
+      _wasTried = true;
+      _refusal = null;
+    });
+    if (_title.isEmpty || _duration.isEmpty || _cost == null) return;
 
-    }else{
-      showCustomSnackBarWidget(error,context,  sanckBarType: SnackBarType.warning);
-    }
+    final ShippingController shipping = context.read<ShippingController>();
+    final ShippingModel way = ShippingModel(
+      id: widget.shipping?.id,
+      title: _title,
+      duration: _duration,
+      cost: PriceConverter.systemCurrencyToDefaultCurrency(_cost!, context),
+      status: widget.shipping?.status,
+    );
+    final String? refusal = _isChange
+        ? await shipping.updateShippingMethod(way)
+        : await shipping.addShippingMethod(way);
+    if (!mounted) return;
+    if (refusal != null) return setState(() => _refusal = refusal);
 
-}
+    Navigator.pop(context);
+    showCustomSnackBarWidget(
+        getTranslated(
+            _isChange
+                ? 'shipping_method_update_successfully'
+                : 'shipping_method_added_successfully',
+            context),
+        context,
+        isError: false);
+  }
+
+  String? _lacks(bool isMissing, String word) =>
+      _wasTried && isMissing ? getTranslated(word, context) : null;
 
   @override
   Widget build(BuildContext context) {
-    if(widget.shipping!=null) {
-      _titleController!.text = widget.shipping!.title!;
-      _durationController!.text = widget.shipping!.duration!;
-      _costController!.text = PriceConverter.convertAmount(widget.shipping!.cost!, context).toString();
-    }
-    return Dialog(
-      child: Padding(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-        child: Consumer<AuthController>(
-          builder: (context, authProvider, child) => Form(
-            key: _formKeyLogin,
-            child: ListView(shrinkWrap: true, physics: const BouncingScrollPhysics(), children: [
+    final String mark = PriceConverter.currencyMark(context);
 
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-                Text(getTranslated('shipping_method_title', context)!,
-                    style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault,
-                      color: Theme.of(context).hintColor,)),
-
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                CustomTextFieldWidget(
-                  border: true,
-                  hintText: getTranslated('enter_shipping_method_title', context),
-                  focusNode: _resNameNode,
-                  nextNode: _addressNode,
-                  controller: _titleController,
-                  textInputType: TextInputType.text,
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: Dimensions.paddingSizeLarge),
-
-                Text(getTranslated('duration', context)!,
-                    style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault,
-                      color: Theme.of(context).hintColor,)),
-
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-                CustomTextFieldWidget(
-                  border: true,
-                  hintText: 'Ex: 4-6 days',
-                  focusNode: _addressNode,
-                  controller: _durationController,
-                  textInputType: TextInputType.streetAddress,
-                  textInputAction: TextInputAction.next,
-                ),
-
-                const SizedBox(height: 22),
-                Text(getTranslated('cost', context)!,
-                    style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault,
-                      color: Theme.of(context).hintColor,)),
-
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-                CustomTextFieldWidget(
-                  border: true,
-                  hintText: 'Ex: \$100',
-                  controller: _costController,
-                  focusNode: _phoneNode,
-                  textInputAction: TextInputAction.done,
-                  textInputType: TextInputType.number,
-                  isAmount: true,
-                ),
-
-                // for login button
-                const SizedBox(height: 50),
-
-                Consumer<ShippingController>(builder: (context, shipProvider, child) {
-                  return !shipProvider.isLoading ? CustomButtonWidget(
-                    fontColor: Colors.white,
-                    btnTxt: widget.shipping == null?
-                    getTranslated('save', context):getTranslated('update', context),
-                    onTap: ()  {
-                      String title = _titleController!.text.trim();
-                      String cost = _costController!.text.trim();
-                      String duration = _durationController!.text.trim();
-
-                      if(title.isEmpty){
-                        showCustomSnackBarWidget(getTranslated('enter_title', context),context,  sanckBarType: SnackBarType.warning);
-                      }else if(cost.isEmpty){
-                        showCustomSnackBarWidget(getTranslated('enter_cost', context),context,  sanckBarType: SnackBarType.warning);
-                      }else if(duration.isEmpty){
-                        showCustomSnackBarWidget(getTranslated('enter_duration', context),context,  sanckBarType: SnackBarType.warning);
-                      } else{
-                        shipping!.title = title;
-                        shipping!.cost = PriceConverter.systemCurrencyToDefaultCurrency(double.parse(cost), context);
-                        shipping!.duration = duration;
-                        if (kDebugMode) {
-                          print('-------${shipping!.cost}');
-                        }
-                        if(widget.shipping == null){
-                          Provider.of<ShippingController>(context,listen: false).addShippingMethod(shipping, callback);
-                        }
-                        else if(widget.shipping != null){
-                          Provider.of<ShippingController>(context,listen: false).updateShippingMethod(shipping!.title,shipping!.duration,shipping!.cost,widget.shipping!.id, callback);
-                        }
-                      }
-                    },
-                  ) : const Center(child: CircularProgressIndicator());
-                }),
-              ],
-            ),
+    return AuraSheetWidget(
+      title: getTranslated(
+          _isChange ? 'edit_shipping_way' : 'add_shipping_way', context)!,
+      actions: <Widget>[
+        AuraBusyButtonWidget(
+          text: getTranslated(_isChange ? 'update' : 'save', context)!,
+          isBusy: context.select((ShippingController it) => it.isLoading),
+          onPressed: _save,
+        ),
+      ],
+      child: Column(children: <Widget>[
+        _preview(mark),
+        AuraFieldWidget(
+          name: getTranslated('shipping_method_title', context)!,
+          isRequired: true,
+          fault: _lacks(_title.isEmpty, 'enter_title'),
+          child: CustomTextFieldWidget(
+            border: true,
+            hintText: getTranslated('enter_shipping_method_title', context),
+            nextNode: _durationNode,
+            controller: _titleController,
+            textInputType: TextInputType.text,
+            textInputAction: TextInputAction.next,
           ),
         ),
-      ),
+        AuraFieldWidget(
+          name: getTranslated('duration', context)!,
+          isRequired: true,
+          fault: _lacks(_duration.isEmpty, 'enter_duration'),
+          child: CustomTextFieldWidget(
+            border: true,
+            hintText: getTranslated('duration_example', context),
+            focusNode: _durationNode,
+            nextNode: _costNode,
+            controller: _durationController,
+            textInputType: TextInputType.text,
+            textInputAction: TextInputAction.next,
+          ),
+        ),
+        AuraFieldWidget(
+          name: '${getTranslated('cost', context)} ($mark)',
+          isRequired: true,
+          note: getTranslated('write_nought_for_free_delivery', context),
+          fault: _lacks(_cost == null, 'enter_cost'),
+          margin: EdgeInsets.zero,
+          child: CustomTextFieldWidget(
+            border: true,
+            hintText: '25',
+            controller: _costController,
+            focusNode: _costNode,
+            textInputAction: TextInputAction.done,
+            textInputType: TextInputType.number,
+            isAmount: true,
+          ),
+        ),
+        if (_refusal != null)
+          AuraNoticeWidget(
+            icon: Icons.error_outline_rounded,
+            color: AuraPalette.of(context).error,
+            title: getTranslated('shipping_way_was_not_saved', context),
+            margin: const EdgeInsets.only(top: 16),
+            child: Text(_refusal!),
+          ),
+      ]),
     );
   }
+
+  Widget _preview(String mark) => AuraStageWidget(
+        margin: const EdgeInsets.only(bottom: 22),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+        child: ListenableBuilder(
+          listenable: Listenable.merge(<Listenable>[
+            _titleController,
+            _durationController,
+            _costController
+          ]),
+          builder: (BuildContext context, _) => WayOfDeliveryWidget(
+            name: _title.isEmpty
+                ? getTranslated('shipping_method_title', context)!
+                : _title,
+            takes: _duration.isEmpty
+                ? getTranslated('duration', context)!
+                : _duration,
+            price: _cost == null ? '$mark 0' : '$mark ${_costController.text}',
+            isOffered: widget.shipping?.status != 0,
+          ),
+        ),
+      );
 }

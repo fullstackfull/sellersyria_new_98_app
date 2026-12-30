@@ -1,39 +1,102 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/no_data_screen.dart';
-import 'package:syriacosmeticsmanger/features/delivery_man/widgets/delivery_man_card_widget.dart';
-import 'package:syriacosmeticsmanger/features/pos/widgets/pos_product_shimmer_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_apart.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_empty_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_receipt_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/paginated_list_view_widget.dart';
 import 'package:syriacosmeticsmanger/core/animations/app_animations.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/top_delivery_man.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/helper/rider_words.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/widgets/delivery_man_card_widget.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
 
-class DeliveryManListViewWidget extends StatelessWidget {
-  const DeliveryManListViewWidget({super.key});
+/// Every delivery man of the shop. Where the whole list is here, those who work now stand first.
+class DeliveryManListViewWidget extends StatefulWidget {
+  const DeliveryManListViewWidget({super.key, required this.searched});
+
+  /// The name that is looked for, or nothing.
+  final String searched;
+
+  @override
+  State<DeliveryManListViewWidget> createState() =>
+      _DeliveryManListViewWidgetState();
+}
+
+class _DeliveryManListViewWidgetState extends State<DeliveryManListViewWidget> {
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<DeliveryManController>(
-      builder: (context, prodProvider, child) {
-        return Column(mainAxisSize: MainAxisSize.min, children: [
+    final DeliveryManController riders = context.watch<DeliveryManController>();
+    final List<DeliveryMan>? listed = riders.listOfDeliveryMan;
 
-          if(prodProvider.listOfDeliveryMan == null) const PosProductShimmerWidget(),
+    return SingleChildScrollView(
+      controller: _scroll,
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      child: listed == null
+          ? AuraUnreadWidget(
+              why: riders.whyNotRead('riders'),
+              again: () => riders.deliveryManListURI(1, widget.searched,
+                  isUpdate: true),
+              waiting: const AuraBonesWidget(
+                  height: 88, count: 6, padding: EdgeInsets.zero),
+            )
+          : listed.isEmpty
+              ? _nobody(context)
+              : PaginatedListViewWidget(
+                  scrollController: _scroll,
+                  totalSize: riders.ridersInAll,
+                  offset: riders.pageOfRiders,
+                  onPaginate: (int? page) async =>
+                      riders.deliveryManListURI(page!, widget.searched),
+                  itemView: _list(context, listed,
+                      areAllHere: listed.length >= riders.ridersInAll),
+                ),
+    );
+  }
 
-          (prodProvider.listOfDeliveryMan?.isNotEmpty ?? false) ?
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal : Dimensions.paddingSizeSmall),
-            child: ListView.builder(
-              padding: const EdgeInsets.all(0),
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: prodProvider.listOfDeliveryMan?.length,
-              itemBuilder: (context, index) {
-                return DeliveryManCardWidget(deliveryMan: prodProvider.listOfDeliveryMan![index]).animateListEntrance(index);
-              },
-            ),
-          ) : const NoDataScreen(),
+  Widget _nobody(BuildContext context) => widget.searched.isEmpty
+      ? AuraEmptyWidget(
+          scene: AuraScene.van,
+          title: getTranslated('no_deliveryman_found', context)!,
+          note: getTranslated('no_deliveryman_found_note', context),
+        )
+      : AuraEmptyWidget(
+          scene: AuraScene.searchNone,
+          title: getTranslated('no_deliveryman_found', context)!,
+          note: auraApart(widget.searched),
+        );
 
-        ]);
-      },
+  Widget _list(BuildContext context, List<DeliveryMan> listed,
+      {required bool areAllHere}) {
+    final List<DeliveryMan> inOrder = areAllHere
+        ? <DeliveryMan>[
+            ...listed.where((DeliveryMan rider) => rider.isWorkingNow),
+            ...listed.where((DeliveryMan rider) => !rider.isWorkingNow),
+          ]
+        : listed;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (final (int at, DeliveryMan rider) in inOrder.indexed) ...<Widget>[
+          if (at > 0) const AuraDottedLineWidget(height: 1),
+          DeliveryManCardWidget(
+                  key: ValueKey<int?>(rider.id), deliveryMan: rider)
+              .animateListEntrance(at),
+        ],
+      ],
     );
   }
 }

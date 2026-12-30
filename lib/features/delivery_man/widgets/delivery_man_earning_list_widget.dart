@@ -1,85 +1,123 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/top_delivery_man.dart';
-import 'package:syriacosmeticsmanger/helper/price_converter.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_fair_line_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_figure_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_receipt_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stage_name_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stage_widget.dart';
+import 'package:syriacosmeticsmanger/core/animations/app_animations.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/title_row_widget.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/delivery_man_earning_model.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/rider_balance_model.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/top_delivery_man.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/rider_money.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/screens/delivery_man_earning_view_all_screen.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/widgets/delivery_man_earning_list_view_widget.dart';
+import 'package:syriacosmeticsmanger/helper/price_converter.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-
-class DeliveryManEarningListWidget extends StatefulWidget {
-  final DeliveryMan? deliveryMan;
+/// What a delivery man earned with this shop: all of it on the stage, what he took and may take, and the
+/// last lines of his statement.
+class DeliveryManEarningListWidget extends StatelessWidget {
   const DeliveryManEarningListWidget({super.key, this.deliveryMan});
 
-  @override
-  State<DeliveryManEarningListWidget> createState() => _DeliveryManEarningListWidgetState();
-}
+  final DeliveryMan? deliveryMan;
 
-class _DeliveryManEarningListWidgetState extends State<DeliveryManEarningListWidget> {
-  final ScrollController _scrollController = ScrollController();
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      controller: _scrollController,
-      child: Consumer<DeliveryManController>(
-        builder: (context, earningProvider,_) {
-          String totalWithDrawn = earningProvider.deliveryManEarning?.deliveryMan?.wallet?.totalWithdraw??'0';
-          return Column( children: [
-              EarningItemCard(amount: earningProvider.deliveryManEarning?.totalEarn ?? 0, title: 'total_earning',icon: Images.totalEarning),
+    final DeliveryManController riders = context.watch<DeliveryManController>();
+    final DeliveryManEarningModel? earned = riders.deliveryManEarning;
 
-              EarningItemCard(amount: earningProvider.deliveryManEarning?.withdrawableBalance ?? 0, title: 'withdrawable_balance',icon: Images.withdrawableBalanceIcon),
-
-              EarningItemCard(amount: double.parse(totalWithDrawn), title: 'already_withdrawn',icon: Images.alreadyWithdrawnIcon),
-
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeMedium, vertical: Dimensions.paddingSizeExtraSmall),
-                child: TitleRowWidget(title: getTranslated('earning_statement', context), onTap: (){
-                  Navigator.push(context, MaterialPageRoute(builder: (_)=> DeliveryManEarningViewAllScreen(deliveryMan: widget.deliveryMan)));
-                },),
-              ),
-
-              DeliverymanEarningListViewWidget(deliveryMan: widget.deliveryMan, scrollController: _scrollController,),
-            ],
-          );
-        }
+    return RefreshIndicator(
+      onRefresh: () => riders.getDeliveryManEarningList(
+          context, 1, deliveryMan!.id,
+          reload: false),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        children: <Widget>[
+          if (earned != null) ...<Widget>[
+            _Earned(earned: earned).animateSectionEntrance(index: 0),
+            const SizedBox(height: 18),
+          ],
+          DeliverymanEarningListViewWidget(
+            deliveryMan: deliveryMan,
+            onWhole: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                    builder: (_) => DeliveryManEarningViewAllScreen(
+                        deliveryMan: deliveryMan))),
+          ).animateSectionEntrance(index: 1),
+        ],
       ),
     );
   }
 }
 
+class _Earned extends StatelessWidget {
+  const _Earned({required this.earned});
 
-class EarningItemCard extends StatelessWidget {
-  final double? amount;
-  final String? title;
-  final String? icon;
-  const EarningItemCard({super.key, this.amount, this.title, this.icon});
+  final DeliveryManEarningModel earned;
+
+  /// One line for each currency: they are never added.
+  List<String> _written(BuildContext context, double amount,
+          double Function(RiderBalance balance) figure) =>
+      earned.balances.isEmpty
+          ? <String>[PriceConverter.convertPrice(context, amount)]
+          : <String>[
+              for (final RiderBalance balance in earned.balances)
+                RiderMoney.ofBalance(context, balance, figure(balance))
+            ];
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeMedium,0, Dimensions.paddingSizeMedium, Dimensions.paddingSizeSmall ),
-      child: Container(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-        decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-            boxShadow: [BoxShadow(color: Theme.of(context).primaryColor.withValues(alpha:.125), blurRadius: 1, spreadRadius: 1, offset: const Offset(0,1))]
+  Widget build(BuildContext context) => AuraStageWidget(
+        margin: EdgeInsets.zero,
+        litBy: earned.totalEarn,
+        child: Builder(
+          builder: (BuildContext context) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              AuraStageNameWidget(getTranslated('total_earning', context)!,
+                  buttons: 0),
+              const SizedBox(height: 8),
+              for (final String amount in _written(
+                  context,
+                  earned.totalEarn ?? 0,
+                  (RiderBalance balance) => balance.totalEarn))
+                AuraFigureText(amount,
+                    size: earned.balances.length > 1 ? 32 : 44),
+              const AuraDottedLineWidget(height: 30),
+              _line(
+                  context,
+                  'withdrawable_balance',
+                  _written(context, earned.withdrawableBalance ?? 0,
+                      (RiderBalance balance) => balance.withdrawableBalance)),
+              const SizedBox(height: 10),
+              _line(
+                  context,
+                  'already_withdrawn',
+                  _written(
+                      context,
+                      double.tryParse(
+                              '${earned.deliveryMan?.wallet?.totalWithdraw}') ??
+                          0,
+                      (RiderBalance balance) => balance.totalWithdraw)),
+            ],
+          ),
         ),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.center, children: [
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(PriceConverter.convertPrice(context, amount), style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeMaxLarge, color: Theme.of(context).textTheme.bodyLarge?.color),),
-              const SizedBox(height: Dimensions.paddingSizeMedium,),
-              Text(getTranslated(title, context)!,
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).hintColor))
-            ],),
-            SizedBox(width: Dimensions.iconSizeExtraLarge,child: Image.asset(icon!),),
-          ],),),
-    );
-  }
+      );
+
+  Widget _line(BuildContext context, String name, List<String> amounts) =>
+      AuraFairLineWidget(
+        words: Text(getTranslated(name, context)!,
+            style: AuraType.note
+                .copyWith(color: AuraPalette.of(context).secondText)),
+        figure: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: <Widget>[
+            for (final String amount in amounts)
+              AuraFigureText(amount, size: 19),
+          ],
+        ),
+      );
 }

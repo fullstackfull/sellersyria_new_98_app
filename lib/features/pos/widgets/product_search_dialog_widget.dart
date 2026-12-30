@@ -1,55 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/features/product/controllers/product_controller.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_empty_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
 import 'package:syriacosmeticsmanger/features/pos/widgets/searched_product_item_widget.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/features/product/controllers/product_controller.dart';
+import 'package:syriacosmeticsmanger/features/product/domain/models/product_model.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// What the search found at the counter, in the place of the goods. While the next word is looked for, the former goods
+/// stay where they are.
 class ProductSearchDialogWidget extends StatelessWidget {
-  const ProductSearchDialogWidget({super.key});
+  const ProductSearchDialogWidget(
+      {super.key, required this.again, this.padding});
+
+  final VoidCallback again;
+  final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<ProductController>(
-      builder: (context, searchedProductController,_){
-        int length =  searchedProductController.posProductList.length;
-      return searchedProductController.posProductList.isNotEmpty?
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraLarge),
-        child: Container(height: length == 1 ? 70 : length == 2 ? 135 : 400,
-          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-            boxShadow: [BoxShadow(color: Theme.of(context).primaryColor.withValues(alpha:.125),
-            spreadRadius: .5, blurRadius: 12, offset: const Offset(3,5))]
-          ),
-          child: ListView.builder(
-              itemCount: searchedProductController.posProductList.length,
-              physics: const BouncingScrollPhysics(),
-              itemBuilder: (ctx,index){
-                return SearchedProductItemWidget(product: searchedProductController.posProductList[index]);
-              }),
-        ),
-      ): Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraLarge),
-        child: Container(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-            boxShadow: [BoxShadow(color: Theme.of(context).primaryColor.withValues(alpha:.125),
-                spreadRadius: .5, blurRadius: 12, offset: const Offset(3,5))]
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.max,
-            children: [
-              Text(getTranslated('no_product_found', context)!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeLarge))
-            ],
-          ),
-        ),
-      );
-    });
+    final ProductController goods = context.watch<ProductController>();
+    final List<Product> found = goods.posProductList;
+
+    if (goods.whyNotRead(ProductController.foundGoods) case final String why) {
+      return AuraUnreadWidget(why: why, again: again);
+    }
+    if (found.isEmpty) {
+      return goods.isSearchingGoods
+          ? const AuraBonesWidget(
+              of: AuraBones.row, padding: EdgeInsets.only(top: 6))
+          : AuraEmptyWidget(
+              scene: AuraScene.searchNone,
+              sceneSize: 120,
+              padding: const EdgeInsets.fromLTRB(8, 12, 8, 24),
+              title: getTranslated('no_product_found', context)!,
+              note: getTranslated('try_another_word_or_scan', context));
+    }
+
+    return ListView.separated(
+      padding: padding,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      itemCount: found.length,
+      separatorBuilder: (BuildContext context, _) =>
+          Divider(height: 1, color: AuraPalette.of(context).border),
+      itemBuilder: (_, int index) =>
+          SearchedProductItemWidget(product: found[index]),
+    );
   }
 }

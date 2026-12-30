@@ -1,9 +1,7 @@
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_round_button_widget.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/localization/controllers/localization_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
 
 class CustomSearchFieldWidget extends StatefulWidget {
   final TextEditingController? controller;
@@ -14,6 +12,9 @@ class CustomSearchFieldWidget extends StatefulWidget {
   final Function? onChanged;
   final Function? filterAction;
   final bool isFilter;
+
+  /// While a search is on, the way to leave it.
+  final VoidCallback? onClear;
   const CustomSearchFieldWidget({super.key,
     required this.controller,
     required this.hint,
@@ -23,6 +24,7 @@ class CustomSearchFieldWidget extends StatefulWidget {
     this.onChanged,
     this.filterAction,
     this.isFilter = false,
+    this.onClear,
   });
 
   @override
@@ -30,72 +32,53 @@ class CustomSearchFieldWidget extends StatefulWidget {
 }
 
 class _CustomSearchFieldWidgetState extends State<CustomSearchFieldWidget> {
+  static OutlineInputBorder _line(Color color, [double width = 1]) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AuraShape.touch / 2),
+      borderSide: BorderSide(color: color, width: width));
+
   @override
   Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+
     return Row(children: [
       Expanded(
-        child: Container(
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.15)),
-          ),
-          child: TextField(
-            controller: widget.controller,
-            textInputAction: TextInputAction.search,
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault),
-            decoration: InputDecoration(
-              hintText: widget.hint,
-              hintStyle: robotoRegular.copyWith(
-                fontSize: Dimensions.fontSizeDefault,
-                color: Theme.of(context).hintColor
-              ),
-              border: InputBorder.none,
-              filled: true,
-              fillColor: Colors.transparent, // Handled by Container
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: 12),
-
-              // The Search Button inside the field
-              suffixIcon: InkWell(
-                onTap: () => widget.iconPressed(),
-                child: Container(
-                  margin: const EdgeInsets.all(4), // Padding around the button inside the field
-                  padding: const EdgeInsets.all(8), // Padding inside the button
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor,
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall), // Slightly smaller radius for inner button
-                  ),
-                  child: const Icon(Icons.search, color: Colors.white, size: 20),
-                ),
-              ),
+        child: TextField(
+          controller: widget.controller,
+          textInputAction: TextInputAction.search,
+          style: AuraType.note.copyWith(color: palette.text),
+          decoration: InputDecoration(
+            hintText: widget.hint,
+            hintMaxLines: 1,
+            isDense: true,
+            fillColor: palette.fill,
+            border: _line(palette.border),
+            enabledBorder: _line(palette.border),
+            focusedBorder: _line(palette.accent, 1.5),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            prefixIcon: IconButton(
+              tooltip: getTranslated('search', context),
+              onPressed: () => widget.iconPressed(),
+              icon: Icon(Icons.search_rounded, color: palette.mutedText, size: 21),
             ),
-            onSubmitted: widget.onSubmit,
-            onChanged: widget.onChanged as void Function(String)?,
+            suffixIcon: widget.onClear == null ? null : IconButton(
+              tooltip: getTranslated('clear', context),
+              onPressed: widget.onClear,
+              icon: Icon(Icons.close_rounded, color: palette.mutedText, size: 20),
+            ),
           ),
+          onSubmitted: widget.onSubmit,
+          onChanged: widget.onChanged as void Function(String)?,
         ),
       ),
-
-
-      widget.isFilter ? Padding(
-        padding:  EdgeInsets.only(
-          left :  Provider.of<LocalizationController>(context, listen: false).isLtr? Dimensions.paddingSizeSmall : 0,
-          right :  Provider.of<LocalizationController>(context, listen: false).isLtr? 0 : Dimensions.paddingSizeSmall
-        ),
-        child: GestureDetector(
+      if (widget.isFilter) Padding(
+        padding: const EdgeInsetsDirectional.only(start: 10),
+        child: AuraRoundButtonWidget(
+          icon: Icons.tune_rounded,
+          label: getTranslated('filter_data', context) ?? '',
+          size: AuraShape.touch,
           onTap: widget.filterAction as void Function()?,
-          child: Container(
-            height: 48,
-            width: 48,
-            decoration: BoxDecoration(
-              color: Theme.of(context).primaryColor, // Solid blue background
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            ),
-            padding: const EdgeInsets.all(12),
-            child: Image.asset(Images.filterIcon, color: Colors.white), // Ensure icon is white
-          ),
         ),
-      ) : const SizedBox(),
-    ],);
+      ),
+    ]);
   }
 }

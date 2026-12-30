@@ -1,53 +1,61 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_wayside_widget.dart';
+import 'package:syriacosmeticsmanger/core/animations/app_animations.dart';
+import 'package:syriacosmeticsmanger/features/product/screens/product_list_screen.dart';
+import 'package:syriacosmeticsmanger/features/shipping/domain/way_of_charging.dart';
+import 'package:syriacosmeticsmanger/features/shipping/widgets/way_of_charging_stage_widget.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/shipping/controllers/shipping_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
-import 'package:syriacosmeticsmanger/features/shipping/widgets/drop_down_for_shipping_type_widget.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-class ProductWiseShippingWidget extends StatefulWidget {
+/// Every product carries its own price of delivery: where that is written, as the way one walks to it.
+class ProductWiseShippingWidget extends StatelessWidget {
   const ProductWiseShippingWidget({super.key});
 
-  @override
-  State<ProductWiseShippingWidget> createState() => _ProductWiseShippingWidgetState();
-}
-
-class _ProductWiseShippingWidgetState extends State<ProductWiseShippingWidget> {
-
-  @override
-  void initState() {
-    Provider.of<ShippingController>(context, listen: false).iniType('product_type');
-    super.initState();
-  }
+  static const List<String> _steps = <String>[
+    'open_the_product_you_want',
+    'write_what_its_delivery_costs',
+    'say_whether_every_piece_counts',
+  ];
 
   @override
   Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
 
     return Scaffold(
-      appBar: CustomAppBarWidget(title: getTranslated('shipping_method', context),isBackButtonExist: true,),
-        body: Column(crossAxisAlignment: CrossAxisAlignment.center,mainAxisAlignment: MainAxisAlignment.center,children: [
-          const DropDownForShippingTypeWidget(),
-          Expanded( child: Column( children: [
-                Padding(
-                  padding: EdgeInsets.only(
-                    top : MediaQuery.of(context).size.height/5),
-                  child: SizedBox(width: MediaQuery.of(context).size.width/3,
-                    child: Image.asset(Images.productWiseShipping)),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeButton),
-                  child: Text(getTranslated('product_wise_delivery_note', context)!,style: robotoRegular.copyWith(
-                    color: Theme.of(context).textTheme.bodyLarge?.color
-                  ),textAlign: TextAlign.center),
-                )
-              ],
-            ),
-          ),
-          const SizedBox()
-
-        ],));
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+        children: <Widget>[
+          const WayOfChargingStageWidget(way: WayOfCharging.product),
+          for (final (int at, String step) in _steps.indexed)
+            AuraWaysideWidget(
+              on: at == _steps.length - 1
+                  ? AuraRoadOn.ends
+                  : AuraRoadOn.travelled,
+              mark: Text('${at + 1}',
+                  style: AuraType.figure(24,
+                      weight: 300, color: palette.warning)),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 6, bottom: 22),
+                child: Text(getTranslated(step, context)!,
+                    style: AuraType.words(15, FontWeight.w500, palette.text)
+                        .copyWith(height: 1.55)),
+              ),
+            ).animateListEntrance(at),
+          Text(getTranslated('product_wise_delivery_note', context)!,
+              style: AuraType.note
+                  .copyWith(height: 1.55, color: palette.secondText)),
+        ],
+      ),
+      bottomNavigationBar: AuraBottomBarWidget(children: <Widget>[
+        FilledButton(
+          onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                  builder: (_) => const ProductListMenuScreen())),
+          child: Text(getTranslated('to_the_products', context)!),
+        ),
+      ]),
+    );
   }
 }

@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/pick_aura_days.dart';
 import 'package:syriacosmeticsmanger/data/model/response/base/api_response.dart';
 import 'package:syriacosmeticsmanger/features/vat_management/domain/models/vat_report_model.dart';
 import 'package:syriacosmeticsmanger/features/vat_management/domain/services/vat_service_interface.dart';
-import 'package:syriacosmeticsmanger/helper/api_checker.dart';
+import 'package:syriacosmeticsmanger/helper/tells_what_was_not_read.dart';
 
 
 
-class VatController extends ChangeNotifier {
+class VatController extends ChangeNotifier with TellsWhatWasNotRead {
   VatServiceInterface vatServiceInterface;
 
   VatController({required this.vatServiceInterface});
@@ -43,11 +44,14 @@ class VatController extends ChangeNotifier {
       notifyListeners();
     }
 
-    ApiResponse apiResponse = await vatServiceInterface.getVatReport(10, 1, startDate, endDate);
+    readsAgain();
+    final ApiResponse apiResponse = await vatServiceInterface.getVatReport(10, offset < 1 ? 1 : offset, startDate, endDate);
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
-      _vatReportModel = VatReportModel.fromJson(apiResponse.response?.data);
+      final VatReportModel page = VatReportModel.fromJson(apiResponse.response?.data);
+      if (offset > 1) page.orderTransactions = <OrderTransactions>[...?_vatReportModel?.orderTransactions, ...?page.orderTransactions];
+      _vatReportModel = page;
     } else {
-      ApiChecker.checkApi(apiResponse);
+      wasNotRead(apiResponse);
     }
 
     _isLoading = false;
@@ -56,19 +60,16 @@ class VatController extends ChangeNotifier {
 
 
   void selectDate(String type, BuildContext context) async {
-    showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(1900),
-      lastDate: DateTime(2030),
+    pickAuraDay(
+      context,
+      day: DateTime.now(),
+      first: DateTime(1900),
+      last: DateTime(2030),
     ).then((date) async {
-      date = date;
-      if(date == null){
-      }
-
+      if (date == null) return;
 
       DateTime combinedDateTime = DateTime(
-        date!.year,
+        date.year,
         date.month,
         date.day,
       );
@@ -85,6 +86,7 @@ class VatController extends ChangeNotifier {
 
 
   void resetReviewData({bool isUpdate = true}) {
+    _vatReportModel = null;
     _startDate = null;
     _endDate = null;
     _isFilterActive = false;

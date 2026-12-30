@@ -1,149 +1,206 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_image_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_apart.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bubble_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_face_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_photo_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_press_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stars_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_photos.dart';
+import 'package:syriacosmeticsmanger/data/model/image_full_url.dart';
 import 'package:syriacosmeticsmanger/features/review/domain/models/review_model.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
+import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// One voice: who said it and when, the words in a bubble with the product they are about, and beneath it
+/// the answer of the shop where there is one.
 class ReviewWidget extends StatelessWidget {
-  final int? index;
-  final ReviewModel? reviewModel;
-  final bool? isDetails;
-  const ReviewWidget({super.key, required this.reviewModel, this.isDetails = false, this.index});
+  const ReviewWidget({
+    super.key,
+    required this.reviewModel,
+    this.isDetails = false,
+    this.onTap,
+  });
+
+  final ReviewModel reviewModel;
+
+  /// On its own page nothing is cut and the pictures are there.
+  final bool isDetails;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall, horizontal: Dimensions.paddingSizeSmall),
-      child: Container(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-          boxShadow: [
-            BoxShadow(color: Colors.grey[Provider.of<ThemeController>(context).darkTheme ? 800 : 200]!, spreadRadius: 1, blurRadius: 1)
-          ],
-        ),
+    final bool canReply = context
+            .read<SplashController>()
+            .configModel
+            ?.reviewReplyStatus ==
+        true;
+    final String? answer = reviewModel.reply?.replyText;
+
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _Speaker(review: reviewModel),
+          const SizedBox(height: 8),
+          AuraPressWidget(
+            onTap: onTap,
+            child: _Said(review: reviewModel, isWhole: isDetails),
+          ),
+          if (!isDetails && canReply)
+            answer == null
+                ? Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      onPressed: onTap,
+                      icon: const Icon(Icons.reply_rounded, size: 18),
+                      label: Text(getTranslated('reply', context)!),
+                    ),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: AuraBubbleWidget(
+                      isMine: true,
+                      child: Text(auraApart(answer),
+                          maxLines: 2, overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
+        ]);
+  }
+}
+
+class _Speaker extends StatelessWidget {
+  const _Speaker({required this.review});
+
+  final ReviewModel review;
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+    final String name =
+        '${review.customer?.fName ?? ''} ${review.customer?.lName ?? ''}'
+            .trim();
+    final bool isShown = review.status == 1;
+
+    return Row(children: <Widget>[
+      AuraFaceWidget(
+          name: name, address: review.customer?.imageFullUrl?.path, size: 40),
+      const SizedBox(width: 10),
+      Expanded(
         child: Column(
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                color: Theme.of(context).hintColor.withValues(alpha: 0.05)
-              ),
-              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${getTranslated('review_id', context)} #${reviewModel!.id}',
-                        style: robotoMedium.copyWith(
-                          fontSize: Dimensions.fontSizeLarge,
-                          color: Theme.of(context).textTheme.bodyLarge?.color
-                        ),
-                      ),
-                      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                      Text(
-                        DateConverter.localDateToIsoStringAMPM(DateTime.parse(reviewModel!.createdAt!)),
-                        style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.headlineLarge?.color),
-                      ),
-                    ],
-                  ),
-
-                  Row(
-                    children: [
-                      const Icon(Icons.star_outlined, color: Colors.orange, size: Dimensions.iconSizeDefault),
-                      const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                      Text(
-                        reviewModel!.rating!.toDouble().toStringAsFixed(1),
-                        style: robotoBold.copyWith(
-                          fontSize: Dimensions.fontSizeLarge,
-                          color: Theme.of(context).textTheme.bodyLarge?.color
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                    border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.1)),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                    child: CustomImageWidget(image: '${reviewModel!.product!.thumbnailFullUrl?.path}'),
-                  ),
-                ),
-                const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        reviewModel!.product!.name ?? '',
-                        style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                      Text(
-                        getTranslated(reviewModel!.product!.productType, context)!,
-                        style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.headlineLarge?.color),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                if (reviewModel!.customer != null)
-                  Row(
-                    children: [
-                      Container(
-                        width: 35,
-                        height: 35,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.1)),
-                        ),
-                        child: ClipOval(
-                          child: CustomImageWidget(image: '${reviewModel!.customer!.imageFullUrl?.path}'),
-                        ),
-                      ),
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 80),
-                        child: Text(
-                          '${reviewModel!.customer!.fName ?? ''} ${reviewModel!.customer!.lName ?? ''}',
-                          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.headlineLarge?.color),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-          ],
-        ),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                  name.isEmpty ? getTranslated('customer', context)! : name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AuraType.label.copyWith(color: palette.text)),
+              Text(DayNames.day(context, review.createdAt),
+                  style: AuraType.note
+                      .copyWith(fontSize: 13, color: palette.mutedText)),
+            ]),
       ),
+      const SizedBox(width: 10),
+      Column(crossAxisAlignment: CrossAxisAlignment.end, children: <Widget>[
+        AuraStarsWidget(rating: review.rating ?? 0, size: 17),
+        if (!isShown)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+              Icon(Icons.visibility_off_outlined,
+                  size: 15, color: palette.warning),
+              const SizedBox(width: 5),
+              Text(getTranslated('review_is_hidden', context)!,
+                  style: AuraType.note
+                      .copyWith(fontSize: 13, color: palette.warning)),
+            ]),
+          ),
+      ]),
+    ]);
+  }
+}
+
+/// The words of the buyer, the pictures sent with them and the product they are about.
+class _Said extends StatelessWidget {
+  const _Said({required this.review, required this.isWhole});
+
+  final ReviewModel review;
+  final bool isWhole;
+
+  static const Radius _round = Radius.circular(20);
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+    final String words = review.comment?.trim() ?? '';
+    final List<String> pictures = <String>[
+      for (final ImageFullUrl picture
+          in review.attachmentFullUrl ?? const <ImageFullUrl>[])
+        if (picture.path?.isNotEmpty ?? false) picture.path!,
+    ];
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        border: Border.all(color: palette.border),
+        borderRadius: const BorderRadiusDirectional.only(
+            topStart: Radius.circular(5),
+            topEnd: _round,
+            bottomStart: _round,
+            bottomEnd: _round),
+      ),
+      child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (words.isNotEmpty) ...<Widget>[
+              Text(auraApart(words),
+                  maxLines: isWhole ? null : 3,
+                  overflow: isWhole ? null : TextOverflow.ellipsis,
+                  style: AuraType.title.copyWith(
+                      fontWeight: FontWeight.w500,
+                      height: 1.7,
+                      color: palette.text)),
+              const SizedBox(height: 12),
+            ],
+            if (pictures.isNotEmpty) ...<Widget>[
+              _Pictures(urls: pictures, size: isWhole ? 76 : 48),
+              const SizedBox(height: 12),
+            ],
+            Row(children: <Widget>[
+              AuraPhotoWidget.arched(
+                  url: '${review.product?.thumbnailFullUrl?.path}', size: 38),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(review.product?.name ?? '',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AuraType.note
+                        .copyWith(height: 1.45, color: palette.secondText)),
+              ),
+            ]),
+          ]),
     );
   }
+}
+
+class _Pictures extends StatelessWidget {
+  const _Pictures({required this.urls, required this.size});
+
+  final List<String> urls;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            for (final (int index, String url) in urls.indexed)
+              AuraPressWidget(
+                onTap: () => showAuraPhotos(context, urls, at: index),
+                label: getTranslated('image', context),
+                child: AuraPhotoWidget(url: url, width: size, height: size),
+              ),
+          ]);
 }

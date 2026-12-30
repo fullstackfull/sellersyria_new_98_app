@@ -1,171 +1,163 @@
 import 'package:flutter/material.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_apart.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_figure_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_press_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_urgency_mark.dart';
 import 'package:syriacosmeticsmanger/features/action_center/domain/models/seller_insight_model.dart';
+import 'package:syriacosmeticsmanger/features/action_center/helper/insight_words.dart';
+import 'package:syriacosmeticsmanger/helper/price_converter.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-/// How bad, in one colour.
-///
-/// Kept in one place because the same four levels are read on the home card, in
-/// the list and on the filter chips, and three slightly different palettes would
-/// make the same insight look like three different things.
+/// How bad, in one place: the same four levels are read on the home, in the list and on the lamps.
 class InsightSeverity {
-  static const List<String> order = <String>['critical', 'high', 'medium', 'low'];
+  static const List<String> order = <String>[
+    'critical',
+    'high',
+    'medium',
+    'low'
+  ];
 
-  static Color color(BuildContext context, String severity) => switch (severity) {
-        'critical' => Theme.of(context).colorScheme.error,
-        'high' => Colors.deepOrange.shade600,
-        'medium' => Colors.amber.shade800,
-        _ => Theme.of(context).primaryColor,
+  static AuraUrgency urgency(String severity) => switch (severity) {
+        'critical' => AuraUrgency.now,
+        'high' => AuraUrgency.soon,
+        'medium' => AuraUrgency.later,
+        _ => AuraUrgency.known,
+      };
+
+  static Color color(BuildContext context, String severity) =>
+      urgency(severity).inkOf(AuraPalette.of(context));
+}
+
+/// How pressing something is, with the picture of what it is about. Its name is there for whoever hears
+/// the page.
+class SeverityMarkWidget extends StatelessWidget {
+  const SeverityMarkWidget(
+      {super.key, required this.severity, this.type, this.size = 40});
+
+  final String severity;
+  final String? type;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => AuraUrgencyMark(
+        InsightSeverity.urgency(severity),
+        icon: _picture,
+        size: size,
+        label: getTranslated('severity_$severity', context) ?? severity,
+      );
+
+  IconData? get _picture => switch (type) {
+        'ORDER_SLA' => Icons.timer_outlined,
+        'ORDER_STUCK' => Icons.hourglass_empty_rounded,
+        'RETURNS_RISK' => Icons.assignment_return_outlined,
+        'INVENTORY_RISK' || 'INVENTORY_STALE' => Icons.inventory_2_outlined,
+        'LISTING_QUALITY' => Icons.edit_note_rounded,
+        'BRAND_COMPLIANCE' => Icons.verified_outlined,
+        'FINANCE_INTEGRITY' => Icons.receipt_long_outlined,
+        _ => null,
       };
 }
 
-/// One thing waiting, with what it is about and the way to open it.
-///
-/// The number under the title is type-aware rather than generic, because
-/// "48/100" and "4 hours left" mean entirely different things and a single
-/// unlabelled figure would mean neither.
-class InsightCardWidget extends StatelessWidget {
+/// One thing that waits: what it is, how it stands and what it is worth.
+class InsightRowWidget extends StatelessWidget {
+  const InsightRowWidget(
+      {super.key,
+      required this.insight,
+      this.isNamed = true,
+      this.onTap,
+      this.onDismiss});
+
   final SellerInsightModel insight;
+
+  /// Whether it says what is the matter: a leaf of equal lines has said it over them.
+  final bool isNamed;
   final VoidCallback? onTap;
   final VoidCallback? onDismiss;
 
-  const InsightCardWidget({super.key, required this.insight, this.onTap, this.onDismiss});
-
   @override
   Widget build(BuildContext context) {
-    final Color color = InsightSeverity.color(context, insight.severity);
-    final String? detail = _detail(context);
+    final AuraPalette palette = AuraPalette.of(context);
+    final InsightWords words = InsightWords(
+        type: insight.type,
+        body: insight.body,
+        facts: insight.actionParams,
+        metric: insight.metric);
+    final String about = words.about(context);
+    final String? state = words.state(context);
+    final bool isSentence = about == auraQuotesApart(insight.body ?? '');
 
-    return Material(
-      color: Theme.of(context).cardColor,
-      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            border: Border.all(color: color.withValues(alpha: .25)),
-          ),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              width: 4, height: 38,
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(Dimensions.radiusPill)),
-            ),
-            const SizedBox(width: Dimensions.paddingSizeSmall),
+    return AuraPressWidget(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 58),
+        child: Padding(
+          padding: EdgeInsetsDirectional.fromSTEB(isNamed ? 14 : 0, 10, 0, 10),
+          child: Row(children: <Widget>[
+            if (isNamed) ...<Widget>[
+              SeverityMarkWidget(severity: insight.severity, type: insight.type),
+              const SizedBox(width: 12),
+            ],
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(getTranslated(insight.title, context) ?? insight.title,
-                    style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: color)),
-                if (insight.body != null && insight.body!.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(insight.body!,
-                      maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: <Widget>[
+                  if (isNamed)
+                    Text(getTranslated(insight.title, context) ?? insight.title,
+                        style: AuraType.label
+                            .copyWith(height: 1.4, color: palette.text)),
+                  if (about.isNotEmpty)
+                    Text(auraApart(about),
+                        maxLines: 6,
+                        overflow: TextOverflow.ellipsis,
+                        style: (isNamed || isSentence
+                                ? AuraType.note
+                                : AuraType.label)
+                            .copyWith(
+                                height: 1.45,
+                                color: isNamed
+                                    ? palette.secondText
+                                    : palette.text)),
+                  if (state != null)
+                    Text(state,
+                        style: AuraType.note.copyWith(
+                            fontSize: 13.5,
+                            height: 1.5,
+                            color: InsightSeverity.color(
+                                context, insight.severity))),
                 ],
-                if (detail != null) ...[
-                  const SizedBox(height: 2),
-                  Text(detail,
-                      style: robotoRegular.copyWith(
-                          fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor)),
-                ],
-              ]),
-            ),
-            if (insight.dismissible && onDismiss != null)
-              IconButton(
-                onPressed: onDismiss,
-                tooltip: getTranslated('dismiss', context),
-                icon: Icon(Icons.close, size: 18, color: Theme.of(context).hintColor),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.only(top: Dimensions.paddingSizeExtraSmall),
-                child: Icon(Icons.arrow_forward_ios_rounded, size: Dimensions.fontSizeSmall,
-                    color: Theme.of(context).hintColor),
               ),
+            ),
+            if (_worth(context) case final String worth) ...<Widget>[
+              const SizedBox(width: 10),
+              AuraFigureText(worth,
+                  size: 17, weight: 450, color: palette.text),
+            ],
+            _end(context, palette),
           ]),
         ),
       ),
     );
   }
 
-  /// The figure the insight carries, said in the words of its own type.
-  ///
-  /// Returns null rather than a placeholder when the type has no figure — an
-  /// empty line is better than a number that means nothing.
-  String? _detail(BuildContext context) {
-    final double? metric = insight.metric;
+  Widget _end(BuildContext context, AuraPalette palette) => SizedBox(
+        width: 44,
+        child: onDismiss == null
+            ? Icon(Icons.chevron_right_rounded,
+                size: 20, color: palette.mutedText)
+            : IconButton(
+                onPressed: onDismiss,
+                tooltip: getTranslated('hide_this', context),
+                icon: Icon(Icons.close_rounded,
+                    size: 19, color: palette.mutedText)),
+      );
 
-    return switch (insight.type) {
-      'ORDER_SLA' when metric != null && metric >= 0 =>
-        '${metric.toStringAsFixed(metric < 10 ? 1 : 0)} ${getTranslated('hours_left', context) ?? ''}',
-      'ORDER_SLA' when metric != null =>
-        '${metric.abs().toStringAsFixed(metric.abs() < 10 ? 1 : 0)} ${getTranslated('hours_late', context) ?? ''}',
-      'LISTING_QUALITY' when metric != null =>
-        '${getTranslated('listing_score', context) ?? ''} ${metric.toStringAsFixed(0)}/100',
-      'INVENTORY_RISK' when metric != null =>
-        '${getTranslated('stock', context) ?? ''} ${metric.toStringAsFixed(0)}',
-      _ => null,
-    };
-  }
-}
-
-/// The severity filter, with the open count on each.
-///
-/// A level with nothing open is still shown, greyed rather than hidden, so the
-/// row does not reshuffle under the seller's thumb as insights resolve.
-class InsightSeverityFilterWidget extends StatelessWidget {
-  final String? selected;
-  final Map<String, int> counts;
-  final ValueChanged<String?> onChanged;
-
-  const InsightSeverityFilterWidget({
-    super.key,
-    required this.selected,
-    required this.counts,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 40,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-        children: [
-          _chip(context, null, getTranslated('all', context) ?? '', counts['total'] ?? 0),
-          ...InsightSeverity.order.map((severity) => _chip(
-                context,
-                severity,
-                getTranslated('severity_$severity', context) ?? severity,
-                counts[severity] ?? 0,
-              )),
-        ],
-      ),
-    );
-  }
-
-  Widget _chip(BuildContext context, String? severity, String label, int count) {
-    final bool isSelected = selected == severity;
-    final Color color = severity == null
-        ? Theme.of(context).primaryColor
-        : InsightSeverity.color(context, severity);
-
-    return Padding(
-      padding: const EdgeInsets.only(right: Dimensions.paddingSizeExtraSmall),
-      child: ChoiceChip(
-        label: Text(count > 0 ? '$label ($count)' : label),
-        selected: isSelected,
-        selectedColor: color.withValues(alpha: .15),
-        labelStyle: robotoMedium.copyWith(
-          fontSize: Dimensions.fontSizeExtraSmall,
-          color: isSelected ? color : Theme.of(context).hintColor,
-        ),
-        onSelected: (_) => onChanged(severity),
-      ),
-    );
+  /// What the order or the goods are worth, only in the currency the server names.
+  String? _worth(BuildContext context) {
+    final double? worth = insight.impact;
+    final String? currency = insight.impactCurrency;
+    if (worth == null || worth <= 0 || currency == null) return null;
+    return PriceConverter.amountOfBalance(context, worth, <String>[currency]);
   }
 }

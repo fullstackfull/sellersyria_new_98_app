@@ -1,46 +1,60 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_section_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/lazy_paginated_list_view.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/no_data_screen.dart';
 import 'package:syriacosmeticsmanger/features/inventory/controllers/inventory_controller.dart';
 import 'package:syriacosmeticsmanger/features/inventory/domain/models/inventory_models.dart';
+import 'package:syriacosmeticsmanger/features/inventory/widgets/batches_that_expire_widget.dart';
 import 'package:syriacosmeticsmanger/features/inventory/widgets/stock_adjust_sheet.dart';
-import 'package:syriacosmeticsmanger/features/reports/widgets/report_widgets.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
+import 'package:syriacosmeticsmanger/features/inventory/widgets/stock_movement_widget.dart';
+import 'package:syriacosmeticsmanger/features/inventory/widgets/stock_on_hand_widget.dart';
+import 'package:syriacosmeticsmanger/features/inventory/widgets/warehouses_widget.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
 
-/// The shop's stock, and why every number is what it is.
+/// The stock of the whole shop from the menu, or of one product on the page of that product, and why every number is
+/// what it is: each time something came in or went out, with what was left after it.
 ///
-/// A view rather than a screen, because the same list is the whole shop's stock
-/// from the menu and one product's history from that product's page — the same
-/// records, narrowed.
-///
-/// The marketplace has recorded each movement all along — the change, the
-/// balance it left, a reason and who made it — and the app has never shown any
-/// of it. A stock level that changes for no stated reason is the kind of figure
-/// people stop trusting and start keeping a spreadsheet beside.
-///
-/// Warehouses and batches appear only where the marketplace runs them for this
-/// seller. An empty warehouse section implies they ought to have warehouses;
-/// showing nothing is the truth.
+/// Warehouses and batches appear only where the marketplace runs them for this shop. An empty part would say that it
+/// ought to have some.
 class InventoryView extends StatefulWidget {
-  /// Narrow everything to one product, when opened from that product.
+  const InventoryView({
+    super.key,
+    this.productId,
+    this.productName,
+    this.currentStock = 0,
+    this.onCorrected,
+  });
+
+  /// Nothing for the whole shop.
   final int? productId;
   final String? productName;
-
-  /// Only meaningful alongside a product: the correction sheet shows what the
-  /// level will read once the change lands, and it cannot do that without
-  /// knowing what it reads now.
   final int currentStock;
 
-  const InventoryView({super.key, this.productId, this.productName, this.currentStock = 0});
+  /// The number of the product was changed here, which the page around it may show too.
+  final VoidCallback? onCorrected;
 
   @override
   State<InventoryView> createState() => _InventoryViewState();
 }
 
 class _InventoryViewState extends State<InventoryView> {
+  late final InventoryController _inventory =
+      context.read<InventoryController>();
+
+  bool get _isOfOneProduct => widget.productId != null;
+
+  /// What the last movement left, which is newer than what the page before this one knew.
+  int get _left =>
+      _inventory.movements?.movements.firstOrNull?.balanceAfter ??
+      widget.currentStock;
+
   @override
   void initState() {
     super.initState();
@@ -48,247 +62,139 @@ class _InventoryViewState extends State<InventoryView> {
   }
 
   Future<void> _load() async {
-    final InventoryController inventory = Provider.of<InventoryController>(context, listen: false);
-    await inventory.getOverview();
-    await inventory.getMovements(
+    await _inventory.getOverview();
+    await _inventory.getMovements(
       productId: widget.productId,
-      clearProduct: widget.productId == null,
+      clearProduct: !_isOfOneProduct,
       clearType: true,
     );
-    if (inventory.overview?.warehousesEnabled ?? false) {
-      await inventory.getWarehouses(productId: widget.productId);
+    if (_inventory.overview?.warehousesEnabled ?? false) {
+      await _inventory.getWarehouses(productId: widget.productId);
     }
-    if (inventory.overview?.batchesEnabled ?? false) {
-      await inventory.getBatches();
+    if (_inventory.overview?.batchesEnabled ?? false) {
+      await _inventory.getBatches();
     }
   }
 
-  Future<void> _openAdjustSheet() async {
-    final InventoryController inventory = Provider.of<InventoryController>(context, listen: false);
-    // The balance the ledger last recorded, when it has one — the product's own
-    // column is what the seller last saw, which may be a screen old.
-    final int currentStock = inventory.movements?.movements.firstOrNull?.balanceAfter ?? widget.currentStock;
-
-    await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => StockAdjustSheet(
+  Future<void> _correct() async {
+    final bool? isCorrected = await showAuraSheet<bool>(
+      context,
+      (_) => StockAdjustSheet(
         productId: widget.productId!,
         productName: widget.productName,
-        currentStock: currentStock,
+        currentStock: _left,
       ),
+    );
+    if (isCorrected ?? false) widget.onCorrected?.call();
+  }
+
+  List<ProductBatchModel> _ofThisPage(List<ProductBatchModel> batches) =>
+      _isOfOneProduct
+          ? batches
+              .where((ProductBatchModel batch) =>
+                  batch.productId == widget.productId)
+              .toList()
+          : batches;
+
+  @override
+  Widget build(BuildContext context) => Consumer<InventoryController>(
+        builder: (BuildContext context, InventoryController inventory, _) {
+          final List<StockMovementModel> movements =
+              inventory.movements?.movements ?? const <StockMovementModel>[];
+
+          return Column(children: <Widget>[
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _load,
+                child: LazyPaginatedListView(
+                  padding: const EdgeInsets.only(top: 2, bottom: 24),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  header: _head(inventory, movements),
+                  totalSize: inventory.movements?.totalSize ?? 0,
+                  offset: inventory.pageOfMovements,
+                  pageSize: InventoryController.movementsAPage,
+                  onPaginate: inventory.readPageOfMovements,
+                  itemCount: movements.length,
+                  itemBuilder: (BuildContext context, int index) =>
+                      _movement(movements, index),
+                ),
+              ),
+            ),
+            if (_isOfOneProduct)
+              AuraBottomBarWidget(children: <Widget>[
+                FilledButton.icon(
+                  onPressed: _correct,
+                  icon: const Icon(Icons.tune_rounded, size: 20),
+                  label: Text(getTranslated('correct_stock', context)!),
+                ),
+              ]),
+          ]);
+        },
+      );
+
+  Widget _head(
+      InventoryController inventory, List<StockMovementModel> movements) {
+    final InventoryOverviewModel? overview = inventory.overview;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (_isOfOneProduct)
+          StockOnHandWidget.ofProduct(
+              product: widget.productId!,
+              left: _left,
+              limit: overview?.lowStockThreshold)
+        else if (overview != null)
+          StockOnHandWidget.ofShop(overview: overview),
+        if (overview?.batchesEnabled ?? false) ...<Widget>[
+          BatchesThatExpireWidget(
+              batches: _ofThisPage(inventory.expired), isOver: true),
+          BatchesThatExpireWidget(
+              batches: _ofThisPage(inventory.expiringSoon), isOver: false),
+        ],
+        if ((overview?.warehousesEnabled ?? false) &&
+            inventory.warehouses.isNotEmpty)
+          WarehousesWidget(warehouses: inventory.warehouses),
+        if (movements.isNotEmpty)
+          AuraSectionTitleWidget(
+            title: getTranslated('stock_movements', context)!,
+            note: getTranslated('latest_first', context),
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 14),
+          )
+        else
+          _nothing(inventory),
+      ],
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Stack(children: [
-      Consumer<InventoryController>(
-        builder: (context, inventory, _) {
-          final InventoryOverviewModel? overview = inventory.overview;
-          final List<StockMovementModel> movements = inventory.movements?.movements ?? const [];
+  Widget _nothing(InventoryController inventory) => inventory.isLoading ||
+          inventory.movements == null && inventory.whyNotRead() == null
+      ? const Padding(
+          padding: EdgeInsets.only(top: 14),
+          child: AuraBonesWidget(height: 72, count: 5, of: AuraBones.row))
+      : inventory.whyNotRead() != null
+          ? AuraUnreadWidget(why: inventory.whyNotRead(), again: _load)
+          : NoDataScreen(
+              title: _isOfOneProduct
+                  ? 'no_stock_movements_of_the_product'
+                  : 'no_stock_movements_yet',
+              scene: AuraScene.bottleLow,
+              padding: const EdgeInsets.only(top: 24),
+            );
 
-          return RefreshIndicator(
-            onRefresh: _load,
-            color: Theme.of(context).cardColor,
-            backgroundColor: Theme.of(context).primaryColor,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-              children: [
-                if (overview != null && widget.productId == null) ...[
-                  Row(children: [
-                    ReportMetricWidget(title: 'products', value: '${overview.products}'),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-                    ReportMetricWidget(
-                      title: 'out_of_stock', value: '${overview.outOfStock}',
-                      valueColor: overview.outOfStock > 0 ? Theme.of(context).colorScheme.error : null,
-                    ),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-                    ReportMetricWidget(
-                      title: 'running_low', value: '${overview.runningLow}',
-                      valueColor: overview.runningLow > 0 ? Colors.orange.shade800 : null,
-                    ),
-                  ]),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                  ReportCardWidget(children: [
-                    // What "low" means here, in the seller's own reorder level rather than a number
-                    // the app decided. The panel says the same thing beside the same count.
-                    if (overview.lowStockThreshold != null)
-                      ReportRowWidget(
-                        label: 'low_stock_threshold',
-                        value: '${overview.lowStockThreshold}',
-                      ),
-                    ReportRowWidget(label: 'units_on_hand', value: '${overview.unitsOnHand}'),
-                    ReportRowWidget(label: 'movements_recorded', value: '${overview.movementsRecorded}'),
-                  ]),
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
-                ],
+  Widget _movement(List<StockMovementModel> movements, int index) {
+    final StockMovementModel movement = movements[index];
+    final String day = DayNames.day(context, movement.createdAt);
 
-                if (overview != null && overview.warehousesEnabled && inventory.warehouses.isNotEmpty) ...[
-                  Text(getTranslated('warehouses', context) ?? '',
-                      style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge)),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                  ...inventory.warehouses.map((warehouse) => Padding(
-                        padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeExtraSmall),
-                        child: ReportCardWidget(
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                          children: [
-                            Row(children: [
-                              Expanded(
-                                child: Text(warehouse.name ?? '#${warehouse.id}',
-                                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                                    style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
-                              ),
-                              if (warehouse.isDefault)
-                                Text(getTranslated('default', context) ?? '',
-                                    style: robotoRegular.copyWith(
-                                        fontSize: Dimensions.fontSizeExtraSmall,
-                                        color: Theme.of(context).primaryColor)),
-                            ]),
-                            if (warehouse.address != null && warehouse.address!.isNotEmpty)
-                              Text(warehouse.address!,
-                                  maxLines: 2, overflow: TextOverflow.ellipsis,
-                                  style: robotoRegular.copyWith(
-                                      fontSize: Dimensions.fontSizeExtraSmall,
-                                      color: Theme.of(context).hintColor)),
-                          ],
-                        ),
-                      )),
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
-                ],
-
-                if (overview != null && overview.batchesEnabled) ...[
-                  if (inventory.expired.isNotEmpty)
-                    _batchSection(context, 'expired_batches', inventory.expired,
-                        color: Theme.of(context).colorScheme.error),
-                  if (inventory.expiringSoon.isNotEmpty)
-                    _batchSection(context, 'expiring_soon', inventory.expiringSoon,
-                        color: Colors.orange.shade800),
-                ],
-
-                Text(getTranslated('stock_movements', context) ?? '',
-                    style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge)),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                if (movements.isEmpty)
-                  Center(
-                    child: inventory.isLoading
-                        ? CircularProgressIndicator(
-                            valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor))
-                        : Column(mainAxisSize: MainAxisSize.min, children: [
-                            const NoDataScreen(),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-                              // Nothing recorded is a real answer for a shop that
-                              // has not moved stock yet.
-                              child: Text(getTranslated('no_stock_movements_yet', context) ?? '',
-                                  textAlign: TextAlign.center,
-                                  style: robotoRegular.copyWith(
-                                      fontSize: Dimensions.fontSizeSmall,
-                                      color: Theme.of(context).hintColor)),
-                            ),
-                          ]),
-                  )
-                else
-                  ...movements.map((movement) => Padding(
-                        padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeExtraSmall),
-                        child: _movement(context, movement),
-                      )),
-              ],
-            ),
-          );
-        },
-      ),
-
-      // Offered only with a product in hand. A correction is always to one
-      // product's balance, so the shop-wide view has nothing to correct.
-      if (widget.productId != null)
-        Positioned(
-          right: Dimensions.paddingSizeDefault,
-          bottom: Dimensions.paddingSizeDefault,
-          child: FloatingActionButton.extended(
-            heroTag: 'correct-stock',
-            onPressed: _openAdjustSheet,
-            backgroundColor: Theme.of(context).primaryColor,
-            icon: const Icon(Icons.tune, color: Colors.white),
-            label: Text(getTranslated('correct_stock', context) ?? '',
-                style: robotoMedium.copyWith(color: Colors.white)),
-          ),
-        ),
-    ]);
-  }
-
-  Widget _batchSection(BuildContext context, String title, List<ProductBatchModel> batches, {required Color color}) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(getTranslated(title, context) ?? '',
-          style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge, color: color)),
-      const SizedBox(height: Dimensions.paddingSizeSmall),
-      ...batches.map((batch) => Padding(
-            padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeExtraSmall),
-            child: ReportCardWidget(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              children: [
-                Row(children: [
-                  Expanded(
-                    child: Text(batch.batchNumber ?? '#${batch.id}',
-                        maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
-                  ),
-                  Text('${batch.quantity}',
-                      style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: color)),
-                ]),
-                if (batch.expiryDate != null)
-                  Text('${getTranslated('expires', context) ?? ''} ${batch.expiryDate}',
-                      style: robotoRegular.copyWith(
-                          fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor)),
-              ],
-            ),
-          )),
-      const SizedBox(height: Dimensions.paddingSizeLarge),
-    ]);
-  }
-
-  Widget _movement(BuildContext context, StockMovementModel movement) {
-    final Color color = movement.isIncrease ? Colors.green.shade700 : Theme.of(context).colorScheme.error;
-
-    return ReportCardWidget(
-      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-      children: [
-        Row(children: [
-          Expanded(
-            child: Text(getTranslated('movement_${movement.type}', context) ?? movement.type,
-                style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
-          ),
-          Text(movement.isIncrease ? '+${movement.qtyChange}' : '${movement.qtyChange}',
-              style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: color)),
-        ]),
-        Row(children: [
-          Expanded(
-            child: Text(
-              [
-                if (movement.reason != null) getTranslated('reason_${movement.reason}', context) ?? movement.reason!,
-                if (movement.note != null && movement.note!.isNotEmpty) movement.note!,
-                if (movement.createdByType != null) getTranslated(movement.createdByType!, context) ?? movement.createdByType!,
-              ].join(' · '),
-              maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: robotoRegular.copyWith(
-                  fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor),
-            ),
-          ),
-          // The balance the change left behind, so the log reads without being
-          // replayed from the top.
-          if (movement.balanceAfter != null)
-            Text('→ ${movement.balanceAfter}',
-                style: robotoRegular.copyWith(
-                    fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor)),
-        ]),
-        if (movement.createdAt != null)
-          Text(DateConverter.isoStringToLocalDateAndTime(movement.createdAt!),
-              style: robotoRegular.copyWith(
-                  fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor)),
-      ],
+    return StockMovementWidget(
+      movement: movement,
+      day: index == 0 ||
+              DayNames.day(context, movements[index - 1].createdAt) != day
+          ? day
+          : null,
+      limit: _inventory.overview?.lowStockThreshold,
+      isOfOneProduct: _isOfOneProduct,
+      isLast: index == movements.length - 1,
     );
   }
 }

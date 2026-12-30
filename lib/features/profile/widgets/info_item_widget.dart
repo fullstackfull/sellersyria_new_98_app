@@ -1,52 +1,55 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_figure_text.dart';
+import 'package:syriacosmeticsmanger/features/profile/domain/models/profile_info.dart';
+import 'package:syriacosmeticsmanger/features/wallet/widgets/withdraw_balance_widget.dart';
+import 'package:syriacosmeticsmanger/helper/price_converter.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// What the shop brought in so far, and under it what it holds and how much was asked of it.
 class InfoItemWidget extends StatelessWidget {
-  final String? icon;
-  final String? title;
-  final String? amount;
-  final bool isMoney;
-  const InfoItemWidget({super.key, this.icon, this.title, this.amount, this.isMoney = false});
+  const InfoItemWidget({super.key, required this.seller});
+
+  final ProfileInfoModel seller;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: Dimensions.paddingSizeExtraSmall),
-      child: Container(height: 120,
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-          boxShadow: [BoxShadow(color: Theme.of(context).primaryColor.withValues(alpha:.05),
-              spreadRadius: -3, blurRadius: 12, offset: Offset.fromDirection(0,6))],
-        ),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Container(width: Dimensions.iconSizeExtraLarge,
-                padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor,
-                    borderRadius: BorderRadius.circular(Dimensions.iconSizeExtraLarge)
-                ),
-                child: Image.asset(icon!)),
+    final AuraPalette palette = AuraPalette.of(context);
+    final (String earned, String? together) = seller.wallet == null
+        ? ('—', null)
+        : balanceApart(PriceConverter.amountOfBalance(context,
+            seller.wallet!.totalEarning ?? 0, seller.wallet!.currencies));
 
-            Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall),
-              child: !isMoney? Text(amount!,
-                style: titilliumSemiBold.copyWith(color:  Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeLarge),):
-              Text('${Provider.of<SplashController>(context, listen: false).myCurrency!.symbol} ${NumberFormat.compact().format(double.parse(amount!))}',
-                style: titilliumSemiBold.copyWith(color:  Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeLarge))),
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Divider(height: 1, color: palette.border),
+          const SizedBox(height: 16),
+          _figure(context, 'earned', earned, size: 32),
+          if (together != null) CurrenciesTogetherWidget(together),
+          const SizedBox(height: 14),
+          Row(children: <Widget>[
+            Expanded(
+                child: _figure(
+                    context, 'products', '${seller.productCount ?? 0}')),
+            Expanded(
+                child:
+                    _figure(context, 'orders', '${seller.ordersCount ?? 0}')),
+          ]),
+        ]);
+  }
 
+  Widget _figure(BuildContext context, String name, String value,
+      {double size = 24}) {
+    final AuraPalette palette = AuraPalette.of(context);
 
-            Text(getTranslated(title, context)!,
-              style: titilliumRegular.copyWith(color:  Theme.of(context).hintColor,
-                  fontSize: Dimensions.fontSizeLarge),),
-          ],),
-      ),
-    );
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(getTranslated(name, context)!,
+              style: AuraType.note
+                  .copyWith(fontSize: 13, color: palette.mutedText)),
+          AuraFigureText(value, size: size, color: palette.text),
+        ]);
   }
 }

@@ -1,130 +1,155 @@
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/custom_text_feild_widget.dart';
 import 'package:syriacosmeticsmanger/features/auth/widgets/code_picker_widget.dart';
+import 'package:syriacosmeticsmanger/features/emergency_contract/controllers/emergency_contact_controller.dart';
 import 'package:syriacosmeticsmanger/features/emergency_contract/domain/models/emergency_contact_model.dart';
-import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
 import 'package:syriacosmeticsmanger/helper/country_code_helper.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/emergency_contract/controllers/emergency_contact_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/custom_text_feild_widget.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-import 'package:syriacosmeticsmanger/core/app_context.dart';
-
+/// Writes down a number for an emergency, or changes one.
 class AddEmergencyContactWidget extends StatefulWidget {
+  const AddEmergencyContactWidget({super.key, this.index, this.contactList});
+
   final ContactList? contactList;
   final int? index;
-  const AddEmergencyContactWidget({super.key,  this.index, this.contactList});
+
+  static Future<void> show(BuildContext context,
+          {int? index, ContactList? contactList}) =>
+      showAuraSheet<void>(
+          context,
+          (_) => AddEmergencyContactWidget(
+              index: index, contactList: contactList));
 
   @override
-  State<AddEmergencyContactWidget> createState() => _AddEmergencyContactWidgetState();
+  State<AddEmergencyContactWidget> createState() =>
+      _AddEmergencyContactWidgetState();
 }
 
 class _AddEmergencyContactWidgetState extends State<AddEmergencyContactWidget> {
-  String? _countryDialCode = CountryCodeHelper.getCountryCodebyCode(Provider.of<SplashController>(Get.context!, listen: false).configModel!.countryCode)!;
-  TextEditingController contactNameController = TextEditingController();
-  TextEditingController phoneController = TextEditingController();
-  FocusNode nameFocus = FocusNode();
-  FocusNode phoneFocus = FocusNode();
+  final TextEditingController contactNameController = TextEditingController();
+  final TextEditingController phoneController = TextEditingController();
+  final FocusNode nameFocus = FocusNode();
+  final FocusNode phoneFocus = FocusNode();
+  late final EmergencyContactController _contacts =
+      context.read<EmergencyContactController>();
+  String? _faultOfTheName;
+  String? _faultOfThePhone;
 
   @override
   void initState() {
-    if(widget.contactList != null){
-      String countryCode = CountryCodeHelper.getCountryCode(widget.contactList!.phone!)!;
-      _countryDialCode = countryCode;
-      String phoneNumberOnly = CountryCodeHelper.extractPhoneNumber(countryCode, widget.contactList!.phone!);
-      contactNameController.text = widget.contactList!.name!;
-      phoneController.text = phoneNumberOnly;
-    }
     super.initState();
+    final String ofTheShop = CountryCodeHelper.ofTheShop(context);
+    final ContactList? contact = widget.contactList;
+    final String code = contact == null
+        ? ofTheShop
+        : CountryCodeHelper.getCountryCode(contact.phone!) ?? ofTheShop;
+    _contacts.setCountryDialCode(code);
+    if (contact != null) {
+      contactNameController.text = contact.name!;
+      phoneController.text =
+          CountryCodeHelper.extractPhoneNumber(code, contact.phone!);
+    }
+  }
+
+  @override
+  void dispose() {
+    contactNameController.dispose();
+    phoneController.dispose();
+    nameFocus.dispose();
+    phoneFocus.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final String name = contactNameController.text.trim();
+    final String phone = phoneController.text.trim();
+    setState(() {
+      _faultOfTheName = name.isEmpty
+          ? getTranslated('contact_name_is_required', context)
+          : null;
+      _faultOfThePhone = phone.isEmpty
+          ? getTranslated('phone_is_required', context)
+          : phone.replaceAll(RegExp(r'\D'), '').length < 6
+              ? getTranslated('phone_number_is_not_valid', context)
+              : null;
+    });
+    if (_faultOfTheName != null || _faultOfThePhone != null) return;
+
+    _contacts.addNewEmergencyContact(context, name,
+        _contacts.countryDialCode! + phone, widget.contactList?.id,
+        isUpdate: widget.contactList != null);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(insetPadding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-        surfaceTintColor: Theme.of(context).cardColor,
-        child: Consumer<EmergencyContactController>(
-          builder: (context, emergencyContactProvider, _) {
-            return Padding(
-              padding: const EdgeInsets.only(top: Dimensions.paddingSizeDefault),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
+    final EmergencyContactController contacts =
+        context.watch<EmergencyContactController>();
+    final bool isUpdate = widget.contactList != null;
 
-                Container(
-                    margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge, right: Dimensions.paddingSizeLarge,
-                    bottom: Dimensions.paddingSizeSmall),
-                    child: CustomTextFieldWidget(
-                      border: true,
-                      hintText: getTranslated('contact_name', context),
-                      focusNode: nameFocus,
-                      nextNode: phoneFocus,
-                      textInputType: TextInputType.name,
-                      controller: contactNameController,
-                      textInputAction: TextInputAction.next,
-                    )),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                Container(margin: const EdgeInsets.only(left: Dimensions.paddingSizeLarge, right: Dimensions.paddingSizeLarge,
-                  bottom: Dimensions.paddingSizeSmall),
-                  child: Row(
-                    children: [
-                      CodePickerWidget(
-                        onChanged: (CountryCode countryCode) {
-                          _countryDialCode = countryCode.dialCode;
-                          emergencyContactProvider.setCountryDialCode(_countryDialCode);
-                        },
-                        initialSelection: _countryDialCode ?? emergencyContactProvider.countryDialCode,
-                        favorite: [emergencyContactProvider.countryDialCode!],
-                        showDropDownButton: true,
-                        padding: EdgeInsets.zero,
-                        showFlagMain: true,
-                        textStyle: TextStyle(color: Theme.of(context).textTheme.displayLarge!.color),
-                      ),
-
-                      Expanded(
-                        child: CustomTextFieldWidget(
-                          isPhoneNumber: true,
-                          border: true,
-                          hintText: getTranslated('phone', context),
-                          focusNode: phoneFocus,
-                          textInputType: TextInputType.phone,
-                          controller: phoneController,
-                          textInputAction: TextInputAction.next,
-                        ),
-                      )
-
-                    ],
-                  ),
-                ),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-                Padding(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeExtraLarge),
-                  child: emergencyContactProvider.isLoading? const CircularProgressIndicator():
-                  CustomButtonWidget(btnTxt: widget.contactList != null?  getTranslated('update', context) : getTranslated('add', context),
-                  onTap: (){
-                    int? id = widget.contactList?.id;
-                    String name = contactNameController.text.trim();
-                    String phone = phoneController.text.trim();
-                    String phoneNumberWithCountryCode = _countryDialCode! + phone;
-
-                    if(name.isEmpty){
-                      showCustomSnackBarWidget(getTranslated('contact_name_is_required', context), context, isToaster: true);
-                    }
-                    else if(phone.isEmpty){
-                      showCustomSnackBarWidget(getTranslated('phone_is_required', context), context);
-                    }else{
-                      emergencyContactProvider.addNewEmergencyContact(context, name, phoneNumberWithCountryCode, id, isUpdate: widget.contactList != null);
-                    }
-                  },),
-                )
-              ],),
-            );
-          }
-        ));
+    return AuraSheetWidget(
+      title: getTranslated(isUpdate ? 'edit_contact' : 'add_contact', context)!,
+      actions: <Widget>[
+        AuraBusyButtonWidget(
+          text: getTranslated(isUpdate ? 'update' : 'add', context)!,
+          isBusy: contacts.isLoading,
+          onPressed: _save,
+        ),
+      ],
+      child: Column(children: <Widget>[
+        AuraFieldWidget(
+          name: getTranslated('contact_name', context)!,
+          isRequired: true,
+          fault: _faultOfTheName,
+          child: CustomTextFieldWidget(
+            border: true,
+            hintText: getTranslated('contact_name', context),
+            focusNode: nameFocus,
+            nextNode: phoneFocus,
+            textInputType: TextInputType.name,
+            controller: contactNameController,
+            textInputAction: TextInputAction.next,
+            onChanged: (_) => setState(() => _faultOfTheName = null),
+          ),
+        ),
+        AuraFieldWidget(
+          name: getTranslated('phone', context)!,
+          isRequired: true,
+          fault: _faultOfThePhone,
+          margin: EdgeInsets.zero,
+          child: Row(children: <Widget>[
+            CodePickerWidget(
+              onChanged: (CountryCode country) =>
+                  contacts.setCountryDialCode(country.dialCode),
+              initialSelection: contacts.countryDialCode,
+              favorite: <String>[CountryCodeHelper.ofTheShop(context)],
+              showDropDownButton: true,
+              padding: EdgeInsets.zero,
+              showFlagMain: true,
+              textStyle: AuraType.label.copyWith(
+                  fontSize: 14, color: AuraPalette.of(context).text),
+            ),
+            Expanded(
+              child: CustomTextFieldWidget(
+                isPhoneNumber: true,
+                border: true,
+                hintText: getTranslated('phone', context),
+                focusNode: phoneFocus,
+                textInputType: TextInputType.phone,
+                controller: phoneController,
+                textInputAction: TextInputAction.done,
+                onChanged: (_) => setState(() => _faultOfThePhone = null),
+              ),
+            ),
+          ]),
+        ),
+      ]),
+    );
   }
 }

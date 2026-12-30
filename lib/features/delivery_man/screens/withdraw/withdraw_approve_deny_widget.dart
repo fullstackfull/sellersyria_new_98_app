@@ -1,62 +1,70 @@
-
-
 import 'package:flutter/material.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
+import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_deed_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_field_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/textfeild/custom_text_feild_widget.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
 
+/// Asks whether a delivery man is paid what he asks for, with a word to him if the seller has one.
 class ApproveAndDenyWidget extends StatelessWidget {
-  final String? icon;
+  const ApproveAndDenyWidget(
+      {super.key,
+      this.title,
+      this.onYesPressed,
+      this.note,
+      this.isApprove = false,
+      this.about});
+
   final String? title;
   final Function? onYesPressed;
   final TextEditingController? note;
   final bool isApprove;
-  const ApproveAndDenyWidget({super.key, this.icon, this.title, this.onYesPressed, this.note, this.isApprove = false});
+
+  /// Who asks and how much, which stays in sight while one answers.
+  final Widget? about;
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall)),
-        insetPadding: const EdgeInsets.all(30),
-        clipBehavior: Clip.antiAliasWithSaveLayer,
-        child: SizedBox(width: 500, child: Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+    final DeliveryManController riders = context.watch<DeliveryManController>();
+    final String action = getTranslated(isApprove ? 'approve' : 'deny', context)!;
 
-              Padding(
-                padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall,
-                bottom: Dimensions.paddingSizeLarge),
-                child: Padding(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                  child: Image.asset(icon!,width: Dimensions.logoHeight,),
-                ),
-              ),
-
-              title != null ? Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-                child: Text(
-                  title!, textAlign: TextAlign.center,
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeLarge),
-                ),
-              ) : const SizedBox(),
-
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraLarge),
-                child: CustomTextFieldWidget(
-                  border: true,
-                  hintText: getTranslated('note', context),
-                  controller: note,
-                  maxLine: 3,
-                ),
-              ),
-
-              CustomButtonWidget(
-                btnTxt: getTranslated('submit',context),
-                onTap: () =>  onYesPressed!(),
-              )
-            ])),
-        ));
+    return AuraSheetWidget(
+      title: title ?? '',
+      actions: <Widget>[
+        if (isApprove)
+          AuraBusyButtonWidget(
+            text: action,
+            icon: Icons.check_rounded,
+            isBusy: riders.isLoading,
+            onPressed: () => onYesPressed!(),
+          )
+        else
+          AuraGraveButtonWidget(
+            text: action,
+            icon: Icons.close_rounded,
+            isBusy: riders.isLoading,
+            onPressed: () => onYesPressed!(),
+          ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (about != null) ...<Widget>[about!, const SizedBox(height: 18)],
+          AuraFieldWidget(
+            name: getTranslated('note_for_the_delivery_man', context)!,
+            margin: EdgeInsets.zero,
+            child: CustomTextFieldWidget(
+              border: true,
+              hintText: getTranslated('note', context),
+              controller: note,
+              maxLine: 3,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -1,265 +1,366 @@
-import 'dart:async';
-import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
-import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
-import 'package:image/image.dart' as img;
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:provider/provider.dart';
 import 'package:screenshot/screenshot.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/amounts_in_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bottom_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_busy_mark_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_haptics.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_press_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_receipt_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_round_button_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_segments_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stage_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
 import 'package:syriacosmeticsmanger/features/pos/controllers/cart_controller.dart';
 import 'package:syriacosmeticsmanger/features/pos/domain/models/invoice_model.dart';
+import 'package:syriacosmeticsmanger/features/pos/domain/models/receipt_sum.dart';
+import 'package:syriacosmeticsmanger/features/pos/domain/services/receipt_printer.dart';
 import 'package:syriacosmeticsmanger/features/pos/widgets/invoice_dialog_widget.dart';
 import 'package:syriacosmeticsmanger/features/shop/domain/models/shop_model.dart';
-import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
-import 'package:syriacosmeticsmanger/localization/controllers/localization_controller.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/core/app_context.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/theme/aura_light.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-
+/// Where a receipt leaves the app for the paper: the printer with its rolls above, and out of its slot exactly what will be
+/// printed.
 class InVoicePrintScreen extends StatefulWidget {
-  final InvoiceModel? invoice;
-  final ShopModel? shopModel;
+  const InVoicePrintScreen({
+    super.key,
+    required this.sale,
+    this.shop,
+    this.orderId,
+    this.printer = const ReceiptPrinter(),
+  });
+
+  final InvoiceModel sale;
+  final ShopModel? shop;
   final int? orderId;
-  final double? discountProduct;
-  final double? couponDiscountProduct;
-  final double? extraDiscountAmount;
-  final double? tax;
-  final double? total;
-  final double? subTotal;
-  const InVoicePrintScreen({super.key, this.invoice, this.shopModel, this.orderId, this.discountProduct, this.total, this.couponDiscountProduct, this.tax, this.extraDiscountAmount, this.subTotal});
+  final ReceiptPrinter printer;
+
+  static Future<void> show(BuildContext context,
+          {required InvoiceModel sale, ShopModel? shop, int? orderId}) =>
+      showAuraSheet<void>(
+          context,
+          (_) =>
+              InVoicePrintScreen(sale: sale, shop: shop, orderId: orderId));
 
   @override
   State<InVoicePrintScreen> createState() => _InVoicePrintScreenState();
 }
 
 class _InVoicePrintScreenState extends State<InVoicePrintScreen> {
-  final splashProvider = Provider.of<SplashController>(Get.context!, listen: false);
+  final ScreenshotController _camera = ScreenshotController();
 
-  bool connected = false;
-  List<BluetoothInfo>? availableBluetoothDevices;
-  bool _isLoading = false;
-  final List<int> _paperSizeList = [80, 58];
-  int _selectedSize = 80;
-  ScreenshotController screenshotController = ScreenshotController();
-  String? _warningMessage;
-  bool _printLoading = false;
+  /// Nothing while they are being looked for.
+  List<BluetoothInfo>? _paired;
+  String? _connected;
+  String? _connecting;
+  ReceiptPaper _paper = ReceiptPaper.wide;
+  bool _isPrinting = false;
+  ({String word, bool isGood})? _news;
 
-  Future<void> getBluetooth() async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    final List<BluetoothInfo> bluetoothDevices = await PrintBluetoothThermal.pairedBluetooths;
-    if (kDebugMode) {
-      print("Bluetooth list: $bluetoothDevices");
-    }
-    connected = await PrintBluetoothThermal.connectionStatus;
-
-    if(!connected) {
-      _warningMessage = null;
-      Provider.of<CartController>(Get.context!, listen: false).setBluetoothMacAddress('');
-    } else {
-      _warningMessage =  getTranslated('please_enable_your_location_and_bluetooth_in_your_system',  Get.context!)!;
-    }
-
-    setState(() {
-      availableBluetoothDevices = bluetoothDevices;
-      _isLoading = false;
-    });
-  }
-
-  Future<void> setConnect(String mac) async {
-    final bool result = await PrintBluetoothThermal.connect(macPrinterAddress: mac);
-
-    if (result) {
-      setState(() {
-        connected = true;
-      });
-    }
-  }
+  CartController get _till => context.read<CartController>();
 
   @override
   void initState() {
     super.initState();
-
-    getBluetooth();
+    _lookForPrinters();
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
-  /// method to scan devices according PrinterType
-  Future _printReceipt(Uint8List screenshot) async {
-    bool connectionStatus = await PrintBluetoothThermal.connectionStatus;
-    if (connectionStatus) {
-      List<int> ticket = await testTicket(screenshot);
-      final result = await PrintBluetoothThermal.writeBytes(ticket);
-      if (kDebugMode) {
-        print("print result: $result");
-      }
-    } else {
-      showCustomSnackBarWidget(getTranslated('no_thermal_printer_connected',  Get.context!,)!, Get.context!, sanckBarType: SnackBarType.warning);
-    }
+  Future<void> _lookForPrinters() async {
     setState(() {
-      _printLoading = false;
+      _paired = null;
+      _news = null;
+    });
+    await widget.printer.askForLeave();
+    final List<BluetoothInfo> paired = await widget.printer.paired;
+    final bool isConnected = await widget.printer.isConnected;
+    if (!mounted) return;
+    if (!isConnected) _till.setBluetoothMacAddress('');
+    setState(() {
+      _paired = paired;
+      _connected = isConnected ? _till.getBluetoothMacAddress() : null;
     });
   }
 
-  Future<List<int>> testTicket(Uint8List screenshot) async {
-    List<int> bytes = [];
-    final img.Image? image = img.decodeImage(screenshot);
-    img.Image resized = img.copyResize(image!, width: _selectedSize == 80 ? 500 : 365);
-    final profile = await CapabilityProfile.load();
-    final generator = Generator(_selectedSize == 80 ? PaperSize.mm80 : PaperSize.mm58, profile);
+  Future<void> _connect(BluetoothInfo printer) async {
+    setState(() {
+      _connecting = printer.macAdress;
+      _news = null;
+    });
+    final bool isThere = await widget.printer.connect(printer.macAdress);
+    if (!mounted) return;
+    _till.setBluetoothMacAddress(isThere ? printer.macAdress : '');
+    setState(() {
+      _connecting = null;
+      _connected = isThere ? printer.macAdress : null;
+    });
+    if (!isThere) _tell('printer_not_reached');
+  }
 
-    // Using `ESC *`
-    bytes += generator.image(resized);
+  Future<void> _print() async {
+    if (!await widget.printer.isConnected) {
+      _tell('no_thermal_printer_connected');
+      return;
+    }
+    setState(() {
+      _isPrinting = true;
+      _news = null;
+    });
+    bool isOut = false;
+    try {
+      final Uint8List? picture = await _camera.capture(
+          pixelRatio: ReceiptPaper.dotsToThePoint,
+          delay: const Duration(milliseconds: 10));
+      isOut = picture != null && await widget.printer.print(picture, _paper);
+    } finally {
+      if (mounted) {
+        setState(() => _isPrinting = false);
+        _tell(isOut ? 'the_receipt_is_printed' : 'the_receipt_was_not_printed',
+            isGood: isOut);
+      }
+    }
+  }
 
-    bytes += generator.feed(2);
-    bytes += generator.cut();
-    return bytes;
+  void _tell(String word, {bool isGood = false}) {
+    if (!mounted) return;
+    isGood ? AuraHaptics.success() : AuraHaptics.warning();
+    setState(() => _news = (word: word, isGood: isGood));
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AuraSheetWidget(
+        title: getTranslated('print_invoice', context)!,
+        above: _news == null
+            ? null
+            : _News(word: _news!.word, isGood: _news!.isGood),
+        actions: <Widget>[
+          AuraBusyButtonWidget(
+            text: getTranslated('print_invoice', context)!,
+            icon: Icons.print_outlined,
+            isBusy: _isPrinting,
+            onPressed: _print,
+          ),
+        ],
+        child: Column(children: <Widget>[
+          _machine(context),
+          const SizedBox(height: 10),
+          _Slot(paper: _paper, child: _receipt()),
+        ]),
+      );
 
-    return Column(
-      children: [
+  Widget _machine(BuildContext context) => AuraStageWidget(
+        margin: EdgeInsets.zero,
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        buttons: <Widget>[
+          AuraRoundButtonWidget(
+            icon: Icons.refresh_rounded,
+            label: getTranslated('look_for_printers_again', context)!,
+            look: AuraRoundLook.dark,
+            size: AuraShape.touch,
+            isBusy: _paired == null,
+            onTap: _lookForPrinters,
+          ),
+        ],
+        child: Builder(
+          builder: (BuildContext context) {
+            final AuraPalette palette = AuraPalette.of(context);
+            final List<BluetoothInfo> paired =
+                _paired ?? const <BluetoothInfo>[];
 
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeDefault),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(children: [
-                Text(getTranslated('paired_bluetooth',  Get.context!,)!, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge)),
-                const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                SizedBox(height: 20, width: 20,
-                  child: _isLoading ?  CircularProgressIndicator(
-                    color: Theme.of(context).primaryColor,
-                  ) : InkWell(
-                    onTap: () => getBluetooth(),
-                    child: Icon(Icons.refresh, color: Theme.of(context).primaryColor),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 56),
+                  child: Text(getTranslated('paired_bluetooth', context)!,
+                      style: AuraType.title.copyWith(color: palette.text)),
+                ),
+                const SizedBox(height: 10),
+                for (final BluetoothInfo printer in paired)
+                  _PrinterRow(
+                    name: printer.name,
+                    isConnected: printer.macAdress == _connected,
+                    isBusy: printer.macAdress == _connecting,
+                    onTap: () => _connect(printer),
                   ),
+                if (paired.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                        getTranslated(
+                            _paired == null
+                                ? 'looking_for_printers'
+                                : 'no_printer_is_paired',
+                            context)!,
+                        style: AuraType.note.copyWith(
+                            height: 1.6, color: palette.secondText)),
+                  ),
+                const SizedBox(height: 12),
+                Text(getTranslated('paper_width', context)!,
+                    style: AuraType.small.copyWith(color: palette.mutedText)),
+                const SizedBox(height: 8),
+                AuraSegmentsWidget<ReceiptPaper>(
+                  segments: <ReceiptPaper, String>{
+                    for (final ReceiptPaper paper in ReceiptPaper.values)
+                      paper:
+                          '${paper.millimetres} ${getTranslated('millimetres_short', context)}',
+                  },
+                  chosen: _paper,
+                  onChosen: (ReceiptPaper paper) =>
+                      setState(() => _paper = paper),
                 ),
-              ]),
-
-              SizedBox(width: 100, child: DropdownButton<int>(
-                hint: Text(getTranslated('select',  Get.context!)!),
-                value: _selectedSize,
-                items: _paperSizeList.map((int? value) {
-                  return DropdownMenuItem<int>(
-                      value: value,
-                      child: Text('$value''mm'));
-                }).toList(),
-                onChanged: (int? value) {
-                  setState(() {
-                    _selectedSize = value!;
-                  });
-                },
-                isExpanded: true, underline: const SizedBox(),
-              )),
-
-            ],
-          ),
+              ],
+            );
+          },
         ),
+      );
 
+  Widget _receipt() {
+    final ReceiptSum sum = ReceiptSum.of(widget.sale);
+
+    return AmountsInWidget(
+      currencyCode: widget.sale.currencyCode,
+      child: InvoiceDialogWidget(
+        shopModel: widget.shop,
+        orderId: widget.orderId,
+        invoice: widget.sale,
+        subTotal: sum.goods,
+        discountProduct: sum.discount,
+        couponDiscountProduct: sum.coupon,
+        extraDiscountAmount: sum.extraDiscount,
+        tax: sum.tax,
+        total: sum.total,
+        screenshotController: _camera,
+      ),
+    );
+  }
+}
+
+/// One printer the device knows. Touched, it is connected to.
+class _PrinterRow extends StatelessWidget {
+  const _PrinterRow({
+    required this.name,
+    required this.isConnected,
+    required this.isBusy,
+    required this.onTap,
+  });
+
+  final String name;
+  final bool isConnected;
+  final bool isBusy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+    final AuraLight light = AuraLight.of(context);
+
+    return AuraPressWidget(
+      onTap: isBusy ? null : onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(spacing: 12, children: <Widget>[
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: isConnected ? light.lampGradient : null,
+              color: isConnected ? null : palette.strongFill,
+            ),
+            child: isBusy
+                ? const AuraBusyMarkWidget()
+                : Icon(Icons.print_outlined,
+                    size: 21,
+                    color: isConnected ? light.onLamp : palette.text),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AuraType.words(16, FontWeight.w700, palette.text)),
+                Text(
+                    getTranslated(
+                        isConnected ? 'connected' : 'click_to_connect',
+                        context)!,
+                    style: AuraType.note.copyWith(
+                        color: isConnected
+                            ? palette.successMark
+                            : palette.mutedText)),
+              ],
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// The paper as it hangs from the machine, as wide as the roll that was chosen.
+class _Slot extends StatelessWidget {
+  const _Slot({required this.paper, required this.child});
+
+  final ReceiptPaper paper;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+    final AuraReceiptBorder torn =
+        AuraReceiptBorder(side: BorderSide(color: palette.border));
+
+    return Stack(alignment: Alignment.topCenter, children: <Widget>[
+      Padding(
+        padding: const EdgeInsets.only(top: 5),
+        child: Container(
+          width: paper.widthOnTheScreen,
+          clipBehavior: Clip.antiAlias,
+          decoration: ShapeDecoration(color: Colors.white, shape: torn),
+          child: child,
+        ),
+      ),
+      Container(
+        height: 10,
+        decoration: BoxDecoration(
+          color: palette.surfaceOver,
+          border: Border.all(color: palette.strongBorder),
+          borderRadius: BorderRadius.circular(5),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _News extends StatelessWidget {
+  const _News({required this.word, required this.isGood});
+
+  final String word;
+  final bool isGood;
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return Semantics(
+      liveRegion: true,
+      child: Row(spacing: 10, children: <Widget>[
+        Icon(isGood ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+            size: 20, color: isGood ? palette.success : palette.warning),
         Expanded(
-          child: SingleChildScrollView(
-            child: Column(children: [
-              availableBluetoothDevices != null && (availableBluetoothDevices?.length ?? 0) > 0 ? ListView.builder(
-                itemCount: availableBluetoothDevices?.length,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemBuilder: (context, index) {
-                  return Consumer<CartController>(
-                      builder:(context, cartController, child){
-                      bool isConnected = connected &&  availableBluetoothDevices![index].macAdress == cartController.getBluetoothMacAddress();
-
-                      return Stack(children: [
-
-                        ListTile(
-                          selected: isConnected,
-                          onTap: () {
-                            if(availableBluetoothDevices?[index].macAdress.isNotEmpty ?? false) {
-                              if(!connected) {
-                                cartController.setBluetoothMacAddress(availableBluetoothDevices?[index].macAdress);
-                              }
-                              setConnect(availableBluetoothDevices?[index].macAdress ?? '');
-                            }
-                          },
-                          title: Text(availableBluetoothDevices?[index].name ?? ''),
-                          subtitle: Text(
-                            isConnected ? getTranslated('connected',  Get.context!)! :  getTranslated('click_to_connect',  Get.context!)!,
-                            style: robotoRegular.copyWith(color: isConnected ? null : Theme.of(context).primaryColor),
-                          ),
-                        ),
-
-                        if(availableBluetoothDevices?[index].macAdress == cartController.getBluetoothMacAddress())
-                          Positioned.fill(
-                            child: Align(alignment: Provider.of<LocalizationController>(Get.context!, listen: false).isLtr ? Alignment.centerRight : Alignment.centerLeft, child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: Dimensions.paddingSizeExtraSmall,
-                                horizontal: Dimensions.paddingSizeLarge,
-                              ),
-                              child: Icon(Icons.check_circle_outline_outlined, color: Theme.of(context).primaryColor,),
-                            )),
-                          ),
-                        ],
-                      );
-                    }
-                );
-              }) : Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                child: Text(
-                  _warningMessage?? '',
-                  style: robotoRegular.copyWith(color: Colors.redAccent),
-                ),
-              ),
-
-              InvoiceDialogWidget(
-                shopModel: widget.shopModel, orderId: widget.orderId, invoice: widget.invoice,
-                discountProduct: widget.discountProduct, total: widget.total, couponDiscountProduct: widget.couponDiscountProduct,
-                extraDiscountAmount: widget.extraDiscountAmount,
-                tax: widget.tax, screenshotController: screenshotController,
-                subTotal: widget.subTotal,
-              ),
-            ]),
-          ),
+          child: Text(getTranslated(word, context)!,
+              style: AuraType.note
+                  .copyWith(height: 1.5, color: palette.text)),
         ),
-
-        Padding(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-          child: CustomButtonWidget(
-            btnTxt: _printLoading ? getTranslated('printing',  Get.context!)! : getTranslated('print_invoice',  Get.context!)!,
-            onTap : _printLoading ? null : () {
-              setState(() {
-                _printLoading = true;
-              });
-              screenshotController.capture(delay: const Duration(milliseconds: 10)).then((Uint8List? capturedImage) {
-                //Capture Done
-                if (kDebugMode) {
-                  print('its calling :  $capturedImage');
-                }
-                _printReceipt(capturedImage!);
-
-              }).catchError((onError) {
-                if (kDebugMode) {
-                  print(onError);
-                }
-              });
-            },
-          ),
-        ),
-
-      ],
+      ]),
     );
   }
 }

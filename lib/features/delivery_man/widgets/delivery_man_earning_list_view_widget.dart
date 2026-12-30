@@ -1,54 +1,98 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/no_data_screen.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/order_shimmer_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_empty_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_receipt_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/paginated_list_view_widget.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/delivery_man_earning_model.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/top_delivery_man.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/widgets/earning_card_widget.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// The statement of what a delivery man earned, on the paper of a receipt: its last lines, or all of it
+/// day by day.
+class DeliverymanEarningListViewWidget extends StatelessWidget {
+  const DeliverymanEarningListViewWidget(
+      {super.key, this.deliveryMan, this.scrollController, this.onWhole});
 
-class DeliverymanEarningListViewWidget extends StatefulWidget {
   final DeliveryMan? deliveryMan;
+
+  /// The page that is scrolled where the whole statement is read.
   final ScrollController? scrollController;
-  const DeliverymanEarningListViewWidget({super.key, this.deliveryMan, this.scrollController});
 
-  @override
-  State<DeliverymanEarningListViewWidget> createState() => _DeliverymanEarningListViewWidgetState();
-}
+  /// Opens the whole statement; only its last lines are shown then.
+  final VoidCallback? onWhole;
 
-class _DeliverymanEarningListViewWidgetState extends State<DeliverymanEarningListViewWidget> {
+  static const int _last = 5;
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<DeliveryManController>(
-        builder: (context, earningProvider, child) {
+    final DeliveryManController riders = context.watch<DeliveryManController>();
+    final DeliveryManEarningModel? earned = riders.deliveryManEarning;
+    if (earned == null) {
+      return AuraUnreadWidget(
+        why: riders.whyNotRead('earnings'),
+        again: () =>
+            riders.getDeliveryManEarningList(context, 1, deliveryMan!.id),
+        waiting: const AuraBonesWidget(
+            height: 64, count: 5, padding: EdgeInsets.zero),
+      );
+    }
+    final List<Earning> orders = earned.orders ?? <Earning>[];
+    if (orders.isEmpty) {
+      return AuraEmptyWidget(
+        scene: AuraScene.receipt,
+        title: getTranslated('no_order_found', context)!,
+        note: getTranslated('no_rider_order_note', context),
+      );
+    }
+    if (onWhole != null) return _lastLines(context, orders);
 
-          return earningProvider.deliveryManEarning != null ? earningProvider.deliveryManEarning!.orders!.isNotEmpty ?
-          RefreshIndicator(
-            backgroundColor: Theme.of(context).primaryColor,
-            onRefresh: () async {
-              await earningProvider.getDeliveryManEarningList(context, 1, widget.deliveryMan!.id);
-            },
-            child: PaginatedListViewWidget(
-              reverse: false,
-              scrollController: widget.scrollController,
-              onPaginate: (int? offset) => earningProvider.getDeliveryManEarningList(context,offset!,widget.deliveryMan!.id ,reload: false),
-              totalSize: earningProvider.deliveryManEarning!.totalSize,
-              offset: int.parse(earningProvider.deliveryManEarning!.offset!),
-              enabledPagination: earningProvider.deliveryManEarning != null,
-              itemView: ListView.builder(
-                itemCount: earningProvider.deliveryManEarning!.orders!.length,
-                padding: EdgeInsets.zero,
-                physics: const NeverScrollableScrollPhysics(),
-                shrinkWrap: true,
-                itemBuilder: (context, index) {
-                  return  EarningCardWidget(earning: earningProvider.deliveryManEarning!.orders![index]);
-                },
-              ),
-            )
-          ) : const NoDataScreen(title: 'no_order_found',) : const OrderShimmerWidget(isEnabled: true);
-        }
+    return PaginatedListViewWidget(
+      scrollController: scrollController!,
+      onPaginate: (int? page) => riders.getDeliveryManEarningList(
+          context, page!, deliveryMan!.id,
+          reload: false),
+      totalSize: earned.totalSize,
+      offset: int.tryParse('${earned.offset}'),
+      itemView: _byDays(context, orders),
     );
   }
+
+  Widget _lastLines(BuildContext context, List<Earning> orders) =>
+      AuraReceiptWidget(
+        head: Text(getTranslated('earned_last', context)!,
+            style: AuraType.title
+                .copyWith(fontSize: 18, color: AuraPalette.of(context).text)),
+        lines: <Widget>[
+          for (final Earning order in orders.take(_last))
+            EarningCardWidget(earning: order, isWithDay: true),
+        ],
+        foot: orders.length > _last
+            ? TextButton(
+                onPressed: onWhole,
+                child: Text(getTranslated('whole_statement', context)!))
+            : null,
+      );
+
+  Widget _byDays(BuildContext context, List<Earning> orders) =>
+      AuraReceiptWidget(lines: <Widget>[
+        for (final (int at, Earning order) in orders.indexed) ...<Widget>[
+          if (_dayOf(order) case final DateTime day
+              when at == 0 || _dayOf(orders[at - 1]) != day) ...<Widget>[
+            if (at > 0) const AuraDottedLineWidget(),
+            Text(DayNames.near(context, day),
+                style: AuraType.note
+                    .copyWith(color: AuraPalette.of(context).secondText)),
+          ],
+          EarningCardWidget(earning: order),
+        ],
+      ]);
+
+  DateTime? _dayOf(Earning order) => DayNames.dateOnly(order.updatedAt);
 }

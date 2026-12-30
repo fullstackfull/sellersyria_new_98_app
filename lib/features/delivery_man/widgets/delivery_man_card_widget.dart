@@ -1,188 +1,92 @@
-
 import 'package:flutter/material.dart';
-import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/top_delivery_man.dart';
-import 'package:syriacosmeticsmanger/helper/color_helper.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_ask_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_more_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_name_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_press_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_round_button_widget.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
-import 'package:syriacosmeticsmanger/localization/controllers/localization_controller.dart';
-import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_image_widget.dart';
-import 'package:syriacosmeticsmanger/features/delivery_man/screens/delivery_man_details_screen.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/top_delivery_man.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/helper/rider_words.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/screens/add_new_delivery_man_screen.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/screens/delivery_man_details_screen.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/widgets/rider_face_widget.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/widgets/rider_state_widget.dart';
+import 'package:syriacosmeticsmanger/helper/open_outside.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-
+/// A delivery man in the list of all: his face, how he stands, and the call one touch away.
 class DeliveryManCardWidget extends StatelessWidget {
-  final DeliveryMan? deliveryMan;
-  final bool isDetails;
-  const DeliveryManCardWidget({super.key, this.deliveryMan, this.isDetails = false});
+  const DeliveryManCardWidget({super.key, required this.deliveryMan});
+
+  final DeliveryMan deliveryMan;
+
+  void _open(BuildContext context, Widget page) => Navigator.push(
+      context, MaterialPageRoute<void>(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: isDetails? const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall):
-      const EdgeInsets.fromLTRB(Dimensions.paddingSizeExtraSmall,5,Dimensions.paddingSizeExtraSmall,Dimensions.paddingSizeSmall),
-      child: Slidable(
-        key: const ValueKey(0),
+    final AuraPalette palette = AuraPalette.of(context);
+    final DeliveryMan rider = deliveryMan;
 
-        startActionPane: ActionPane(
-          motion: const ScrollMotion(),
-          dragDismissible: false,
-          children:  [
-            SlidableAction(
-              onPressed: (value){
-                Provider.of<DeliveryManController>(context, listen: false).deleteDeliveryMan(context, deliveryMan!.id);
-              },
-              backgroundColor: Theme.of(context).colorScheme.error.withValues(alpha:.05),
-              foregroundColor: Theme.of(context).colorScheme.error,
-              icon: Icons.delete_forever_rounded,
-              label: getTranslated('delete', context),
-            ),
-
-            SlidableAction(
-              onPressed: (value){
-                Navigator.push(context, MaterialPageRoute(builder: (_)=> AddNewDeliveryManScreen(deliveryMan: deliveryMan)));
-              },
-              backgroundColor: Theme.of(context).primaryColor.withValues(alpha:.05),
-              foregroundColor: Theme.of(context).primaryColor,
-              icon: Icons.edit,
-              label: getTranslated('edit', context),
-            ),
-          ],
-        ),
-
-        endActionPane: ActionPane(
-          motion: const ScrollMotion(),
-          children: [
-            SlidableAction(
-              onPressed: (value){
-                Provider.of<DeliveryManController>(context, listen: false).deleteDeliveryMan(context, deliveryMan!.id);
-              },
-              backgroundColor: Theme.of(context).colorScheme.error.withValues(alpha:.05),
-              foregroundColor: Theme.of(context).colorScheme.error,
-              icon: Icons.delete_forever_rounded,
-              label: getTranslated('delete', context),
-            ),
-
-            SlidableAction(
-              onPressed: (value){
-                Navigator.push(context, MaterialPageRoute(builder: (_)=> AddNewDeliveryManScreen(deliveryMan: deliveryMan)));
-              },
-              backgroundColor: Theme.of(context).primaryColor.withValues(alpha:.05),
-              foregroundColor: Theme.of(context).primaryColor,
-              icon: Icons.edit,
-              label: getTranslated('edit', context),
-            ),
-          ],
-        ),
-
-        child: GestureDetector(
-          onTap: () {
-            if(!isDetails){
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => DeliveryManDetailsScreen(deliveryMan: deliveryMan)));
-            }
-          },
-
-          child: Container(
-            decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(isDetails? 0 : Dimensions.paddingSizeSmall),
-                boxShadow: [BoxShadow(color: Provider.of<ThemeController>(context, listen: false).darkTheme? Theme.of(context).primaryColor.withValues(alpha:0):
-                Theme.of(context).primaryColor.withValues(alpha:.125), blurRadius: 1,spreadRadius: 1,offset: const Offset(0,0))]
-            ),
-            child: Stack(
-              children: [
-                Row(
-                  children: [
-                    Padding(
-                      padding: isDetails? const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeDefault):
-                      const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                      child: Container(decoration: BoxDecoration(
-                        color: Theme.of(context).primaryColor.withValues(alpha:.10),
-                        borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),),
-                        width: Dimensions.stockOutImageSize,
-                        height: Dimensions.stockOutImageSize,
-
-
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-                          child: CustomImageWidget(  height: Dimensions.imageSize,width: Dimensions.imageSize,
-                              image: '${deliveryMan!.imageFullUrl?.path}'),
-
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(children: [
-
-                        const SizedBox(height: Dimensions.paddingSizeSmall,),
-
-                        Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text('${deliveryMan!.fName!} ${deliveryMan!.lName!}', style: robotoMedium.copyWith(
-                                      color: ColorHelper.blendColors(Colors.white, Theme.of(context).textTheme.bodyLarge!.color!, 0.7),fontSize: Dimensions.fontSizeDefault),
-                                      maxLines: 1, overflow: TextOverflow.ellipsis),
-                                ),
-                                const SizedBox(width: 100)
-                              ],
-                            ),
-
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall),
-                              child: Row(children: [
-                                const Icon(Icons.star_rate_rounded, color: Colors.orange),
-                                Text(deliveryMan!.rating!.isNotEmpty? double.parse(deliveryMan!.rating![0].average!).toStringAsFixed(1) : '0', style: robotoMedium,),
-                              ],),
-                            ),
-
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall, top: Dimensions.paddingSizeSmall),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall, horizontal: Dimensions.paddingSizeSmall),
-                                decoration: BoxDecoration(
-                                    color: Theme.of(context).primaryColor,
-                                    borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall)
-                                ),
-                                child: Text('${NumberFormat.compact().format(deliveryMan!.orders!.isNotEmpty? deliveryMan!.orders![0].count : 0)} ${getTranslated('orders', context)}',
-                                  style: robotoMedium.copyWith(color: Colors.white),),
-                              ),
-                            )
-
-                          ],),
-                        ),
-                      ],),
-                    ),
-                  ],
-                ),
-                Align(
-                  alignment: Provider.of<LocalizationController>(context, listen: false).isLtr ? Alignment.bottomRight : Alignment.bottomLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: Row(mainAxisSize: MainAxisSize.min,children: [
-                      deliveryMan!.isOnline == 1?
-                      const Icon(Icons.check_circle, size: Dimensions.iconSizeDefault, color: Colors.green):
-                      Icon(Icons.cancel, size: Dimensions.iconSizeDefault, color: Theme.of(context).colorScheme.error),
-                      const SizedBox(width: Dimensions.paddingSizeVeryTiny),
-                      deliveryMan!.isOnline == 1?
-                      Text(getTranslated('online', context)!,style: robotoMedium.copyWith(color: Colors.green),):
-                      Text(getTranslated('offline', context)!,style: robotoMedium.copyWith(color: Theme.of(context).colorScheme.error),)
-                    ],),
-                  ),
-                )
+    return AuraPressWidget(
+      onTap: () =>
+          _open(context, DeliveryManDetailsScreen(deliveryMan: rider)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        child: Row(children: <Widget>[
+          RiderFaceWidget(
+              name: rider.fullName,
+              address: rider.imageFullUrl?.path,
+              isWorking: rider.isWorkingNow,
+              size: 66),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 6,
+              children: <Widget>[
+                AuraNameText(rider.fullName,
+                    maxLines: 2,
+                    style: AuraType.title
+                        .copyWith(fontSize: 17, color: palette.text)),
+                RiderStateWidget(rider: rider),
               ],
             ),
           ),
-        ),
+          if (rider.fullPhone.isNotEmpty)
+            AuraRoundButtonWidget(
+              icon: Icons.call_rounded,
+              label: '${getTranslated('call', context)} ${rider.fullName}',
+              onTap: () => openOutside(context, 'tel:${rider.fullPhone}'),
+            ),
+          AuraMoreWidget(actions: _acts(context)),
+        ]),
       ),
     );
-
   }
+
+  List<AuraAction> _acts(BuildContext context) => <AuraAction>[
+        AuraAction(
+          icon: Icons.edit_outlined,
+          name: getTranslated('edit', context)!,
+          onTap: () => _open(
+              context, AddNewDeliveryManScreen(deliveryMan: deliveryMan)),
+        ),
+        AuraAction(
+          icon: Icons.delete_outline_rounded,
+          name: getTranslated('delete', context)!,
+          isDanger: true,
+          onTap: () => AuraAskWidget.show(
+            context,
+            title: deliveryMan.fullName,
+            note: getTranslated('delete_delivery_man_note', context)!,
+            action: getTranslated('delete', context)!,
+            onYes: () => context
+                .read<DeliveryManController>()
+                .deleteDeliveryMan(context, deliveryMan.id),
+          ),
+        ),
+      ];
 }

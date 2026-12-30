@@ -1,138 +1,105 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/amounts_in_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
 import 'package:syriacosmeticsmanger/features/dashboard/screens/dashboard_screen.dart';
-import 'package:syriacosmeticsmanger/features/refund/widgets/refund_detail_shimmer.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
 import 'package:syriacosmeticsmanger/features/refund/controllers/refund_controller.dart';
-import 'package:syriacosmeticsmanger/core/app_context.dart';
-import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/features/refund/widgets/change_log_widget.dart';
-import 'package:syriacosmeticsmanger/features/refund/widgets/refund_details_widget.dart';
+import 'package:syriacosmeticsmanger/features/refund/domain/models/refund_details_model.dart';
 import 'package:syriacosmeticsmanger/features/refund/domain/models/refund_model.dart';
+import 'package:syriacosmeticsmanger/features/refund/widgets/approve_reject_widget.dart';
+import 'package:syriacosmeticsmanger/features/refund/widgets/refund_detail_shimmer.dart';
+import 'package:syriacosmeticsmanger/features/refund/widgets/refund_details_widget.dart';
+import 'package:syriacosmeticsmanger/helper/leave_page.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
 
+/// One request for money, from the letter of its customer to the day the money went back.
 class RefundDetailsScreen extends StatefulWidget {
+  const RefundDetailsScreen({
+    super.key,
+    this.refundModel,
+    this.orderDetailsId,
+    this.variation,
+    this.fromNotification = false,
+  });
+
   final RefundModel? refundModel;
   final int? orderDetailsId;
   final String? variation;
   final bool? fromNotification;
-  const RefundDetailsScreen({super.key, this.refundModel, this.orderDetailsId, this.variation, this.fromNotification = false});
 
   @override
   State<RefundDetailsScreen> createState() => _RefundDetailsScreenState();
 }
 
-class _RefundDetailsScreenState extends State<RefundDetailsScreen> with TickerProviderStateMixin {
-  TabController? _tabController;
-  int selectedIndex = 0;
-  RefundModel? refundModel;
+class _RefundDetailsScreenState extends State<RefundDetailsScreen> {
+  late final RefundController _refunds = context.read<RefundController>();
+
+  bool get _isFromANotice => widget.fromNotification ?? false;
+
+  /// A notice brings the number of the request alone.
+  RefundModel? get _refund =>
+      _isFromANotice ? _refunds.refundModel : widget.refundModel;
 
   @override
   void initState() {
     super.initState();
-
-    final refundController = Provider.of<RefundController>(context, listen: false);
-    refundController.emptyRefundDetailsModel();
-    refundController.getRefundReqInfo(context, widget.orderDetailsId);
-
-    if(widget.fromNotification!){
-      Provider.of<RefundController>(context, listen: false).emptyRefundModel();
-      Provider.of<RefundController>(context, listen: false).getSingleRefundModel(Get.context!, widget.refundModel?.id);
-    } else {
-      refundModel = widget.refundModel;
-    }
-    _tabController = TabController(length: 2, initialIndex: 0, vsync: this);
-
-    _tabController?.addListener((){
-      if (kDebugMode) {
-        print('my index is${_tabController!.index}');
-      }
-    });
+    _refunds.emptyRefundDetailsModel();
+    if (_isFromANotice) _refunds.emptyRefundModel();
+    // The page is told what it loads once it is drawn: a controller may not speak while it is being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
+  /// A notice names the refund, and not always the line of the order it is about, which the refund itself knows.
+  Future<void> _load() async {
+    if (_isFromANotice) {
+      await _refunds.getSingleRefundModel(context, widget.refundModel?.id);
+    }
+    final int? line = widget.orderDetailsId ?? _refund?.orderDetailsId;
+    if (line != null && mounted) {
+      await _refunds.getRefundReqInfo(context, line);
+    }
+  }
 
   @override
-  Widget build(BuildContext context) {
-    return PopScope(
-      canPop: Navigator.canPop(context),
-      onPopInvokedWithResult: (didPop, result) async{
-        if(widget.fromNotification == true) {
-          Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (BuildContext context) => const DashboardScreen()), (route)=> false);
-        } else {
-          return;
-        }
-      },
-      child: Scaffold(
-        appBar: PreferredSize(
-          preferredSize: const Size(double.maxFinite, 60),
-          child: Container(
-            decoration: BoxDecoration(
-              boxShadow: [
-                BoxShadow(color: Provider.of<ThemeController>(context, listen: false).darkTheme? Theme.of(context).primaryColor.withValues(alpha:0):
-                Theme.of(context).primaryColor.withValues(alpha:.10),
-                  offset: const Offset(0, 2.0), blurRadius: 4.0,
-                )
-              ]
-            ),
-            child: AppBar(
-              backgroundColor: Theme.of(context).highlightColor,
-              centerTitle: true,
-              elevation: 0,
-              leading: InkWell(
-                onTap: () {
-                  if(widget.fromNotification == true) {
-                    Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (BuildContext context) => const DashboardScreen()), (route)=> false);
-                  } else {
-                    Navigator.of(context).pop();
-                  }
-                },
-                child: Icon(CupertinoIcons.back, color: Theme.of(context).textTheme.bodyLarge?.color),
-              ),
-              title:  Consumer<RefundController>(
-                  builder: (context,refundReq,_) {
-                  return Column(children: [
-                    Text(getTranslated('refund_details', context)!, style: robotoMedium.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                  ]);
-                }
-              ),
-              actions: [
-                Consumer<RefundController>(
-                  builder: (context,refundReq,_) {
-                    return InkWell(onTap: refundModel?.order?.paymentMethod  == null ? null : () {
-                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeLogWidget(paidBy: refundModel!.order!.paymentMethod ?? '')));
-                      },
-                      child: Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
-                        child: Container(
-                          width: 35,
-                          height: 35,
-                          decoration: BoxDecoration(
-                              color: Theme.of(context).primaryColor,
-                              borderRadius: BorderRadius.circular(100)
-                          ),
-                          child: const Center(child: Icon(Icons.history, color: Colors.white, size: Dimensions.iconSizeMedium)),
-                        ),
-                      ),
-                    );
-                  }
-                )],
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => PopScope(
+        canPop: Navigator.canPop(context),
+        onPopInvokedWithResult: (bool didPop, _) {
+          if (!didPop) leavePage(context, home: const DashboardScreen());
+        },
+        child: Consumer<RefundController>(
+          builder: (BuildContext context, RefundController refunds, _) {
+            final RefundModel? refund = _refund;
+            final RefundDetailsModel? details = refunds.refundDetailsModel;
+            final bool isRead = refund != null && details != null;
 
-        body: Consumer<RefundController>(
-          builder: (context,refundController,_) {
-            if(widget.fromNotification! && widget.refundModel?.status == null){
-              refundModel = refundController.refundModel;
-            }
-            return ((widget.fromNotification! &&  refundController.refundModel == null) || refundController.refundDetailsModel == null) ?
-            const RefundDetailShimmer() :
-            RefundDetailWidget(refundModel: refundModel, orderDetailsId: widget.orderDetailsId, variation: widget.variation);
-          }
-        )
-      ),
-    );
-  }
+            return Scaffold(
+              appBar: CustomAppBarWidget(
+                title: getTranslated('refund_details', context),
+                onBackPressed: () =>
+                    leavePage(context, home: const DashboardScreen()),
+              ),
+              body: isRead
+                  ? RefreshIndicator(
+                      onRefresh: _load,
+                      child: AmountsInWidget(
+                        currencyCode: refund.order?.currencyCode,
+                        child: RefundDetailWidget(
+                            refund: refund,
+                            details: details,
+                            variation: widget.variation),
+                      ),
+                    )
+                  : AuraUnreadWidget(
+                      why: refunds.whyNotRead(RefundController.oneRequest),
+                      again: _load,
+                      waiting: const RefundDetailShimmer(),
+                    ),
+              bottomNavigationBar: isRead
+                  ? ApprovedAndRejectWidget(refund: refund, details: details)
+                  : null,
+            );
+          },
+        ),
+      );
 }

@@ -1,24 +1,22 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/features/notification/controllers/notification_controller.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/profile/controllers/profile_controller.dart';
-import 'package:syriacosmeticsmanger/utill/app_constants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_button_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_loader_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/no_data_screen.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_empty_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/paginated_list_view_widget.dart';
-import 'package:syriacosmeticsmanger/features/notification/domain/models/notification_model.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:syriacosmeticsmanger/core/animations/app_animations.dart';
+import 'package:syriacosmeticsmanger/features/notification/controllers/notification_controller.dart';
+import 'package:syriacosmeticsmanger/features/notification/domain/models/notification_model.dart';
+import 'package:syriacosmeticsmanger/features/notification/widgets/notice_widget.dart';
+import 'package:syriacosmeticsmanger/features/notification/widgets/notification_dialog.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// The post of the marketplace, day by day: what is still sealed lies on its own paper.
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
 
@@ -27,133 +25,117 @@ class NotificationScreen extends StatefulWidget {
 }
 
 class _NotificationScreenState extends State<NotificationScreen> {
-  ScrollController scrollController = ScrollController();
+  final ScrollController scrollController = ScrollController();
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: CustomAppBarWidget(title: getTranslated('notification', context),),
-      body: Consumer<NotificationController>(
-        builder: (context, notificationController, _) {
-          return SingleChildScrollView(
-            controller: scrollController,
-            child: notificationController.notificationModel != null? (notificationController.notificationModel!.notification != null && notificationController.notificationModel!.notification!.isNotEmpty)?
-            PaginatedListViewWidget(
-              scrollController: scrollController,
-              onPaginate: (int? offset) async{
-                await notificationController.getNotificationList(offset!);
-              },
-              totalSize: notificationController.notificationModel?.totalSize,
-              offset: notificationController.notificationModel?.offset,
-              itemView: ListView.builder(
-                shrinkWrap: true,
-                  itemCount: notificationController.notificationModel?.notification?.length,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: EdgeInsets.zero,
-                  addAutomaticKeepAlives: false,
-                  addRepaintBoundaries: false,
-                  itemBuilder: (context, index){
-                return NotificationCard(notificationItem: notificationController.notificationModel!.notification![index]).animateListEntrance(index);
-              }),):const Center(child: NoDataScreen()):const CustomLoaderWidget(),
-          );
-        }
-      ),
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<NotificationController>().getNotificationList(1);
+    });
+  }
+
+  @override
+  void dispose() {
+    scrollController.dispose();
+    super.dispose();
+  }
+
+  void _open(NotificationItem notice) {
+    context.read<NotificationController>().seenNotification(notice.id!);
+    showAuraSheet<void>(
+      context,
+      (_) => NotificationDialog(
+          title: notice.title ?? '',
+          subTitle: notice.createdAt ?? '',
+          description: notice.description,
+          imageUrl: notice.imageUrl),
     );
   }
-}
-
-class NotificationCard extends StatelessWidget {
-  final NotificationItem notificationItem;
-  const NotificationCard({super.key, required this.notificationItem});
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-      child: InkWell(onTap: (){
-        Provider.of<NotificationController>(context, listen: false).seenNotification(notificationItem.id!);
-        showDialog(context: context, builder: (_)=> NotificationDialog(title: notificationItem.title!, subTitle: notificationItem.createdAt!));
-      },
-        child: Stack(children: [
-            Container(width: MediaQuery.of(context).size.width, decoration: BoxDecoration(color: Theme.of(context).cardColor),
-              child: Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeDefault),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(notificationItem.title!, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault,)),
-                  const SizedBox(height: Dimensions.paddingSizeSmall,),
-                  Text(DateConverter.customTime(DateTime.parse(notificationItem.createdAt!), context: context),
-                    style: robotoRegular.copyWith(fontSize: Dimensions.paddingSizeSmall),),
-                ],),
-              ),
+  Widget build(BuildContext context) => Scaffold(
+        appBar:
+            CustomAppBarWidget(title: getTranslated('notification', context)),
+        body: Consumer<NotificationController>(
+          builder: (BuildContext context, NotificationController post, _) =>
+              RefreshIndicator(
+            onRefresh: () => post.getNotificationList(1),
+            child: SingleChildScrollView(
+              controller: scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              child: _post(context, post),
             ),
-            if(notificationItem.notificationSeenStatus == 0)
-            Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              child: CircleAvatar(radius: 4, backgroundColor: Theme.of(context).primaryColor,),
-            )
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-
-class NotificationDialog extends StatelessWidget {
-  final String title;
-  final String subTitle;
-  const NotificationDialog({super.key, required this.title, required this.subTitle});
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault, 0, Dimensions.paddingSizeDefault, Dimensions.paddingSizeDefault),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center,crossAxisAlignment: CrossAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min, children: [
-
-            InkWell(onTap: ()=> Navigator.of(context).pop(), child: const Padding(
-                padding: EdgeInsets.only(top : Dimensions.paddingSizeDefault),
-                child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                    Icon(CupertinoIcons.clear, ),
-                  ],
-                ),
-              ),
-            ),
-
-          Padding(padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-            child: SizedBox(width: 40, child: Image.asset(Images.notificationDialog)),
           ),
-          Center(child: Text('${AppConstants.companyName} $title',
-              style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault))),
-          Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-            child: Text(DateConverter.customTime(DateTime.parse(subTitle), context: context),
-              style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor))),
+        ),
+      );
 
-          const SizedBox(height: Dimensions.fontSizeDefault),
-          Text(getTranslated('notification_message', context)??'', textAlign: TextAlign.center,),
+  Widget _post(BuildContext context, NotificationController post) {
+    final NotificationItemModel? read = post.notificationModel;
+    if (read == null) {
+      return AuraUnreadWidget(
+        why: post.whyNotRead(),
+        again: () => post.getNotificationList(1),
+        waiting: const AuraBonesWidget(
+            height: 96, count: 6, padding: EdgeInsets.zero),
+      );
+    }
+    final List<NotificationItem> notices =
+        read.notification ?? <NotificationItem>[];
+    if (notices.isEmpty) {
+      return AuraEmptyWidget(
+          scene: AuraScene.bell,
+          title: getTranslated('no_notifications_yet', context)!,
+          note: getTranslated('no_notifications_yet_note', context));
+    }
 
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-          Text.rich(TextSpan(children: [
-            TextSpan(text: '${getTranslated('note', context)} : ',
-                style: robotoRegular.copyWith(color: Theme.of(context).colorScheme.error)),
-            TextSpan(text: '${getTranslated('notification_note', context)}',
-                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha:.75)))
-          ])),
-
-            const SizedBox(height: Dimensions.paddingSizeDefault,),
-            CustomButtonWidget(btnTxt: '${getTranslated('visit', context)}', onTap: (){
-              _launchUrl('${AppConstants.baseUrl}/shopView/${Provider.of<ProfileController>(context, listen: false).userId}');
-            },)
-        ],),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(_howManySealed(context, read.newNotificationItem ?? 0),
+            style: AuraType.note
+                .copyWith(color: AuraPalette.of(context).secondText)),
+        PaginatedListViewWidget(
+          scrollController: scrollController,
+          onPaginate: (int? page) async => post.getNotificationList(page!),
+          totalSize: read.totalSize,
+          offset: read.offset,
+          itemView: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (final (int at, NotificationItem notice) in notices.indexed)
+                ..._withItsDay(context, notice,
+                    before: at == 0 ? null : notices[at - 1], at: at),
+            ],
+          ),
+        ),
+      ],
     );
   }
-}
-Future<void> _launchUrl(String url) async {
-  if(kDebugMode){
-    print("=====>Url is $url");
-  }
-  if (!await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) {
-    throw Exception('Could not launch $url');
+
+  String _howManySealed(BuildContext context, int count) => count == 0
+      ? getTranslated('all_notices_read', context)!
+      : getTranslated('new_notices', context)!
+          .replaceFirst('{count}', '$count');
+
+  List<Widget> _withItsDay(BuildContext context, NotificationItem notice,
+      {required NotificationItem? before, required int at}) {
+    final DateTime? day = DayNames.dateOnly(notice.createdAt);
+
+    return <Widget>[
+      if (day != null && DayNames.dateOnly(before?.createdAt) != day)
+        Padding(
+          padding: const EdgeInsets.only(top: 22, bottom: 12),
+          child: Text(DayNames.near(context, day),
+              style: AuraType.title.copyWith(
+                  fontSize: 18, color: AuraPalette.of(context).text)),
+        ),
+      NoticeWidget(
+        key: ValueKey<int?>(notice.id),
+        notice: notice,
+        onOpen: () => _open(notice),
+      ).animateListEntrance(at),
+    ];
   }
 }

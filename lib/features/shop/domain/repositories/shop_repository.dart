@@ -17,6 +17,7 @@ import 'package:syriacosmeticsmanger/utill/app_constants.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
+import 'package:syriacosmeticsmanger/data/datasource/remote/upload.dart';
 
 class ShopRepository implements ShopRepositoryInterface{
   final DioClient? dioClient;
@@ -37,7 +38,7 @@ class ShopRepository implements ShopRepositoryInterface{
   Future<http.StreamedResponse> updateShop(ShopModel userInfoModel,  File? file, XFile? shopBanner, XFile? secondaryBanner, XFile? offerBanner,
       {String? minimumOrderAmount, String? freeDeliveryStatus, String? freeDeliveryOverAmount,  String? taxIdentificationNumber, String? tinExpireDate, String? stockLimit, XFile? tinCertificate}) async {
     http.MultipartRequest request = http.MultipartRequest('POST', Uri.parse('${AppConstants.baseUrl}${AppConstants.shopUpdate}'));
-    request.headers.addAll(<String,String>{'Authorization': 'Bearer ${Provider.of<AuthController>(Get.context!, listen: false).getUserToken()}'});
+    request.headers.addAll(dioClient!.multipartHeaders(token: Provider.of<AuthController>(Get.context!, listen: false).getUserToken()));
     if(file != null) {
       request.files.add(http.MultipartFile('logo', file.readAsBytes().asStream(), file.lengthSync(), filename: file.path.split('/').last));
     }
@@ -60,14 +61,19 @@ class ShopRepository implements ShopRepositoryInterface{
       var part = http.MultipartFile('tin_certificate', tinCertificate.readAsBytes().asStream(), list.length, filename: basename(tinCertificate.path));
       request.files.add(part);
     }
-    Map<String, String> fields = {};
-    fields.addAll(<String, String>{
+    // The server sets whatever is named: a rule that is not being changed is not named, and the two of the tax number, which it
+    // always writes, go back as they are kept.
+    final Map<String, String> fields = <String, String>{
       '_method': 'put', 'name': userInfoModel.name!, 'address': userInfoModel.address!, 'contact': userInfoModel.contact!,
-      'minimum_order_amount' : minimumOrderAmount?? '0', 'free_delivery_status' : freeDeliveryStatus?? "false", 'free_delivery_over_amount': freeDeliveryOverAmount??'0',
-      'tax_identification_number': taxIdentificationNumber ??'0', 'tin_expire_date': tinExpireDate ?? '' , 'stock_limit': stockLimit ?? '0'
-    });
+      if (minimumOrderAmount != null) 'minimum_order_amount': minimumOrderAmount,
+      if (freeDeliveryStatus != null) 'free_delivery_status': freeDeliveryStatus,
+      if (freeDeliveryOverAmount != null) 'free_delivery_over_amount': freeDeliveryOverAmount,
+      if (stockLimit != null) 'stock_limit': stockLimit,
+      'tax_identification_number': taxIdentificationNumber ?? userInfoModel.taxIdentificationNumber ?? '',
+      'tin_expire_date': tinExpireDate ?? userInfoModel.tinExpireDate ?? '',
+    };
     request.fields.addAll(fields);
-    http.StreamedResponse response = await request.send();
+    http.StreamedResponse response = await Upload.send(request);
     if(kDebugMode){
       print("======>response body==> ${fields.toString()}");
       print("======>response body==> ${response.stream}");

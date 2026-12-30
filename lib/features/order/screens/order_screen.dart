@@ -1,177 +1,278 @@
- import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/lazy_paginated_list_view.dart';
-import 'package:shimmer/shimmer.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_asset_image_widget.dart' show CustomAssetImageWidget;
-import 'package:syriacosmeticsmanger/features/order/domain/models/order_model.dart';
-import 'package:syriacosmeticsmanger/features/order_details/widgets/order_list_filter_bottomsheet_widget.dart';
-import 'package:syriacosmeticsmanger/features/pos/controllers/customer_controller.dart';
-import 'package:syriacosmeticsmanger/helper/color_helper.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/order/controllers/order_controller.dart';
-import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_app_bar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_bones_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_chip_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_empty_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_fair_line_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_icon_button_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_scene_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_swipe_hint_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_unread_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/lazy_paginated_list_view.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/no_data_screen.dart';
-import 'package:syriacosmeticsmanger/features/home/widgets/order_widget.dart';
 import 'package:syriacosmeticsmanger/core/animations/app_animations.dart';
+import 'package:syriacosmeticsmanger/features/home/controllers/seller_analytics_controller.dart';
+import 'package:syriacosmeticsmanger/features/order/controllers/order_controller.dart';
+import 'package:syriacosmeticsmanger/features/order/domain/models/order_model.dart';
+import 'package:syriacosmeticsmanger/features/order/widgets/order_card_widget.dart';
+import 'package:syriacosmeticsmanger/features/order/widgets/order_road_widget.dart';
+import 'package:syriacosmeticsmanger/features/order_details/widgets/order_list_filter_bottomsheet_widget.dart';
+import 'package:syriacosmeticsmanger/features/storefront/widgets/market_labeled_action.dart';
+import 'package:syriacosmeticsmanger/helper/counted.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
+import 'package:syriacosmeticsmanger/utill/dimensions.dart';
 
-import 'package:syriacosmeticsmanger/core/app_context.dart';
-
+/// Every order of the shop: the road they all come along at the head of the page, and under it those that stand at the
+/// stop that was pressed, the newest first and day by day.
 class OrderScreen extends StatefulWidget {
   final bool isBacButtonExist;
   final bool fromHome;
-  const OrderScreen({super.key, this.isBacButtonExist = false, this.fromHome = false});
+
+  /// Whether the market label is part of the title area: as the shop says when nothing is given.
+  final bool? storefrontsEnabled;
+  const OrderScreen({
+    super.key,
+    this.isBacButtonExist = false,
+    this.fromHome = false,
+    this.storefrontsEnabled,
+  });
 
   @override
   State<OrderScreen> createState() => _OrderScreenState();
 }
 
 class _OrderScreenState extends State<OrderScreen> {
-  ScrollController scrollController = ScrollController();
-
+  final ScrollController _scroll = ScrollController();
 
   @override
-  void initState() {
-    Provider.of<CustomerController>(Get.context!, listen: false).resetCustomerId(isUpdate: false, customerId: -1);
-    super.initState();
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
-/*
-  @override
-  void initState() {
+  Future<void> _readAgain(OrderController order) {
+    final SellerAnalyticsController? counts =
+        context.read<SellerAnalyticsController?>();
 
-    super.initState();
-
-    Provider.of<CustomerController>(
-      Get.context!,
-      listen: false,
-    ).resetCustomerId(
-      isUpdate: false,
-      customerId: -1,
-    );
-
-
-    Provider.of<OrderController>(
-      context,
-      listen: false,
-    ).loadDummyOrders();
-
+    return Future.wait(<Future<void>>[
+      order.readAgain(),
+      if (counts != null) counts.readStanding(),
+    ]);
   }
 
- */
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).canvasColor,
       appBar: CustomAppBarWidget(
         title: getTranslated('my_order', context),
         isBackButtonExist: widget.isBacButtonExist,
-        isAction: true, isFilter: true,
-
-        widget: Consumer<OrderController>(
-          builder: (context, orderController, _) {
-            return Stack(
-              children: [
-                if(orderController.isFilterActive)
-                Positioned(
-                  top: 1, right: 0,
-                  child: Container(
-                    height: 7, width: 7,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(50),
-                      color: Theme.of(context).colorScheme.error
-                    ),
-                  ),
-                ),
-
-                SizedBox(
-                  height: 25, width: 25,
-                  child: InkWell(
-                    onTap: () {
-                      showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        backgroundColor: Colors.transparent,
-                        builder: (builder) => const OrderListFilterBottomSheet(),
-                      );
-                    },
-                    child: CustomAssetImageWidget(
-                      Images.dropdown,
-                      color: Theme.of(context).colorScheme.primary,
-                      height: Dimensions.paddingSizeExtraLarge,
-                      width: Dimensions.paddingSizeExtraLarge,
-                    ),
-                  ),
-                ),
-
-              ],
-            );
-          }
-        ),
+        isAction: true,
+        isFilter: true,
+        widget: MarketLabeledAction(enabled: widget.storefrontsEnabled, action: const _FilterButton()),
       ),
+      body: Consumer<OrderController>(
+        builder: (BuildContext context, OrderController order, _) {
+          final List<Order>? orders = order.orderModel?.orders;
 
-      body: Consumer<OrderController>(builder: (context, order, child) {
-        List<Order>? orderList = [];
-        orderList = order.orderModel?.orders;
-        return Column(children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeSmall),
-              child: SizedBox(
-                height: 40,
-                child: ListView(
-                  shrinkWrap: true,
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    OrderTypeButton(text: getTranslated('all', context), index: 0, ),
-                    const SizedBox(width: 5),
-                    OrderTypeButton(text: getTranslated('pending', context), index: 1),
-                    const SizedBox(width: 5),
-                    OrderTypeButton(text: getTranslated('confirmed', context), index: 7),
-                    const SizedBox(width: 5),
-                    OrderTypeButton(text: getTranslated('processing', context), index: 2),
-                    const SizedBox(width: 5),
-                    OrderTypeButton(text: getTranslated('delivered', context), index: 3),
-                    const SizedBox(width: 5),
-                    OrderTypeButton(text: getTranslated('returned', context), index: 4),
-                    const SizedBox(width: 5),
-                    OrderTypeButton(text: getTranslated('failed', context), index: 5),
-                    const SizedBox(width: 5),
-                    OrderTypeButton(text: getTranslated('cancelled', context), index: 6),
-                    const SizedBox(width: 5),
-                    OrderTypeButton(text: getTranslated('out_for_delivery', context), index: 8),
-                  ],
-                ),
+          return Column(children: <Widget>[
+            SizedBox(
+              width: double.infinity,
+              child: OrderRoadWidget(
+                chosen: order.orderTypeIndex,
+                standing: context.watch<SellerAnalyticsController?>()?.standing,
+                onChosen: (int index) => order.setIndex(context, index),
               ),
             ),
-            order.orderModel != null ? orderList!.isNotEmpty ?
-
-            Expanded(child: RefreshIndicator(
-                onRefresh: () async {
-                  await order.getOrderList(context,1, order.orderType, order.filterModel);
-                },
-                child: LazyPaginatedListView(
-                  scrollController: scrollController,
-                  totalSize: order.orderModel?.totalSize,
-                  offset: order.orderModel != null ? int.tryParse(order.orderModel!.offset.toString()) : null,
-                  itemCount: orderList.length,
-                  padding: const EdgeInsets.only(bottom: Dimensions.floatingNavClearance),
-                  onPaginate: (int offset) async {
-                    await order.getOrderList(context, offset, order.orderType, order.filterModel, reload: false);
-                  },
-                  itemBuilder: (BuildContext context, int index) {
-                    return OrderWidget(orderModel: orderList![index], index: index).animateListEntrance(index);
-                  },
-                ),
-              ),
-            ) : const Expanded(child: NoDataScreen(title: 'no_order_found',)) : const Expanded(child: OrderShimmer()),
-          ],
-        );
-      },
+            Expanded(
+              child: orders == null
+                  ? AuraUnreadWidget(
+                      why: order.whyNotRead(),
+                      again: () => order.getOrderList(
+                          context, 1, order.orderType, order.filterModel),
+                      waiting: const OrderShimmer(),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: () => _readAgain(order),
+                      child: orders.isEmpty
+                          ? _NoOrders(order: order)
+                          : _list(order, orders),
+                    ),
+            ),
+          ]);
+        },
       ),
     );
+  }
+
+  Widget _list(OrderController order, List<Order> orders) =>
+      LazyPaginatedListView(
+        scrollController: _scroll,
+        totalSize: order.orderModel?.totalSize,
+        offset: int.tryParse('${order.orderModel!.offset}'),
+        itemCount: orders.length,
+        padding:
+            const EdgeInsets.only(bottom: Dimensions.floatingNavClearance),
+        onPaginate: (int offset) => order.getOrderList(
+            context, offset, order.orderType, order.filterModel,
+            reload: false),
+        header: _ListHead(order: order),
+        itemBuilder: (BuildContext context, int index) {
+          final DateTime? day = _dayOf(orders[index]);
+          final bool startsADay = day != null &&
+              (index == 0 || day != _dayOf(orders[index - 1]));
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (startsADay) _Day(day: day, isFirst: index == 0),
+              OrderCardWidget(
+                  key: ValueKey<int?>(orders[index].id), order: orders[index]),
+            ],
+          ).animateListEntrance(index);
+        },
+      );
+
+  DateTime? _dayOf(Order order) {
+    final DateTime? made = DateTime.tryParse(order.createdAt ?? '')?.toLocal();
+    return made == null ? null : DateUtils.dateOnly(made);
+  }
+}
+
+class _FilterButton extends StatelessWidget {
+  const _FilterButton();
+
+  @override
+  Widget build(BuildContext context) => Badge(
+        isLabelVisible: context
+            .select((OrderController orders) => orders.isFilterActive),
+        smallSize: 9,
+        child: AuraIconButtonWidget(
+          icon: Icons.tune_rounded,
+          label: getTranslated('filter_data', context) ?? '',
+          onTap: () => showAuraSheet<void>(
+              context, (_) => const OrderListFilterBottomSheet()),
+        ),
+      );
+}
+
+/// How many there are, how they are laid, what a swipe does, and the way out of a filter.
+class _ListHead extends StatelessWidget {
+  const _ListHead({required this.order});
+
+  final OrderController order;
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        AuraSwipeHintWidget(
+          list: OrderCardWidget.list,
+          words: getTranslated('swipe_an_order', context)!,
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+          child: AuraFairLineWidget(
+            words: Text(
+                Counted.orders
+                    .inWords(context, order.orderModel?.totalSize ?? 0),
+                style: AuraType.title.copyWith(color: palette.text)),
+            figure: order.isFilterActive
+                ? _FilterIsOn(order: order)
+                : Text(getTranslated('latest_first', context)!,
+                    style:
+                        AuraType.small.copyWith(color: palette.mutedText)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FilterIsOn extends StatelessWidget {
+  const _FilterIsOn({required this.order});
+
+  final OrderController order;
+
+  @override
+  Widget build(BuildContext context) => AuraChipWidget(
+        icon: Icons.close_rounded,
+        label: getTranslated('filter_is_on', context)!,
+        does: getTranslated('clear_filter', context),
+        isChosen: null,
+        onTap: order.resetFilters,
+      );
+}
+
+/// A day of the list. The line beside it is the day itself, down to the last order of it.
+class _Day extends StatelessWidget {
+  const _Day({required this.day, required this.isFirst});
+
+  final DateTime day;
+  final bool isFirst;
+
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, isFirst ? 14 : 18, 20, 10),
+      child: Row(children: <Widget>[
+        Semantics(
+          header: true,
+          child: Text(DayNames.near(context, day),
+              style: AuraType.label
+                  .copyWith(fontWeight: FontWeight.w800, color: palette.secondText)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Divider(height: 1, color: palette.border)),
+      ]),
+    );
+  }
+}
+
+/// Nothing stands here: because of a filter, because everything was accepted, or because nothing came yet.
+class _NoOrders extends StatelessWidget {
+  const _NoOrders({required this.order});
+
+  final OrderController order;
+
+  @override
+  Widget build(BuildContext context) => CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: <Widget>[
+          SliverFillRemaining(hasScrollBody: false, child: _why(context)),
+        ],
+      );
+
+  Widget _why(BuildContext context) {
+    if (order.isFilterActive) {
+      return AuraEmptyWidget(
+        scene: AuraScene.searchNone,
+        title: getTranslated('no_order_fits_the_filter', context)!,
+        action: OutlinedButton(
+            onPressed: order.resetFilters,
+            child: Text(getTranslated('clear_filter', context)!)),
+      );
+    }
+    return switch (order.orderType) {
+      'all' =>
+        const NoDataScreen(title: 'no_order_found', scene: AuraScene.bagEmpty),
+      'pending' => AuraEmptyWidget(
+          scene: AuraScene.bell,
+          title: getTranslated('no_orders_wait_for_you', context)!,
+          note: getTranslated('no_orders_wait_for_you_note', context)),
+      _ => AuraEmptyWidget(
+          scene: AuraScene.parcelOpen,
+          title: getTranslated('no_orders_stand_here', context)!),
+    };
   }
 }
 
@@ -180,88 +281,10 @@ class OrderShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.builder(
-      itemCount: 10,
-      padding: const EdgeInsets.all(0),
-      itemBuilder: (context, index) {
-        return Container(
-          margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-          color: Theme.of(context).highlightColor,
-          child: Shimmer.fromColors(
-            baseColor: ShimmerColors.base(context),
-            highlightColor: ShimmerColors.highlight(context),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(height: 10, width: 150, color: Theme.of(context).colorScheme.secondaryContainer),
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Expanded(child: Container(height: 45, color: Theme.of(context).colorScheme.secondaryContainer)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      flex: 3,
-                      child: Column(
-                        children: [
-                          Container(height: 20, color: Theme.of(context).colorScheme.secondaryContainer),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Container(height: 10, width: 70, color: Theme.of(context).colorScheme.secondaryContainer),
-                              const SizedBox(width: 10),
-                              Container(height: 10, width: 20, color: Theme.of(context).colorScheme.secondaryContainer),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class OrderTypeButton extends StatelessWidget {
-  final String? text;
-  final int index;
-
-  const OrderTypeButton({super.key, required this.text, required this.index});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          Provider.of<OrderController>(context, listen: false).setIndex(context, index);
-        },
-        child: Consumer<OrderController>(builder: (context, order, child) {
-          return Container(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge,),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: order.orderTypeIndex == index ? Theme.of(context).primaryColor : Provider.of<ThemeController>(context).darkTheme ?
-              ColorHelper.blendColors(Colors.white, Theme.of(context).highlightColor, 0.9) :
-              Theme.of(context).colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(Dimensions.paddingSizeLarge),
-            ),
-            child: Text(text!, style: order.orderTypeIndex == index ? titilliumBold.copyWith(color: order.orderTypeIndex == index
-                    ? Theme.of(context).colorScheme.secondaryContainer : Theme.of(context).textTheme.bodyLarge?.color):
-                robotoRegular.copyWith(color: order.orderTypeIndex == index
-                ? Theme.of(context).colorScheme.secondaryContainer : Theme.of(context).textTheme.bodyLarge?.color)),
-          );
-        },
-        ),
-      ),
+    return const SingleChildScrollView(
+      physics: NeverScrollableScrollPhysics(),
+      child: AuraBonesWidget(
+          height: 168, count: 5, padding: EdgeInsets.fromLTRB(16, 20, 16, 0)),
     );
   }
 }

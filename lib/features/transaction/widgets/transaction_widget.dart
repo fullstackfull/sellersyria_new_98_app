@@ -1,184 +1,152 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/confirmation_dialog_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/amounts_in_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_ask_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_fair_line_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_figure_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_pill_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_press_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_state_mark.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_wayside_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
+import 'package:syriacosmeticsmanger/core/app_context.dart';
+import 'package:syriacosmeticsmanger/data/model/response/base/api_response.dart';
 import 'package:syriacosmeticsmanger/features/transaction/controllers/transaction_controller.dart';
 import 'package:syriacosmeticsmanger/features/transaction/domain/models/transaction_model.dart';
 import 'package:syriacosmeticsmanger/features/transaction/widgets/transaction_details_widget.dart';
 import 'package:syriacosmeticsmanger/features/wallet/controllers/wallet_controller.dart';
-import 'package:syriacosmeticsmanger/helper/color_helper.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
+import 'package:syriacosmeticsmanger/helper/day_names.dart';
 import 'package:syriacosmeticsmanger/helper/price_converter.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/core/app_context.dart' show Get;
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// One request to take money out, beside the road of them all: the mark of its answer, how much, and when.
 class TransactionWidget extends StatelessWidget {
   final TransactionModel transactionModel;
-  const TransactionWidget({super.key, required this.transactionModel});
+
+  /// How the road goes on to the request before this one.
+  final AuraRoadOn on;
+  const TransactionWidget(
+      {super.key, required this.transactionModel, this.on = AuraRoadOn.ends});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AmountsInWidget(
+        currencyCode: transactionModel.currencyCode,
+        child: Builder(builder: _content),
+      );
 
-    return GestureDetector(
-      onTap:()=> _onTap(context),
-      child: Container(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-        margin: const EdgeInsets.fromLTRB(Dimensions.paddingSizeSmall,0, Dimensions.paddingSizeSmall, Dimensions.paddingSizeSmall),
-        decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-            color: Theme.of(context).cardColor,
-            boxShadow: [BoxShadow(
-              offset: const Offset(0, 3),
-              blurRadius: 8,
-              spreadRadius: 0,
-              color: Theme.of(context).primaryColor.withValues(alpha: 0.15),
-            )]
-        ),
-        child: Column(crossAxisAlignment : CrossAxisAlignment.start, children: [
+  Widget _content(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+    final WithdrawAnswer answer = WithdrawAnswer.of(transactionModel.approved);
 
-          Container(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-            decoration: BoxDecoration(
-              color: Provider.of<ThemeController>(context).darkTheme ?
-              ColorHelper.blendColors(Colors.white, Theme.of(context).highlightColor, 0.9) :
-              Theme.of(context).colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-            ),
-            child: Row(
-              children: [
-
-                Expanded(child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-
-                    Row(crossAxisAlignment: CrossAxisAlignment.start,children: [
-                      Text(getTranslated('transaction_id', context)!, style: robotoMedium.copyWith(
-                        color: Theme.of(context).textTheme.bodyLarge?.color,
-                        fontSize: Dimensions.fontSizeSmall,
-                      )),
-
-                      Text.rich(
-                        style: robotoMedium.copyWith(
-                          color: Theme.of(context).textTheme.bodyLarge?.color,
-                          fontSize: Dimensions.fontSizeSmall,
-                        ),
-                        TextSpan(children: [
-                          const TextSpan(text: ' # ',),
-                          TextSpan(text: '${transactionModel.id}'),
-                        ]),
-                      ),
-                    ]),
-
-                    Text(
-                      DateConverter.isoStringToLocalDateAndTime(transactionModel.createdAt!),
-                      style: titilliumRegular.copyWith(
-                        color: Theme.of(context).hintColor.withValues(),
-                        fontSize: Dimensions.fontSizeExtraSmall,
-                      ),
-                    ),
-
-                  ],
-                ),),
-
-                Center(
-                  child: Row(children: [
-
-                    SizedBox(width: Dimensions.iconSizeSmall, child: Image.asset(
-                      transactionModel.approved == 1 ? Images.approveIcon:transactionModel.approved == 2? Images.declineIcon : Images.pendingIcon,
-                    )),
-
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                      child: Text(getTranslated(transactionModel.approved == 2 ? 'denied' : transactionModel.approved == 1 ? 'approved' : 'pending', context)!,
-                        style: robotoMedium.copyWith(color: transactionModel.approved == 1 ? Colors.green : transactionModel.approved == 2 ?
-                        Colors.red : Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeDefault),
-                      ),
-                    ),
-                  ]))
-              ],
+    return AuraWaysideWidget(
+      on: on,
+      mark: AuraStateMark(answer.mark, size: 26),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          AuraPressWidget(
+            onTap: () => showAuraSheet<void>(
+                context,
+                (_) => TransactionDetailsWidget(
+                    transactionModel: transactionModel)),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: AuraShape.touch),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  AuraFairLineWidget(
+                    words:
+                        WithdrawStatePill(approved: transactionModel.approved),
+                    figure: AuraFigureText(
+                        PriceConverter.convertPrice(
+                            context, transactionModel.amount),
+                        size: 23,
+                        markColor: palette.accent),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(DayNames.dayAndHour(context, transactionModel.createdAt),
+                      style:
+                          AuraType.note.copyWith(color: palette.mutedText)),
+                ],
+              ),
             ),
           ),
-
-          const SizedBox(
-            height: Dimensions.paddingSizeSmall,
-          ),
-
-          Row(
-            children: [
-              Text(PriceConverter.convertPrice(context, transactionModel.amount), style: robotoBold.copyWith(
-                color: Theme.of(context).textTheme.bodyLarge?.color,
-                fontSize: Dimensions.fontSizeDefault,
-              )),
-
-              const Spacer(),
-
-              if(transactionModel.approved != 1 && transactionModel.approved != 2)
-                Consumer<WalletController>(
-                  builder: (context, walletController, child) {
-                    return InkWell(
-                      onTap:()=> cancelTransaction(context, transactionModel),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeMedium ,vertical: Dimensions.paddingSizeOrder),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.error.withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(getTranslated('cancel', context)!, style: robotoRegular.copyWith(
-                          color: Theme.of(context).colorScheme.error,
-                          fontSize: Dimensions.fontSizeSmall,
-                        )),
-                      ),
-                    );
-                  },
-                ),
-
-            ],
-          ),
-
-        ]),
-      ),
-    );
-  }
-
-  void _onTap(BuildContext context){
-    showModalBottomSheet(
-      backgroundColor: Colors.transparent,
-      context: context, builder: (_) =>  Wrap(
-        children: [
-          TransactionDetailsWidget(transactionModel: transactionModel,),
+          if (answer == WithdrawAnswer.none)
+            TextButton(
+              onPressed: () => cancelTransaction(context, transactionModel),
+              style: TextButton.styleFrom(
+                  foregroundColor: palette.error,
+                  minimumSize: const Size(AuraShape.touch, 44),
+                  padding: EdgeInsets.zero),
+              child: Text(getTranslated('delete_request', context)!),
+            ),
         ],
       ),
     );
   }
 }
 
-void cancelTransaction (BuildContext context, TransactionModel transactionModel) {
-  showDialog(context: context,barrierDismissible: false, builder: (BuildContext context){
-    return Consumer<WalletController>(
-      builder: (context, walletController, child) {
-        return ConfirmationDialogWidget(
-          icon: Images.deleteIcon,
-          description: getTranslated('are_you_sure_you_want', context),
-          refund: false,
-          isLoading: walletController.isLoading,
-          onYesPressed: () {
-            walletController.isLoading ?
-            const Center(child: CircularProgressIndicator()) : walletController.closeWithdrawRequest(transactionModel.id ?? 0, transactionModel.amount.toString()).then((value) {
-              if(value.response?.statusCode == 200) {
-                Navigator.pop(Get.context!);
-                Provider.of<TransactionController>(Get.context!, listen: false).getTransactionList(Get.context!, 'all','','');
-                showCustomSnackBarWidget(getTranslated('withdraw_request_deleted', Get.context!), Get.context!, isError: false);
-              }
-            });
-          },
-        );
-      },
+/// What the platform said to a request for money.
+enum WithdrawAnswer {
+  none('pending', AuraState.waiting, Icons.hourglass_empty_rounded),
+  yes('approved', AuraState.delivered, Icons.check_rounded),
+  no('denied', AuraState.gone, Icons.close_rounded);
+
+  const WithdrawAnswer(this.word, this.mark, this.icon);
+
+  final String word;
+  final AuraState mark;
+  final IconData icon;
+
+  static WithdrawAnswer of(int? approved) =>
+      switch (approved) { 1 => yes, 2 => no, _ => none };
+
+  Color colour(AuraPalette palette) => switch (this) {
+        yes => palette.success,
+        no => palette.error,
+        none => palette.warning,
+      };
+}
+
+/// How the request was answered, in a word.
+class WithdrawStatePill extends StatelessWidget {
+  const WithdrawStatePill({super.key, required this.approved});
+
+  final int? approved;
+
+  @override
+  Widget build(BuildContext context) {
+    final WithdrawAnswer answer = WithdrawAnswer.of(approved);
+
+    return AuraPillWidget(
+        text: getTranslated(answer.word, context)!,
+        color: answer.colour(AuraPalette.of(context)));
+  }
+}
+
+/// Takes a request back that nobody has answered yet, once it was asked whether that is meant.
+void cancelTransaction(
+        BuildContext context, TransactionModel transactionModel) =>
+    AuraAskWidget.show(
+      context,
+      title: getTranslated('delete_request', context)!,
+      note: getTranslated('are_you_sure_you_want', context)!,
+      action: getTranslated('delete_request', context)!,
+      onYes: () => _takeBack(transactionModel),
     );
-  });
+
+Future<void> _takeBack(TransactionModel transactionModel) async {
+  final ApiResponse answer =
+      await Provider.of<WalletController>(Get.context!, listen: false)
+          .closeWithdrawRequest(
+              transactionModel.id ?? 0, transactionModel.amount.toString());
+  if (answer.response?.statusCode != 200) return;
+
+  Provider.of<TransactionController>(Get.context!, listen: false)
+      .getTransactionList(Get.context!, 'all', '', '');
+  showCustomSnackBarWidget(
+      getTranslated('withdraw_request_deleted', Get.context!), Get.context!,
+      isError: false);
 }

@@ -1,119 +1,169 @@
-
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_apart.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_deed_sheet_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_paper_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_pill_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_press_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_receipt_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/controllers/delivery_man_controller.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/delivery_man_withdraw_model.dart';
-import 'package:syriacosmeticsmanger/helper/date_converter.dart';
-import 'package:syriacosmeticsmanger/helper/price_converter.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/helper/rider_words.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/screens/withdraw/withdraw_approve_deny_widget.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/screens/withdraw/withdraw_details_screen.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/screens/withdraw/withdraw_who_and_how_much_widget.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-class WithdrawCardWidget extends StatelessWidget {
-  final Withdraws? withdraw;
-  final int? index;
-  final bool isDetails;
-  const WithdrawCardWidget({super.key, this.withdraw, this.index, this.isDetails = false});
+/// What a delivery man asks to be paid. While it waits it is an open letter with both answers on it;
+/// answered, it is a quiet line that says what the answer was.
+class WithdrawCardWidget extends StatefulWidget {
+  const WithdrawCardWidget({super.key, required this.withdraw, required this.index});
+
+  final Withdraws withdraw;
+
+  /// Its place in the list of the controller, which marks it once it is answered.
+  final int index;
+
+  @override
+  State<WithdrawCardWidget> createState() => _WithdrawCardWidgetState();
+}
+
+class _WithdrawCardWidgetState extends State<WithdrawCardWidget> {
+  final TextEditingController noteController = TextEditingController();
+
+  @override
+  void dispose() {
+    noteController.dispose();
+    super.dispose();
+  }
+
+  bool get _waits => widget.withdraw.approved == 0;
+
+  void _open() => Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+          builder: (_) => WithdrawDetailsScreen(
+              withdraw: widget.withdraw, index: widget.index)));
+
+  Widget _who({bool isQuiet = false}) => WithdrawWhoAndHowMuchWidget(
+        name: widget.withdraw.rider?.fullName ?? '',
+        address: widget.withdraw.rider?.imageFullUrl?.path,
+        withdraw: widget.withdraw,
+        isQuiet: isQuiet,
+      );
+
+  @override
+  Widget build(BuildContext context) => _waits ? _letter(context) : _answered(context);
+
+  Widget _letter(BuildContext context) => AuraPaperWidget(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(16),
+        onTap: _open,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            _who(),
+            if (_said case final String said) ...<Widget>[
+              const SizedBox(height: 12),
+              Text(auraQuotesApart(said),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: AuraType.note
+                      .copyWith(color: AuraPalette.of(context).text)),
+            ],
+            const AuraDottedLineWidget(height: 26),
+            Row(spacing: 10, children: <Widget>[
+              Expanded(
+                child: AuraGraveButtonWidget(
+                    text: getTranslated('deny', context)!,
+                    onPressed: () => _answer(isApprove: false)),
+              ),
+              Expanded(
+                child: FilledButton(
+                    onPressed: () => _answer(isApprove: true),
+                    child: Text(getTranslated('approve', context)!)),
+              ),
+            ]),
+          ],
+        ),
+      );
+
+  String? get _said {
+    final String said = widget.withdraw.transactionNote?.trim() ?? '';
+
+    return said.isEmpty ? null : said;
+  }
+
+  Widget _answered(BuildContext context) => AuraPressWidget(
+        onTap: _open,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 6,
+            children: <Widget>[
+              _who(isQuiet: true),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 56),
+                child: WithdrawAnswerWidget(withdraw: widget.withdraw),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  void _answer({required bool isApprove}) => askAboutWithdraw(
+        context,
+        withdraw: widget.withdraw,
+        index: widget.index,
+        isApprove: isApprove,
+        note: noteController,
+        about: _who(),
+      );
+}
+
+/// Opens the sheet that answers [withdraw], and sends the answer once it is given there.
+void askAboutWithdraw(BuildContext context,
+        {required Withdraws withdraw,
+        required int? index,
+        required bool isApprove,
+        required TextEditingController note,
+        required Widget about}) =>
+    showAuraSheet<void>(
+      context,
+      (BuildContext context) => ApproveAndDenyWidget(
+        note: note,
+        isApprove: isApprove,
+        about: about,
+        title: getTranslated(
+            isApprove
+                ? 'approve_this_withdraw_request'
+                : 'deny_this_withdraw_request',
+            context),
+        onYesPressed: () => context
+            .read<DeliveryManController>()
+            .deliveryManWithdrawApprovedDenied(context, withdraw.id,
+                note.text.trim(), isApprove ? 1 : 2, index),
+      ),
+    );
+
+/// Where a request stands: waiting, paid or refused.
+class WithdrawAnswerWidget extends StatelessWidget {
+  const WithdrawAnswerWidget({super.key, required this.withdraw});
+
+  final Withdraws withdraw;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        if(!isDetails){
-          Navigator.push(context,
-              MaterialPageRoute(builder: (_) => WithdrawDetailsScreen (withdraw: withdraw, index: index,)));
-        }
-      },
+    final AuraPalette palette = AuraPalette.of(context);
+    final (String word, Color color) = switch (withdraw.approved) {
+      1 => ('approved', palette.success),
+      2 => ('denied', palette.error),
+      _ => ('pending', palette.warning),
+    };
 
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeExtraSmall,0,Dimensions.paddingSizeExtraSmall,Dimensions.paddingSizeSmall),
-        child: Container(
-          decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-              boxShadow: [BoxShadow(color: Theme.of(context).primaryColor.withValues(alpha:.125), blurRadius: 1,spreadRadius: 1,offset: const Offset(1,2))]
-
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
-
-            Container(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.only(topLeft: Radius.circular(Dimensions.paddingSizeExtraSmall),
-                      topRight: Radius.circular(Dimensions.paddingSizeExtraSmall)),
-                color: Theme.of(context).cardColor,
-                boxShadow: [BoxShadow(color: Theme.of(context).primaryColor.withValues(alpha:.07), blurRadius: 1, spreadRadius: 1, offset: const Offset(0,1))]
-              ),
-              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(text: '${getTranslated('xid', context)}# ', style: robotoRegular),
-                      TextSpan(
-                        text: withdraw!.id.toString(),
-                        style: robotoMedium,
-                      ),
-                    ],
-                  ),
-                ),
-
-                Container(padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                  decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor.withValues(alpha:.07),
-                  borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),),
-                  child: Text(PriceConverter.convertPrice(context, withdraw!.amount),
-                    style: robotoMedium.copyWith(color: Theme.of(context).primaryColor),),)
-              ],),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeSmall,),
-
-            Padding(
-              padding: const EdgeInsets.only(right: Dimensions.paddingSizeSmall,left: Dimensions.paddingSizeSmall,
-                  top: Dimensions.paddingSizeExtraSmall, bottom: Dimensions.paddingSizeExtraSmall),
-              child: Text(DateConverter.localDateToIsoStringAMPM(DateTime.parse(withdraw!.createdAt!)),
-                  style: robotoRegular.copyWith(color: Theme.of(context).hintColor)),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeExtraSmall,),
-
-            Padding(
-              padding: isDetails? const EdgeInsets.fromLTRB(Dimensions.paddingSizeSmall, 0, Dimensions.paddingSizeSmall, Dimensions.paddingSizeDefault):
-              const EdgeInsets.only(left: Dimensions.paddingSizeSmall, bottom: Dimensions.paddingSizeSmall, right: Dimensions.paddingSizeSmall),
-              child: Row( mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  withdraw!.approved ==1 ?
-                  const Icon(Icons.check_circle, size: Dimensions.iconSizeSmall,color: Colors.green):
-                  withdraw!.approved ==2 ?
-                  const Icon(Icons.cancel, size: Dimensions.iconSizeSmall, color: Colors.red):
-                  Icon(Icons.watch_later, size: Dimensions.iconSizeSmall, color: Theme.of(context).primaryColor),
-                  Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                    child: Text(withdraw!.approved ==1 ?
-                    getTranslated('approved', context)! :
-                    withdraw!.approved ==2 ?
-                    getTranslated('denied', context)!:
-                    getTranslated('pending', context)!,
-                        style: robotoRegular.copyWith(color:
-                        withdraw!.approved ==1 ?
-                        Colors.green:
-                        withdraw!.approved ==2 ?
-                        Colors.red:
-                        Theme.of(context).primaryColor
-                        )))
-                ],
-              ),
-            ),
-
-            withdraw!.transactionNote != null?
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeSmall, Dimensions.paddingSizeSmall,
-                  Dimensions.paddingSizeSmall, Dimensions.paddingSizeSmall),
-              child: Text('${getTranslated('note', context)} : ${withdraw!.transactionNote}',
-                maxLines: isDetails ? 50 : 1,
-                overflow: TextOverflow.ellipsis,
-                style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha:.9)),),
-            ): const SizedBox()
-
-          ],),
-        ),
-      ),
-    );
+    return AuraPillWidget(text: getTranslated(word, context)!, color: color);
   }
 }
-

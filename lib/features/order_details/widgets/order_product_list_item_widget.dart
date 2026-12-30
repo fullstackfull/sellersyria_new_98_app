@@ -1,388 +1,202 @@
-import 'dart:io';
-import 'dart:isolate';
-import 'dart:ui';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_downloader/flutter_downloader.dart';
 import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_photo_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_price_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_product_name_widget.dart';
+import 'package:syriacosmeticsmanger/data/model/image_full_url.dart';
 import 'package:syriacosmeticsmanger/features/order_details/controllers/order_details_controller.dart';
 import 'package:syriacosmeticsmanger/features/order_details/domain/models/order_details_model.dart';
-import 'package:syriacosmeticsmanger/features/order/domain/models/order_model.dart';
+import 'package:syriacosmeticsmanger/features/order_details/widgets/file_of_digital_goods_widget.dart';
 import 'package:syriacosmeticsmanger/features/product/domain/models/product_model.dart';
-import 'package:syriacosmeticsmanger/features/splash/controllers/splash_controller.dart';
-import 'package:syriacosmeticsmanger/features/splash/domain/models/config_model.dart';
-import 'package:syriacosmeticsmanger/helper/image_size_checker.dart';
+import 'package:syriacosmeticsmanger/helper/counted.dart';
+import 'package:syriacosmeticsmanger/helper/number_of.dart';
 import 'package:syriacosmeticsmanger/helper/price_converter.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/features/auth/controllers/auth_controller.dart';
-import 'package:syriacosmeticsmanger/utill/app_constants.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_image_widget.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_snackbar_widget.dart';
+import 'package:syriacosmeticsmanger/localization/served_words.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-import 'package:syriacosmeticsmanger/core/app_context.dart';
+/// One line of an order: its photograph with how many of it on the corner, its name and kind, and the
+/// price of one. A digital product has its file under it.
+class OrderedProductListItemWidget extends StatelessWidget {
+  const OrderedProductListItemWidget(
+      {super.key, required this.orderDetailsModel, required this.index});
 
+  final OrderDetailsModel orderDetailsModel;
 
+  /// Its place in the order, by which the download that is going on is told.
+  final int index;
 
-class OrderedProductListItemWidget extends StatefulWidget {
-  final OrderDetailsModel? orderDetailsModel;
-  final String? paymentStatus;
-  final OrderModel? orderModel;
-  final int? orderId;
-  final int? index;
-  final int? length;
-  const OrderedProductListItemWidget({super.key, this.orderDetailsModel, this.paymentStatus, this.orderModel, this.orderId, this.index, this.length});
+  bool get _isDigital =>
+      orderDetailsModel.productDetails?.productType == 'digital';
 
-  @override
-  State<OrderedProductListItemWidget> createState() => _OrderedProductListItemWidgetState();
-}
+  bool get _isMadeAfterTheSale =>
+      orderDetailsModel.productDetails?.digitalProductType ==
+      'ready_after_sell';
 
-class _OrderedProductListItemWidgetState extends State<OrderedProductListItemWidget> {
-  final ReceivePort _port = ReceivePort();
-
-
-  @override
-  void initState() {
-    super.initState();
-
-    IsolateNameServer.registerPortWithName(_port.sendPort, 'downloader_send_port');
-    _port.listen((dynamic data) {
-      setState((){ });
-    });
-
-    FlutterDownloader.registerCallback(downloadCallback);
-  }
-
-  static void downloadCallback(String id, int status, int progress) {
-    final SendPort? send = IsolateNameServer.lookupPortByName('downloader_send_port');
-    send?.send([id, status, progress]);
-  }
-
-
-  PlatformFile? fileNamed;
-  File? file;
-  int?  fileSize;
-  DigitalVariation? digitalVariation;
-  Variation? variation;
   @override
   Widget build(BuildContext context) {
-    if(widget.orderDetailsModel!.productDetails != null && widget.orderDetailsModel!.variant != null && widget.orderDetailsModel!.variant!.isNotEmpty && widget.orderDetailsModel!.productDetails?.productType == 'digital') {
-      for(DigitalVariation dv in widget.orderDetailsModel!.productDetails!.digitalVariation ?? []) {
-        if(dv.variantKey == widget.orderDetailsModel!.variant){
-          digitalVariation = dv;
-        }
-      }
-    }
+    final AuraPalette palette = AuraPalette.of(context);
+    final ProductDetails? product = orderDetailsModel.productDetails;
+    if (product == null) return const SizedBox.shrink();
 
-    if (widget.orderDetailsModel?.productDetails?.productType == 'physical' && widget.orderDetailsModel!.productDetails?.variation != null && widget.orderDetailsModel!.productDetails!.variation!.isNotEmpty) {
-      for(Variation v in widget.orderDetailsModel!.productDetails!.variation ?? []) {
-        if(v.type == widget.orderDetailsModel!.variant){
-          variation = v;
-        }
-      }
-    }
+    final String kind =
+        ServedWords.ofKind(orderDetailsModel.variant ?? '', context);
+    final int pieces = orderDetailsModel.qty ?? 0;
 
-    return  widget.orderDetailsModel!.productDetails != null?
-    Padding(
-      padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeExtraSmall),
-      child: Container(decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-          border: Border.all(width: .5, color: Theme.of(context).primaryColor.withValues(alpha:.125))),
-        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical:Dimensions.paddingSizeSmall),
-        child: Column( children: [
-          Row(mainAxisAlignment: MainAxisAlignment.start, children: [
-
-            Stack(children: [
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                  border: Border.all(width: .5, color: Theme.of(context).primaryColor.withValues(alpha:.125)),
-                ),
-                height: Dimensions.imageSize, width: Dimensions.imageSize,
-                child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: CustomImageWidget(height: Dimensions.imageSize, width: Dimensions.imageSize,
-                        image: '${widget.orderDetailsModel!.productDetails?.thumbnailFullUrl?.path}')
-                ),
-              ),
-
-              if((widget.orderDetailsModel?.productDetails?.discount ?? 0) > 0 || widget.orderDetailsModel?.productDetails?.clearanceSale != null)
-                Positioned(top: 10, left: 0, child: Container(height: 20,
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
-                  decoration: BoxDecoration(color: Theme.of(context).primaryColor,
-                    borderRadius: const BorderRadius.only(topRight: Radius.circular(Dimensions.paddingSizeExtraSmall), bottomRight: Radius.circular(Dimensions.paddingSizeExtraSmall)),),
-
-                  child: Center(
-                    child: Text(widget.orderDetailsModel?.productDetails?.clearanceSale != null ?
-                    PriceConverter.percentageCalculation(
-                      context,
-                      widget.orderDetailsModel?.productDetails?.unitPrice,
-                      widget.orderDetailsModel?.productDetails?.clearanceSale?.discountAmount,
-                      widget.orderDetailsModel?.productDetails?.clearanceSale?.discountType,
-                    ) :
-                    PriceConverter.percentageCalculation(
-                      context,
-                      widget.orderDetailsModel?.productDetails?.unitPrice,
-                      widget.orderDetailsModel?.productDetails?.discount,
-                      widget.orderDetailsModel?.productDetails?.discountType,
-                    ), style: titilliumRegular.copyWith(
-                      color: Theme.of(context).cardColor,
-                      fontSize: Dimensions.fontSizeSmall,
-                    )),
-                  ),
-                )),
-            ]),
-            const SizedBox(width: Dimensions.paddingSizeDefault),
-
-
-            Expanded(
-              child: Column(crossAxisAlignment:CrossAxisAlignment.start, children: [
-                Text(widget.orderDetailsModel!.productDetails?.name??'',
-                  style: titilliumSemiBold.copyWith(fontSize: Dimensions.fontSizeDefault,
-                      color: Theme.of(context).textTheme.bodyLarge?.color),
-                  maxLines: 1, overflow: TextOverflow.ellipsis),
-
-
-
-                Row( children: [
-                  (widget.orderDetailsModel!.productDetails!.discount! > 0 &&
-                      widget.orderDetailsModel!.productDetails!.discount!= null)?
-                  Text(PriceConverter.convertPrice(context,
-                      (widget.orderDetailsModel!.variant != null && widget.orderDetailsModel!.variant!.isNotEmpty && widget.orderDetailsModel!.productDetails?.productType == 'digital' && digitalVariation != null) ?
-                      double.parse(digitalVariation!.price!.toString()) :
-                      (widget.orderDetailsModel!.productDetails?.productType == 'physical' && widget.orderDetailsModel!.productDetails?.variation != null && widget.orderDetailsModel!.productDetails!.variation!.isNotEmpty) ?
-                      variation?.price ?? 0
-                          : widget.orderDetailsModel!.productDetails!.unitPrice!.toDouble()
-                  ),
-                    style: titilliumRegular.copyWith(color: Theme.of(context).colorScheme.error,fontSize: Dimensions.fontSizeSmall,
-                        decoration: TextDecoration.lineThrough),):const SizedBox(),
-                  SizedBox(width: widget.orderDetailsModel!.productDetails!.discount! > 0?
-                  Dimensions.paddingSizeDefault : 0),
-
-
-
-                  Text(PriceConverter.convertPrice(context,
-                      (widget.orderDetailsModel!.variant != null && widget.orderDetailsModel!.variant!.isNotEmpty && widget.orderDetailsModel!.productDetails?.productType == 'digital' && digitalVariation != null) ?
-                      double.parse(digitalVariation!.price!.toString()) :
-                      (widget.orderDetailsModel!.productDetails?.productType == 'physical' && widget.orderDetailsModel!.productDetails?.variation != null && widget.orderDetailsModel!.productDetails!.variation!.isNotEmpty) ?
-                      variation?.price ?? 0 :
-                      widget.orderDetailsModel!.productDetails!.unitPrice!.toDouble(),
-                      discount :widget.orderDetailsModel!.productDetails!.discount,
-                      discountType :widget.orderDetailsModel!.productDetails!.discountType),
-                    style: titilliumSemiBold.copyWith(color: Theme.of(context).primaryColor),),
-
-
-                ],),
-
-                // Padding(padding: const EdgeInsets.symmetric(vertical: 0.0),
-                //     child: widget.orderDetailsModel!.productDetails!.taxModel == 'exclude'?
-                //     Text('${getTranslated('tax', context)} ${PriceConverter.convertPrice(context, widget.orderDetailsModel!.tax)}',
-                //         style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)):
-                //     Text('${getTranslated('tax', context)} ${widget.orderDetailsModel!.productDetails!.taxModel}',
-                //         style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color))),
-
-                // const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                (widget.orderDetailsModel!.variant != null && widget.orderDetailsModel!.variant!.isNotEmpty) ?
-                Padding(padding: const EdgeInsets.only(top: 0.0),
-                  child: Text(widget.orderDetailsModel!.variant!,
-                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall,
-                        color: Theme.of(context).disabledColor,)),) : const SizedBox(),
-                // const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                Row(children: [
-                  Text(getTranslated('qty', context)!,
-                      style: titilliumRegular.copyWith(color: Theme.of(context).hintColor)),
-
-                  Text(': ${widget.orderDetailsModel!.qty}',
-                      style: titilliumRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color))]),
-
-              ]),
+    return Column(children: <Widget>[
+      MergeSemantics(
+        child: Row(children: <Widget>[
+          _Photo(url: product.thumbnailFullUrl?.path ?? '', pieces: pieces),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                AuraProductNameWidget(name: product.name, maxLines: 4),
+                if (kind.isNotEmpty)
+                  Text(kind,
+                      style: AuraType.note
+                          .copyWith(height: 1.4, color: palette.secondText)),
+                Text(Counted.pieces.inWords(context, pieces),
+                    semanticsLabel: '${getTranslated('qty', context)}: $pieces',
+                    style: AuraType.note
+                        .copyWith(height: 1.4, color: palette.mutedText)),
+              ],
             ),
-          ]),
-
-
-          SizedBox(height: widget.orderDetailsModel!.productDetails!.productType =='digital'?
-          Dimensions.paddingSizeSmall : 0),
-          widget.orderDetailsModel!.productDetails!.productType =='digital' ?
-          Consumer<OrderDetailsController>(
-              builder: (context, orderDetailsController, _) {
-                return Row(mainAxisAlignment: MainAxisAlignment.end,crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  InkWell(onTap : () async {
-                    if(widget.orderDetailsModel!.productDetails!.digitalProductType == 'ready_after_sell' &&
-                        widget.orderDetailsModel!.digitalFileAfterSell == null ){
-                      showCustomSnackBarWidget(getTranslated('product_not_uploaded_yet', context), context, isToaster: true);
-
-                    }else{
-                      _downloadProduct(widget.index!);
-                    }
-
-                  },
-                    child:  Container(
-                      height: 38,width: 120,
-                      decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                          color: Theme.of(context).primaryColor
-                      ),
-                      alignment: Alignment.center,
-                      child: (orderDetailsController.isDownloadLoading &&  orderDetailsController.downloadIndex == widget.index) ? const SizedBox(height: 25, width: 25, child: CircularProgressIndicator(color: Colors.white)) : Center(child: Row(mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text('${getTranslated('download', context)}',
-                              style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall,color: Colors.white)),
-                          const SizedBox(width: Dimensions.paddingSizeSmall),
-                          SizedBox(width: Dimensions.iconSizeDefault,
-                              child: Image.asset(Images.download, color: Colors.white))
-                        ],
-                      )),
-                    ),
-                  ),
-                  const SizedBox(width: Dimensions.paddingSizeDefault),
-                  widget.orderDetailsModel!.productDetails!.digitalProductType == 'ready_after_sell' ?
-                  Expanded(
-                    child: Column(children: [
-                      InkWell(onTap: ()async {
-                        List<String> allowedFileExtensions = [];
-                        allowedFileExtensions.addAll(AppConstants.disallowedExtensions);
-
-                        if(AppConstants.demo) {
-                          allowedFileExtensions.addAll(['zip']);
-                        }
-
-                        FilePickerResult? result = await FilePicker.platform.pickFiles(
-                          type: FileType.custom,
-                          allowedExtensions: allowedFileExtensions,
-                        );
-
-                        bool hasInvalidFile = false;
-
-                        if(result != null) {
-                          if (allowedFileExtensions.contains(result.files.first.extension?.toLowerCase())) {
-                            hasInvalidFile = true;
-                            result = null;
-                          }
-                        }
-
-                        if(hasInvalidFile) {
-                          showCustomSnackBarWidget('${getTranslated('invalid_file_type', Get.context!)} ', Get.context!, sanckBarType: SnackBarType.error);
-                        }
-
-                        ConfigModel? configModel = Provider.of<SplashController>(Get.context!, listen: false).configModel;
-
-                        if (result != null) {
-                          file = File(result.files.single.path!);
-                          double fileSizeInMB = ImageValidationHelper.getFileSizeFromFile(file!);
-
-                          if(fileSizeInMB > (configModel?.systemGeneralFileUploadMaxSize ?? AppConstants.fileImageMaxLimit)) {
-                            if(context.mounted){
-                              showCustomSnackBarWidget('${getTranslated('maximum_image_size', context)} ${(configModel?.systemGeneralFileUploadMaxSize ?? AppConstants.fileImageMaxLimit)}MB', context, sanckBarType: SnackBarType.warning);
-                            }
-                          } else {
-                            fileSize = await file!.length();
-                            fileNamed = result.files.first;
-                            orderDetailsController.setSelectedFileName(file);
-                          }
-                        } else {
-
-                        }
-                      },
-                        child: Builder(
-                            builder: (context) {
-                              return Column(mainAxisAlignment: MainAxisAlignment.center,crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    widget.orderDetailsModel!.digitalFileAfterSell != null && fileNamed == null?
-                                    Text(widget.orderDetailsModel!.digitalFileAfterSell!, maxLines: 2,overflow: TextOverflow.ellipsis,
-                                        style: robotoRegular.copyWith()):
-                                    Text(fileNamed != null? fileNamed?.name??'':'',maxLines: 2,overflow: TextOverflow.ellipsis,
-                                        style: robotoRegular.copyWith()),
-                                    fileNamed == null?
-                                    Container(
-                                      padding: const EdgeInsetsDirectional.only(start: 5),
-                                      height: 38,
-                                      decoration: BoxDecoration(
-                                          borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                                          color: Theme.of(context).colorScheme.onTertiaryContainer
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Center(child: Row(mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Text('${getTranslated('choose_file', context)}',
-                                            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color:Colors.white),),
-                                          const SizedBox(width: Dimensions.paddingSizeSmall),
-                                          RotatedBox(
-                                            quarterTurns:2,
-                                            child: SizedBox(width: Dimensions.iconSizeDefault,
-                                                child: Image.asset(Images.download, color : Colors.white)),
-                                          )
-                                        ],
-                                      )),
-                                    ):const SizedBox(),
-                                  ]);
-                            }
-                        ),
-                      ),
-
-                      fileNamed != null?
-                      InkWell(
-                        onTap:(){
-                          Provider.of<OrderDetailsController>(context, listen: false).uploadReadyAfterSellDigitalProduct(context, orderDetailsController.selectedFileForImport,
-                              Provider.of<AuthController>(context, listen: false).getUserToken(), widget.orderDetailsModel!.id.toString());
-                        },
-                        child: Container(
-                          height: 38,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                            color: Theme.of(context).colorScheme.onTertiaryContainer,
-                          ),
-                          alignment: Alignment.center,
-                          child: Center(child: orderDetailsController.isUploadLoading ?
-                          SizedBox(height: 25, width: 25, child: CircularProgressIndicator(color: Theme.of(context).cardColor)) :
-                          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-
-                            Text('${getTranslated('upload', context)}',
-                              style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall,color: Theme.of(context).cardColor),),
-                            const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                            RotatedBox(
-                              quarterTurns:2,
-                              child: SizedBox(width: Dimensions.iconSizeDefault,
-                                child: Image.asset(Images.downloadFile, color: Theme.of(context).cardColor),),
-                            ),
-                          ])),
-                        ),
-                      ) : const SizedBox(),
-                    ]),
-                  ) : const SizedBox()
-                ]);
-              }
-          ) : const SizedBox(),
-
-
-        ],
-        ),
+          ),
+          const SizedBox(width: 12),
+          _PriceOfOne(product: product, price: _price, pieces: pieces),
+        ]),
       ),
-    ) : const SizedBox();
+      if (_isDigital)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: FileOfDigitalGoodsWidget(
+            goods: orderDetailsModel,
+            index: index,
+            isMadeAfterTheSale: _isMadeAfterTheSale,
+            onDownload: () => _downloadProduct(context),
+          ),
+        ),
+    ]);
   }
 
-  void _downloadProduct(int index ){
-    String url = widget.orderDetailsModel!.productDetails!.digitalProductType == 'ready_after_sell'?
-    '${widget.orderDetailsModel?.digitalFileAfterSellFullUrl?.path}':
-    '${widget.orderDetailsModel?.productDetails?.digitalFileReadyFullUrl?.path}';
+  /// Of the kind that was chosen, where the product has kinds.
+  double get _price {
+    final ProductDetails product = orderDetailsModel.productDetails!;
+    final String? chosen = orderDetailsModel.variant;
+    final List<Variation> kinds = product.variation ?? const <Variation>[];
 
-    String filename = widget.orderDetailsModel!.productDetails!.digitalProductType == 'ready_after_sell'?
-    '${widget.orderDetailsModel?.digitalFileAfterSellFullUrl?.key}':
-    '${widget.orderDetailsModel?.productDetails?.digitalFileReadyFullUrl?.key}';
-
-    Provider.of<OrderDetailsController>(context, listen: false).productDownload(
-        url: url,
-        fileName: filename,
-        index: index
-    );
+    if (_isDigital && (chosen?.isNotEmpty ?? false)) {
+      for (final DigitalVariation kind
+          in product.digitalVariation ?? const <DigitalVariation>[]) {
+        if (kind.variantKey == chosen) {
+          return doubleOf(kind.price) ?? 0;
+        }
+      }
+    }
+    if (product.productType == 'physical' && kinds.isNotEmpty) {
+      return kinds
+              .where((Variation kind) => kind.type == chosen)
+              .lastOrNull
+              ?.price ??
+          0;
+    }
+    return product.unitPrice?.toDouble() ?? 0;
   }
 
+  void _downloadProduct(BuildContext context) {
+    // Read, not interpolated. A file the platform cannot address answers `path: null` beside its 404, and interpolating that
+    // null handed the downloader the four letters "null" as a URL (K-17).
+    final ImageFullUrl? file = _isMadeAfterTheSale
+        ? orderDetailsModel.digitalFileAfterSellFullUrl
+        : orderDetailsModel.productDetails?.digitalFileReadyFullUrl;
+
+    String url = file?.path ?? '';
+
+    context.read<OrderDetailsController>().productDownload(
+        url: url, fileName: file?.key ?? '', index: index);
+  }
 }
 
+/// More than one of a thing is easily overlooked while an order is packed: the count lies on the picture.
+class _Photo extends StatelessWidget {
+  const _Photo({required this.url, required this.pieces});
 
+  final String url;
+  final int pieces;
 
+  @override
+  Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
 
+    return ExcludeSemantics(
+      child: Stack(clipBehavior: Clip.none, children: <Widget>[
+        AuraPhotoWidget.arched(url: url, size: 66),
+        if (pieces > 1)
+          PositionedDirectional(
+            bottom: -5,
+            end: -7,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              alignment: Alignment.center,
+              decoration: ShapeDecoration(
+                shape: StadiumBorder(
+                    side: BorderSide(color: palette.surface, width: 2)),
+                color: palette.badge,
+              ),
+              child: Text('$pieces',
+                  style: AuraType.words(
+                      15, FontWeight.w800, palette.onBadge)),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+class _PriceOfOne extends StatelessWidget {
+  const _PriceOfOne(
+      {required this.product, required this.price, required this.pieces});
+
+  final ProductDetails product;
+  final double price;
+  final int pieces;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isReduced = (product.discount ?? 0) > 0;
+    final bool isInTheSale = product.clearanceSale != null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: <Widget>[
+        AuraPriceWidget(
+          align: CrossAxisAlignment.end,
+          now: PriceConverter.convertPrice(context, price,
+              discount: product.discount, discountType: product.discountType),
+          before:
+              isReduced ? PriceConverter.convertPrice(context, price) : null,
+          off: isReduced || isInTheSale
+              ? PriceConverter.percentageCalculation(
+                  context,
+                  product.unitPrice,
+                  isInTheSale
+                      ? product.clearanceSale?.discountAmount
+                      : product.discount,
+                  isInTheSale
+                      ? product.clearanceSale?.discountType
+                      : product.discountType,
+                )
+              : null,
+        ),
+        if (pieces > 1)
+          Text(getTranslated('each_piece', context)!,
+              style: AuraType.small.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: AuraPalette.of(context).mutedText)),
+      ],
+    );
+  }
+}

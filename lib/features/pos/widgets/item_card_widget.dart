@@ -1,203 +1,150 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:syriacosmeticsmanger/features/pos/domain/models/cart_model.dart';
-import 'package:syriacosmeticsmanger/helper/debounce_helper.dart';
-import 'package:syriacosmeticsmanger/helper/price_converter.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_grow_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_haptics.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_name_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_photo_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_price_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_product_name_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stepper_widget.dart';
 import 'package:syriacosmeticsmanger/features/pos/controllers/cart_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/images.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_image_widget.dart';
+import 'package:syriacosmeticsmanger/features/pos/domain/models/cart_model.dart';
+import 'package:syriacosmeticsmanger/helper/price_converter.dart';
+import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
+import 'package:syriacosmeticsmanger/localization/served_words.dart';
+import 'package:syriacosmeticsmanger/theme/aura_letters.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
-class ItemCartWidget extends StatefulWidget {
-  final CartModel? cartModel;
-  final int? index;
-  final void Function() onChanged;
-  const ItemCartWidget({super.key, this.cartModel, this.index, required this.onChanged});
+/// One line of the bill, read like the line of a receipt: how many, what, and what they come to. The line that is touched
+/// opens and shows how to change it.
+class ItemCartWidget extends StatelessWidget {
+  const ItemCartWidget({
+    super.key,
+    required this.line,
+    required this.isOpen,
+    required this.onTap,
+    required this.onRemoved,
+  });
 
-  @override
-  State<ItemCartWidget> createState() => _ItemCartWidgetState();
-}
+  final CartModel line;
+  final bool isOpen;
+  final VoidCallback onTap;
+  final VoidCallback onRemoved;
 
-class _ItemCartWidgetState extends State<ItemCartWidget> {
-  final DebounceHelper _debounce = DebounceHelper(milliseconds: 500);
+  static const double _photo = 52;
+
+  void _take(BuildContext context, int quantity) {
+    final CartController till =
+        Provider.of<CartController>(context, listen: false);
+    till
+      ..setQuantity(
+          context, quantity > line.quantity!, till.lines.indexOf(line))
+      ..askForTheTaxSoon();
+  }
 
   @override
   Widget build(BuildContext context) {
-    double? price;
-    if (widget.cartModel?.variation != null) {
-      price = widget.cartModel?.variation?.price;
-    } else if (widget.cartModel?.varientKey != null) {
-      price = widget.cartModel?.digitalVariationPrice;
-    } else {
-      price = widget.cartModel?.price;
-    }
+    final AuraPalette palette = AuraPalette.of(context);
 
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall),
-      child: Dismissible(
-        key: UniqueKey(),
-        direction: DismissDirection.endToStart,
-        background: Container(
-          color: Theme.of(context).colorScheme.error,
-          alignment: AlignmentDirectional.centerEnd,
-          padding: const EdgeInsetsDirectional.only(end: Dimensions.paddingSizeDefault),
-          child: const Icon(Icons.delete, color: Colors.white),
-        ),
-        onDismissed: (DismissDirection direction) {
-          Provider.of<CartController>(context, listen: false).removeFromCart(widget.index!);
-          widget.onChanged();
-          Provider.of<CartController>(context, listen: false).getTaxAmount();
+    return Column(children: <Widget>[
+      InkWell(
+        borderRadius: BorderRadius.circular(AuraShape.inner),
+        highlightColor: Colors.transparent,
+        onTap: () {
+          AuraHaptics.selection();
+          onTap();
         },
-        child: Container(
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            // borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            boxShadow: [
-              BoxShadow(
-                color: Theme.of(context).primaryColor.withValues(alpha: 0.05),
-                spreadRadius: 1, blurRadius: 5, offset: const Offset(0, 2)
-              )
-            ]
-          ),
-          padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeMedium),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                height: 40, width: 40,
-                decoration: BoxDecoration(
-                  border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.1)),
-                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                  child: CustomImageWidget(
-                    image: '${widget.cartModel!.product!.thumbnailFullUrl?.path}',
-                    placeholder: Images.placeholderImage,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-              const SizedBox(width: Dimensions.paddingSizeSmall),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${widget.cartModel!.product!.name}',
-                            maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: robotoRegular.copyWith(
-                                fontSize: Dimensions.fontSizeDefault,
-                                color: Theme.of(context).textTheme.bodyLarge?.color
-                            ),
-                          ),
-                        ),
-                        InkWell(
-                          onTap: () {
-                            Provider.of<CartController>(context, listen: false).removeFromCart(widget.index!);
-                            widget.onChanged();
-                            Provider.of<CartController>(context, listen: false).getTaxAmount();
-                          },
-                          child: Icon(Icons.close, size: 20, color: Theme.of(context).hintColor),
-                        )
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-
-
-                    Text(
-                      PriceConverter.convertPrice(context, price!),
-                      style: robotoRegular.copyWith(
-                        fontSize: Dimensions.fontSizeSmall,
-                        color: Theme.of(context).textTheme.bodyLarge?.color
-                      ),
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const SizedBox(),
-                        // Text(
-                        //   getTranslated('tax_included', context) ?? 'Tax Included',
-                        //   style: robotoRegular.copyWith(
-                        //       fontSize: Dimensions.fontSizeSmall,
-                        //       color: Theme.of(context).hintColor
-                        //   ),
-                        // ),
-
-                        Consumer<CartController>(
-                          builder: (context, cartController, _) {
-                            return Row(
-                              children: [
-                                InkWell(
-                                  onTap: () {
-                                    cartController.setQuantity(context, false, widget.index, showToaster: true);
-                                    widget.onChanged();
-                                    _debounce.run(() => cartController.getTaxAmount());
-                                  },
-                                  child: Container(
-                                    width: 28, height: 28,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: Theme.of(context).cardColor,
-                                      border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.2)),
-                                    ),
-                                    child: Icon(Icons.remove, size: 16, color: Theme.of(context).textTheme.bodyLarge?.color),
-                                  ),
-                                ),
-
-                                SizedBox(
-                                  width: 30,
-                                  child: Center(
-                                    child: Text(
-                                        widget.cartModel!.quantity.toString(),
-                                        style: robotoBold.copyWith(
-                                            fontSize: Dimensions.fontSizeLarge,
-                                            color: Theme.of(context).textTheme.bodyLarge?.color
-                                        )
-                                    ),
-                                  ),
-                                ),
-
-                                InkWell(
-                                  onTap: () {
-                                    cartController.setQuantity(context, true, widget.index, showToaster: true);
-                                    widget.onChanged();
-                                    _debounce.run(() => cartController.getTaxAmount());
-                                  },
-                                  child: Container(
-                                    width: 28, height: 28,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: Theme.of(context).primaryColor,
-                                    ),
-                                    child: const Icon(Icons.add, size: 16, color: Colors.white),
-                                  ),
-                                ),
-                              ],
-                            );
-                          }
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
+        child: Semantics(
+          button: true,
+          expanded: isOpen,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            child: Row(spacing: 12, children: <Widget>[
+              _picture(palette),
+              Expanded(child: _words(context, palette)),
+              _worth(context),
+            ]),
           ),
         ),
       ),
-    );
+      AuraGrowWidget(
+        child: isOpen
+            ? _changes(context, palette)
+            : const SizedBox(width: double.infinity),
+      ),
+    ]);
   }
+
+  Widget _picture(AuraPalette palette) => Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.bottomCenter,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 9),
+            child: AuraPhotoWidget.arched(
+                url: line.product?.thumbnailFullUrl?.path ?? '', size: _photo),
+          ),
+          Container(
+            constraints: const BoxConstraints(minWidth: 34),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: palette.surfaceOver,
+              borderRadius: BorderRadius.circular(AuraShape.button),
+              border: Border.all(color: palette.strongBorder),
+            ),
+            child: Text('× ${line.quantity}',
+                textDirection: TextDirection.ltr,
+                textAlign: TextAlign.center,
+                style: AuraType.figure(15, weight: 600, color: palette.text)),
+          ),
+        ],
+      );
+
+  Widget _words(BuildContext context, AuraPalette palette) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          AuraProductNameWidget(
+              name: line.product?.name,
+              maxLines: AuraLetters.areLarge(context) ? 4 : 2),
+          if (line.kind != null)
+            AuraNameText(ServedWords.ofKind(line.kind!, context),
+                maxLines: 1,
+                style: AuraType.note.copyWith(color: palette.mutedText)),
+        ],
+      );
+
+  Widget _worth(BuildContext context) => ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 118),
+        child: AuraPriceWidget(
+          now: PriceConverter.convertPrice(context, line.toPay),
+          before: line.takenOff > 0
+              ? PriceConverter.convertPrice(context, line.worth)
+              : null,
+          align: CrossAxisAlignment.end,
+        ),
+      );
+
+  Widget _changes(BuildContext context, AuraPalette palette) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(children: <Widget>[
+          AuraStepperWidget(
+            quantity: line.quantity ?? 1,
+            most: line.most,
+            onChanged: (int quantity) => _take(context, quantity),
+          ),
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                    foregroundColor: palette.error,
+                    minimumSize: const Size(0, AuraShape.touch)),
+                onPressed: onRemoved,
+                icon: const Icon(Icons.delete_outline_rounded, size: 19),
+                label: Text(getTranslated('take_off_the_bill', context)!),
+              ),
+            ),
+          ),
+        ]),
+      );
 }

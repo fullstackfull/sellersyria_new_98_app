@@ -1,123 +1,70 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_face_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_figure_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_name_text.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_press_widget.dart';
+import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stars_widget.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/domain/model/top_delivery_man.dart';
-import 'package:syriacosmeticsmanger/helper/color_helper.dart';
-import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
-import 'package:syriacosmeticsmanger/localization/controllers/localization_controller.dart';
-import 'package:syriacosmeticsmanger/theme/controllers/theme_controller.dart';
-import 'package:syriacosmeticsmanger/utill/dimensions.dart';
-import 'package:syriacosmeticsmanger/utill/styles.dart';
-import 'package:syriacosmeticsmanger/common/basewidgets/custom_image_widget.dart';
+import 'package:syriacosmeticsmanger/features/delivery_man/helper/rider_words.dart';
 import 'package:syriacosmeticsmanger/features/delivery_man/screens/delivery_man_details_screen.dart';
+import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 
+/// A delivery man under the podium: his place, his face, his stars and how many orders he delivered.
 class TopDeliveryManWidget extends StatelessWidget {
+  const TopDeliveryManWidget(
+      {super.key, this.deliveryMan, required this.place});
+
   final DeliveryMan? deliveryMan;
-  const TopDeliveryManWidget({super.key, this.deliveryMan});
+
+  /// His place among the best, from one.
+  final int place;
 
   @override
   Widget build(BuildContext context) {
+    final AuraPalette palette = AuraPalette.of(context);
+    final DeliveryMan rider = deliveryMan!;
 
-    double ratting = (deliveryMan?.rating?.isNotEmpty ?? false) ?  double.parse('${deliveryMan?.rating?[0].average}') : 0;
-    return GestureDetector(
-      onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => DeliveryManDetailsScreen(deliveryMan: deliveryMan))),
+    return AuraPressWidget(
+      onTap: () => openRider(context, rider),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeExtraSmall,0,Dimensions.paddingSizeExtraSmall,Dimensions.paddingSizeExtraSmall),
-        child: Column(children: [
-            Container(decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                boxShadow: [BoxShadow(color: Provider.of<ThemeController>(context, listen: false).darkTheme?Theme.of(context).primaryColor.withValues(alpha:0):
-                Theme.of(context).primaryColor.withValues(alpha:.125),
-                    blurRadius: 1,spreadRadius: 1,offset: const Offset(0,1))]
-
-              ),
-              child: Column(children: [
-                Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeLarge),
-                  child: Container(decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor.withValues(alpha:.10),
-                    borderRadius: BorderRadius.circular(100),
-                    border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:.1), width: .5)),
-                    width: Provider.of<LocalizationController>(context, listen: false).isLtr?  75: 72,
-                    height: Provider.of<LocalizationController>(context, listen: false).isLtr?  75: 72,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(100),
-                      child: CustomImageWidget(image: '${deliveryMan!.imageFullUrl?.path}',
-                        height: Dimensions.imageSize,width: Dimensions.imageSize,)
-
-                    ),
-                  ),
-                ),
-                const SizedBox(height: Dimensions.paddingSizeExtraSmall,),
-                Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                      child: Text('${deliveryMan!.fName!} ${deliveryMan!.lName!}',textAlign: TextAlign.center,
-                        style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color),
-                        maxLines: 1, overflow: TextOverflow.ellipsis
-                      ),
-                    ),
-                    const SizedBox(height: Dimensions.paddingSeven),
-
-                  ],),
-                ),
-                Container(
-                  width: MediaQuery.of(context).size.width/2,
-                  padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeSmall),
-                  decoration: BoxDecoration(
-                    color: ColorHelper.blendColors(Theme.of(context).cardColor, Theme.of(context).primaryColor, 0.15),
-                    borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(Dimensions.paddingSizeExtraSmall),
-                      bottomRight: Radius.circular(Dimensions.paddingSizeExtraSmall)
-                    )
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Text('${getTranslated('order_deliver', context)} : ',
-                           style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color),
-                          ),
-
-                          Text(NumberFormat.compact().format(deliveryMan?.deliveredOrderCount ?? 0),
-                            style: robotoRegular.copyWith(color: Theme.of(context).primaryColor),
-                          ),
-                        ],
-                      ),
-
-
-                      if(ratting == 0)
-                        const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                        Row(
-                        children: [
-                          if(ratting > 0)
-                          Text('${getTranslated('rating', context)} : ',
-                            style: robotoRegular.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color),),
-
-
-                          if(ratting > 0) Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 2.0),
-                              child: Text(ratting.toStringAsFixed(1), style: robotoMedium.copyWith(
-                                fontSize: Dimensions.fontSizeSmall,
-                                color: Theme.of(context).primaryColor,
-                              )),
-                            ),
-
-                            const Icon(Icons.star_rate_rounded, color: Colors.orange, size: Dimensions.paddingSizeDefault),
-                          ]),
-                        ],
-                      ),
-                    ],
-                  ),
-                )
-              ],),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(children: <Widget>[
+          SizedBox(
+            width: 30,
+            child: Text('$place',
+                textAlign: TextAlign.center,
+                style: AuraType.figure(20,
+                    weight: 300, color: palette.mutedText)),
+          ),
+          const SizedBox(width: 10),
+          AuraFaceWidget(
+              name: rider.fullName,
+              address: rider.imageFullUrl?.path,
+              size: 46),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 3,
+              children: <Widget>[
+                AuraNameText(rider.fullName,
+                    maxLines: 2,
+                    style: AuraType.label
+                        .copyWith(fontSize: 15.5, color: palette.text)),
+                if (rider.stars case final double stars)
+                  AuraStarsWidget(rating: stars, size: 15),
+              ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 12),
+          AuraFigureText('${rider.deliveredOrderCount ?? 0}', size: 21),
+        ]),
       ),
     );
   }
 }
+
+void openRider(BuildContext context, DeliveryMan rider) => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+        builder: (_) => DeliveryManDetailsScreen(deliveryMan: rider)));
