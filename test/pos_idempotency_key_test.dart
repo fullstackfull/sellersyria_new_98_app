@@ -26,9 +26,10 @@ class _RecordingAdapter implements HttpClientAdapter {
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     requests.add(options);
 
-    return ResponseBody.fromString(body, status, headers: <String, List<String>>{
-      Headers.contentTypeHeader: <String>[type],
-    });
+    return ResponseBody.fromString(body, status,
+        headers: <String, List<String>>{
+          Headers.contentTypeHeader: <String>[type],
+        });
   }
 
   @override
@@ -144,7 +145,8 @@ void main() {
       });
     }
 
-    for (final (int status, String type, String body) in <(int, String, String)>[
+    for (final (int status, String type, String body)
+        in <(int, String, String)>[
       (200, 'text/html', '<html>One moment</html>'),
       (200, Headers.jsonContentType, '{"order_i'),
       (200, Headers.jsonContentType, ''),
@@ -154,20 +156,26 @@ void main() {
       (504, 'text/html', '<html>Gateway timeout</html>'),
       (524, Headers.jsonContentType, '{"status": 524}'),
     ]) {
-      test('has no answer where a $status brought ${body.isEmpty ? 'nothing' : body}', () async {
+      test(
+          'has no answer where a $status brought ${body.isEmpty ? 'nothing' : body}',
+          () async {
         final env = await _repository();
         env.adapter
           ..status = status
           ..type = type
           ..body = body;
 
-        final ApiResponse answer = await env.repository.placeOrder(_sale(), idempotencyKey: PosIdempotencyKey.generate());
+        final ApiResponse answer = await env.repository
+            .placeOrder(_sale(), idempotencyKey: PosIdempotencyKey.generate());
 
-        expect(answer.response, isNull, reason: 'it goes to the outbox with its key; told as refused, the next press would be a second sale');
+        expect(answer.response, isNull,
+            reason:
+                'it goes to the outbox with its key; told as refused, the next press would be a second sale');
       });
     }
 
-    test('is replayed under the same key, whatever the body is read back as', () async {
+    test('is replayed under the same key, whatever the body is read back as',
+        () async {
       final env = await _repository();
       final String key = PosIdempotencyKey.generate();
 
