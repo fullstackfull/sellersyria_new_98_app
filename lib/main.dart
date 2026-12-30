@@ -15,6 +15,7 @@ import 'package:syriacosmeticsmanger/theme/aura_ground.dart';
 import 'package:syriacosmeticsmanger/theme/aura_look.dart';
 import 'package:syriacosmeticsmanger/theme/aura_page_transitions.dart';
 import 'package:syriacosmeticsmanger/data/datasource/remote/dio/dio_client.dart';
+import 'package:syriacosmeticsmanger/helper/store_log.dart';
 import 'package:syriacosmeticsmanger/helper/app_health_reporter.dart';
 import 'package:syriacosmeticsmanger/helper/crash_reports.dart';
 import 'package:syriacosmeticsmanger/features/addProduct/controllers/add_product_image_controller.dart';
@@ -99,6 +100,7 @@ Stream<LicenseEntry> _licencesOfTheLetters() async* {
 }
 
 Future<void> main() async {
+  writeNothingInAStoreBuild();
   runZonedGuarded<Future<void>>(() async {
     WidgetsFlutterBinding.ensureInitialized();
     LicenseRegistry.addLicense(_licencesOfTheLetters);
