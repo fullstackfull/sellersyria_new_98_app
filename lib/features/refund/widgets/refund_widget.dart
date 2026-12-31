@@ -88,8 +88,8 @@ class _Waiting extends StatelessWidget {
                     words: Text(refund.product?.name ?? '',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AuraType.note.copyWith(
-                            height: 1.4, color: palette.secondText)),
+                        style: AuraType.note
+                            .copyWith(height: 1.4, color: palette.secondText)),
                     figure: AuraFigureText(
                         PriceConverter.convertPrice(context, refund.amount),
                         size: 24,
@@ -127,7 +127,11 @@ class _Decided extends StatelessWidget {
             AuraFairLineWidget(
               words: Text(
                   refund.customerName ??
-                      getTranslated('customer_not_available', context)!,
+                      getTranslated(
+                          refund.isOfAGuest
+                              ? 'guest_customer'
+                              : 'customer_not_available',
+                          context)!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AuraType.label
