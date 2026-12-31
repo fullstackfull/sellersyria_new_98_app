@@ -64,6 +64,7 @@ void main() {
       const List<String> allowed = <String>[
         'package:syriacosmeticsmanger/features/platform_admin/',
         'package:syriacosmeticsmanger/common/basewidgets/',
+        'package:syriacosmeticsmanger/helper/amount_in_words.dart',
         'package:syriacosmeticsmanger/helper/counted.dart',
         'package:syriacosmeticsmanger/helper/date_converter.dart',
         'package:syriacosmeticsmanger/helper/day_names.dart',
@@ -408,7 +409,7 @@ void main() {
       'forgetDevice': '/devices/{id} -- forgetting one of them',
       'auditLogs':
           "/audit-logs -- the viewer's own actions, already bounded by the grant",
-      // The calls whose market is the ROW'S and not the caller's: three acts of daily operations and one read. Each
+      // The calls whose market is the ROW'S and not the caller's. Each
       // names the row in its path and nothing else, and the server resolves that row against the live grant, which IS
       // the market check. A client that could name a market here could name another market's row (GCC-20 level 2).
       //
@@ -440,8 +441,24 @@ void main() {
           "/orders/{id}/step -- the order's own market, read off the row (F-036)",
       'moveOrder':
           "/orders/{id}/step -- the order's own market, read off the row (F-036)",
+      'orderEnding':
+          "/orders/{id}/delivery, /cancellation -- the order's own market, read off the row (SEL-04)",
+      'endOrder':
+          "/orders/{id}/delivery, /cancellation -- the order's own market, read off the row (SEL-04)",
+      'orderRider':
+          "/orders/{id}/rider -- the order's own market, read off the row (SEL-04)",
+      'appointRider':
+          "/orders/{id}/rider -- the order's own market, read off the row (SEL-04)",
+      'offlinePayment':
+          "/orders/{id}/offline-payment -- the order's own market, read off the row (SEL-04)",
+      'confirmOfflinePayment':
+          "/orders/{id}/offline-payment -- the order's own market, read off the row (SEL-04)",
       'openOrCloseSupportIssue':
           "/support-issues/{id}/status -- the issue's own market, read off the row (F-036)",
+      'conversation':
+          "/support-issues/{id}/answers -- the issue's own market, read off the row (SEL-04)",
+      'answerCustomer':
+          "/support-issues/{id}/answers -- the issue's own market, read off the row (SEL-04)",
       'themes':
           '/themes -- the markets and the theme of each, bounded by the grant as the markets are (F-037)',
       'alertEntities':
