@@ -18,6 +18,7 @@ import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stage_name_wid
 import 'package:syriacosmeticsmanger/common/basewidgets/aura/aura_stage_widget.dart';
 import 'package:syriacosmeticsmanger/common/basewidgets/aura/show_aura_sheet.dart';
 import 'package:syriacosmeticsmanger/features/platform_admin/domain/models/platform_admin_trend_models.dart';
+import 'package:syriacosmeticsmanger/helper/amount_in_words.dart';
 import 'package:syriacosmeticsmanger/helper/counted.dart';
 import 'package:syriacosmeticsmanger/features/platform_admin/widgets/platform_admin_texts.dart';
 import 'package:syriacosmeticsmanger/localization/language_constrants.dart';
@@ -135,7 +136,9 @@ class _SoldState extends State<_Sold> {
       children: <Widget>[
         AuraStageNameWidget(getTranslated('sales', context)!,
             note: Counted.orders.inWords(context, sale.orders)),
-        AuraCountWidget(PlatformAdminTexts.codeFirst(sale.sold ?? ''),
+        AuraCountWidget(
+            PlatformAdminTexts.codeFirst(sale.sold ?? '',
+                language: AmountInWords.languageOf(context)),
             markColor: palette.warning),
         const SizedBox(height: 10),
         Row(children: <Widget>[
@@ -155,12 +158,16 @@ class _SoldState extends State<_Sold> {
         ],
         const SizedBox(height: 14),
         if (average != null)
-          _Beside(getTranslated('average_order', context)!,
-              PlatformAdminTexts.codeFirst(average)),
+          _Beside(
+              getTranslated('average_order', context)!,
+              PlatformAdminTexts.codeFirst(average,
+                  language: AmountInWords.languageOf(context))),
         if (back != null) ...<Widget>[
           const SizedBox(height: 8),
-          _Beside(getTranslated('refunded', context)!,
-              PlatformAdminTexts.codeFirst(back),
+          _Beside(
+              getTranslated('refunded', context)!,
+              PlatformAdminTexts.codeFirst(back,
+                  language: AmountInWords.languageOf(context)),
               ink: palette.error),
         ],
       ],

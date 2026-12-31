@@ -128,6 +128,18 @@ class _AuraCountWidgetState extends State<AuraCountWidget>
 
 final RegExp _parts = RegExp(r'^([^\d+−-]*)([-+−]?[\d,]+)((?:\.\d+)?)(.*)$');
 
+/// The same where a comma stands before the decimals: "1 234,50 €", "1.234,50 €".
+final RegExp _partsWithAComma = RegExp(
+    r'^([^\d+−-]*)([-+−]?(?:\d{1,3}(?:[.\u00A0\u202F]\d{3})+|\d+))((?:,\d{1,2})?)(?![\d,.])(.*)$');
+
+/// What tells such an amount from "1,234.50": a comma before the last one or two digits, or a space between the thousands.
+final RegExp _hasAComma =
+    RegExp(r'\d,\d{1,2}(?!\d)|\d[\u00A0\u202F]\d{3}(?!\d)');
+
+Match? _partsOf(String text) =>
+    (_hasAComma.hasMatch(text) ? _partsWithAComma.firstMatch(text) : null) ??
+    _parts.firstMatch(text);
+
 /// A sign that was put in front of a finished amount stands before its currency.
 final RegExp _signInFront =
     RegExp(r'^([-+−])\s?([\u2066\u200E]*[^\d\s-]{1,4}\s?)(?=\d)');
@@ -145,7 +157,7 @@ TextSpan auraFigureSpan(
   Color? markColor,
 }) {
   final TextStyle whole = AuraType.figure(size, weight: weight, color: color);
-  final Match? parts = _parts.firstMatch(_withItsSign(text));
+  final Match? parts = _partsOf(_withItsSign(text));
   if (parts == null) return TextSpan(text: text, style: whole);
 
   final TextStyle small = whole.copyWith(
@@ -160,8 +172,10 @@ TextSpan auraFigureSpan(
 
   final double room = math.max(size * .09, 3.5);
   final bool isMarkBefore = parts[1]!.trim().length > 1;
-  final bool isMarkAfter =
-      parts[4]!.isNotEmpty && parts[4]!.trim() != '%' && parts[4]![0] != ' ';
+  final bool isMarkAfter = parts[4]!.isNotEmpty &&
+      parts[4]!.trim() != '%' &&
+      parts[4]![0] != ' ' &&
+      parts[4]![0] != '\u00A0';
 
   return TextSpan(children: <InlineSpan>[
     if (isMarkBefore && !parts[1]!.endsWith(' '))

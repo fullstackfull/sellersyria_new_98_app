@@ -161,6 +161,8 @@ class ShadeArchesWidget extends StatelessWidget {
         ..removeColorCode(place);
     } else if (picture.path != null) {
       draft.pictures.removeImage(place, true);
+    } else if (draft.isNew) {
+      _deleteAtTheServer(place);
     } else {
       await AuraAskWidget.show(
         context,
