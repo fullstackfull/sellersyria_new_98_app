@@ -38,13 +38,12 @@ class WholesaleProductWidget extends StatelessWidget {
                       Text(auraApart(product.name),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style:
-                              AuraType.label.copyWith(color: palette.text)),
+                          style: AuraType.label.copyWith(color: palette.text)),
                       const SizedBox(height: 2),
                       Text(
                           '${getTranslated('everybody_pays', context)} ${amountOfAProduct(context, product, product.publicPrice)}',
-                          style: AuraType.note
-                              .copyWith(color: palette.mutedText)),
+                          style:
+                              AuraType.note.copyWith(color: palette.mutedText)),
                     ]),
               ),
             ]),
@@ -112,16 +111,15 @@ class _Step extends StatelessWidget {
                 children: <Widget>[
                   if (step.variant.isNotEmpty)
                     Text(auraApart(step.variant),
-                        style: AuraType.small
-                            .copyWith(color: palette.secondText)),
+                        style:
+                            AuraType.small.copyWith(color: palette.secondText)),
                   Text(
                       getTranslated('from_so_many', context)!.replaceFirst(
                           '%s', Counted.pieces.inWords(context, step.from)),
                       style: AuraType.note.copyWith(color: palette.text)),
                   if (odd != null)
                     Text(getTranslated(odd, context)!,
-                        style:
-                            AuraType.small.copyWith(color: palette.warning)),
+                        style: AuraType.small.copyWith(color: palette.warning)),
                 ]),
           ),
           const SizedBox(width: 8),
